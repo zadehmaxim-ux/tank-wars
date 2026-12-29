@@ -40,6 +40,7 @@
 | `js/scene3d.js`, `js/render2d.js` | 3D-Bild und die Zeichnungen darüber |
 | `js/ui.js`, `js/main.js` | Anzeigen, Decks, Helden, Menü und Eingaben |
 | `js/sound.js`, `audio/` | Effekte und Musik |
+| `js/lang.js` | Alle Texte auf Englisch, Deutsch und Persisch |
 | `tests/` | Ganze Partien mit 2 bis 4 simulierten Handys |
 
 Übertragen werden nur Raumcode, Name und Spielzüge. Die Server sind öffentlich, also bitte Spitznamen verwenden.
@@ -60,3 +61,9 @@ npm test
 ## Fremde Bausteine
 
 [three.js](https://threejs.org) und [MQTT.js](https://github.com/mqttjs/MQTT.js), beide MIT-Lizenz. Schriften: Lilita One und Nunito von Google Fonts.
+
+### Sprachen und Einstellungen
+
+Unter "Settings" stellt man Menümusik, Kampfmusik, Effekte und die Sprache ein (Englisch, Deutsch, Persisch). Der Code ist auf Englisch geschrieben; neue Texte bekommen eine Zeile in `WORDS` in `js/lang.js`. `node tests/lang.mjs de menu` (auch `battle`, `room`; `en`, `fa`) prüft, ob etwas nicht übersetzt ist oder aus einem Knopf ragt.
+
+Eine offene Seite lädt im Menü von selbst neu, wenn eine höhere Nummer `?v=` in `index.html` online ist (`tests/newer.mjs`).

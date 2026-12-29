@@ -546,7 +546,7 @@ function deckView() {
   if (!solo)
     $('dpics').innerHTML = CH.map(
       (q, i) =>
-        `<button type="button" data-i="${i}" aria-pressed="${i === decks.ch[seat]}">${face(i, i === decks.ch[seat] ? 'happy' : 'normal')}${q.n}</button>`,
+        `<button type="button" data-i="${i}" aria-pressed="${i === decks.ch[seat]}">${face(i, i === decks.ch[seat] ? 'happy' : 'normal')}<span translate="no">${q.n}</span></button>`,
     ).join('');
   $('dname').textContent = home ? 'Deck builder' : two() && !net ? name(seat) + ': your deck' : 'Your deck';
   $('dcount').textContent = d.length + ' / ' + MAX;
@@ -719,7 +719,8 @@ function heroView() {
   $('hname').textContent = CH[i].n;
   $('hbio').textContent = BIO[i];
   $('hpics').innerHTML = CH.map(
-    (q, j) => `<button type="button" data-i="${j}" aria-pressed="${j === i}">${face(j, j === i ? 'happy' : 'normal')}${q.n}</button>`,
+    (q, j) =>
+      `<button type="button" data-i="${j}" aria-pressed="${j === i}">${face(j, j === i ? 'happy' : 'normal')}<span translate="no">${q.n}</span></button>`,
   ).join('');
 }
 function audioView() {
@@ -734,6 +735,10 @@ function audioView() {
   const any = AU.on.menu || AU.on.battle || AU.on.fx;
   $('mute').textContent = any ? 'Mute all' : 'Sound on';
   $('aclose').hidden = !soundOpen;
+  $('ver').textContent = typeof EDITION === 'number' && EDITION ? 'Version ' + EDITION : '';
+  $('langs').innerHTML = Object.entries(LANGS)
+    .map(([k, n]) => `<button type="button" lang="${k}" data-l="${k}" aria-pressed="${k === lang}">${n}</button>`)
+    .join('');
 }
 function navView() {
   const pic = (s, a) => (s ? `<img alt="" src="${s}">` : a),
@@ -754,8 +759,8 @@ function navView() {
     ],
     [
       'sound',
-      'Sound',
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" stroke-linejoin="round"/><path class="wv" d="M16 9q2.500 3 0 6M19 6q5 6 0 12"/><path class="no" d="M16 9l6 6M22 9l-6 6"/></svg>',
+      'Settings',
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5.200" stroke-width="3.600"/><path stroke-width="3.400" stroke-linecap="round" d="M12 2.300v2.200M12 19.500v2.200M2.300 12h2.200M19.500 12h2.200M5.100 5.100l1.600 1.600M17.300 17.300l1.600 1.600M5.100 18.900l1.600-1.600M17.300 6.700l1.600-1.600"/></svg>',
     ],
   ]
     .map(([k2, n, h]) => `<button type="button" data-t="${k2}" aria-pressed="${tab === k2}"><span class="ic">${h}</span>${n}</button>`)

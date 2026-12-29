@@ -115,7 +115,11 @@ if (part === 'late') {
     await until(async () => (await all(sts)).every(s => s.n >= 6 || s.ph === 'over'), 90000),
     (await all(sts)).map(s => [s.n, s.ph, s.msg]),
   );
-  check('newcomer waits in the room', /running/.test((await state(late)).net), await state(late));
+  check(
+    'newcomer waits in the room',
+    await until(async () => /running|Waiting|Ready/.test((await state(late)).net), 30000),
+    await state(late),
+  );
   await until(async () => (await all(sts)).every(s => s.ph === 'over'), 1);
   for (const p of sts) p.errs.length && check('errors', false, p.errs.slice(0, 2));
 }

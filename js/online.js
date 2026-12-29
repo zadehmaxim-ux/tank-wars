@@ -121,7 +121,8 @@ function online(code, pub = !code, watch = false) {
   shells = [];
   const url = location.href.split('#')[0].replace(/\?in$/, '') + '#' + code;
   $('link').textContent = url;
-  $('wa').href = 'https://wa.me/?text=' + encodeURIComponent("Let's play Tank Wars! Open this link:\n" + url);
+  $('wa').href =
+    'https://wa.me/?text=' + encodeURIComponent(tr("Let's play Tank Wars! Open this link:").replace('\u200f', '') + '\n' + url);
   $('nick').value = nick;
   room = window.tankRoom(code);
   send({ g: code, w: watch ? net.wq : null, h: host ? 1 : 0, j: Date.now(), nm: cleanName(nick), ch: decks.ch[0] });
@@ -193,7 +194,7 @@ function lobbyView() {
       const t = teamOf(p, i),
         col = COLS[teams ? t : i],
         w = net.score[p.peer] | 0;
-      return `<div class="seat" style="--team:${col}"><span class="pf">${face(num(of(p).ch, 0, 4) | 0, 'normal')}</span><span class="who"><b>${cleanName(of(p).nm)}</b><small>${[p.sameTab ? 'You' : '', p.peer === (l && l.peer) ? 'Host' : '', w ? w + (w === 1 ? ' win' : ' wins') : ''].filter(Boolean).join(' · ')}</small></span>${teams ? `<button type="button" data-i="${i}" ${lead ? '' : 'disabled'} aria-label="Change team">Team ${t ? 'B' : 'A'}</button>` : ''}</div>`;
+      return `<div class="seat" style="--team:${col}"><span class="pf">${face(num(of(p).ch, 0, 4) | 0, 'normal')}</span><span class="who"><b translate="no">${cleanName(of(p).nm)}</b><small>${[p.sameTab ? 'You' : '', p.peer === (l && l.peer) ? 'Host' : '', w ? w + (w === 1 ? ' win' : ' wins') : ''].filter(Boolean).join(' · ')}</small></span>${teams ? `<button type="button" data-i="${i}" ${lead ? '' : 'disabled'} aria-label="Change team">Team ${t ? 'B' : 'A'}</button>` : ''}</div>`;
     })
     .join('');
   $('fmt').innerHTML = [

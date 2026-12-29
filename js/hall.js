@@ -116,6 +116,20 @@ function renew(v) {
     (parent === window ? window : parent).location.reload();
   } catch {}
 }
+/* the same for a page that stayed open, or came from the phone's memory, while a newer version went online */
+const EDITION = +((document.querySelector('script[src*="js/room.js?v="]') || {}).src || '').split('?v=')[1] || 0;
+let askedNew = 0;
+async function newer() {
+  if (!EDITION || net || S.phase !== 'menu' || document.hidden || Date.now() - askedNew < 60000) return;
+  askedNew = Date.now();
+  try {
+    const m = /js\/room\.js\?v=(\d+)/.exec(await (await fetch(location.pathname + '?new=' + askedNew, { cache: 'no-store' })).text());
+    if (m && +m[1] > EDITION) renew('e' + m[1]);
+  } catch {}
+}
+newer();
+setInterval(newer, 120000);
+document.addEventListener('visibilitychange', newer);
 function befriend(id, m) {
   hall.fr[id] = { nm: cleanName(m.nm), ch: num(m.ch, 0, 4) | 0 };
   delete hall.out[id];
@@ -446,7 +460,7 @@ function hallView() {
             : kind === 'on'
               ? btn('add', id, hall.out[id] ? 'Friend asked' : '+ Friend', '', !!hall.out[id])
               : '';
-      return `<div class="pp ${p ? 'on' : ''}"><span class="pf">${face(num((p || q).ch, 0, 4) | 0, 'normal')}</span><span class="who"><b>${cleanName((p || q).nm)}</b><small>${kind === 'inn' ? 'Wants to be your friend' : st}</small></span>${play}${more}</div>`;
+      return `<div class="pp ${p ? 'on' : ''}"><span class="pf">${face(num((p || q).ch, 0, 4) | 0, 'normal')}</span><span class="who"><b translate="no">${cleanName((p || q).nm)}</b><small>${kind === 'inn' ? 'Wants to be your friend' : st}</small></span>${play}${more}</div>`;
     },
     part = (t, l, kind, none) =>
       l.length || none ? `<h2>${t}</h2>` + (l.length ? l.map(([id, q]) => row(id, q, kind)).join('') : `<p>${none}</p>`) : '';

@@ -342,6 +342,12 @@ $('mute').onclick = () => {
   setVol();
   audioView();
 };
+$('langs').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  setLang(b.dataset.l);
+  view();
+};
 $('aclose').onclick = () => {
   soundOpen = false;
   view();

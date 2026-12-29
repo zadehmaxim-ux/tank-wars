@@ -13,7 +13,7 @@
   --sun: #ffd23f;
   --p1: #22cdb9;
   --p2: #ff6a3d;
-  --big: 'Lilita One', 'Arial Rounded MT Bold', 'Arial Black', sans-serif;
+  --big: 'Lilita One', Lalezar, 'Arial Rounded MT Bold', 'Arial Black', sans-serif;
   --pad: 200px;
   --out: 0 2px 0 var(--navy), 2px 0 0 var(--navy), -2px 0 0 var(--navy), 0 -2px 0 var(--navy);
 }
@@ -33,6 +33,7 @@ body {
   color: var(--ink);
   font:
     700 15px/1.45 Nunito,
+    Vazirmatn,
     system-ui,
     sans-serif;
   overflow: hidden;
@@ -292,6 +293,7 @@ canvas {
   text-align: center;
   font:
     800 13px/1.3 Nunito,
+    Vazirmatn,
     sans-serif;
   min-width: 66px;
 }
@@ -754,11 +756,12 @@ canvas {
   top: 3px;
   right: 3px;
   font:
-    800 13px/17px Nunito,
+    800 11px/17px Nunito,
+    Vazirmatn,
     sans-serif;
   background: var(--navy);
   border-radius: 7px;
-  padding: 0 5px;
+  padding: 0 3px;
 }
 .red {
   background: linear-gradient(#ff7d67, #c9271a);
@@ -808,6 +811,7 @@ canvas {
   display: block;
   font:
     800 13px/1.4 Nunito,
+    Vazirmatn,
     sans-serif;
   color: #fff;
 }
@@ -838,6 +842,7 @@ body.try #msg {
 #dtabs small {
   font:
     800 13px/1.2 Nunito,
+    Vazirmatn,
     sans-serif;
   display: block;
 }
@@ -1117,6 +1122,7 @@ body.try #msg {
   border-radius: 12px;
   font:
     800 13px/1.2 Nunito,
+    Vazirmatn,
     sans-serif;
   letter-spacing: 0;
   background: radial-gradient(circle at 50% 34%, #ffffff8a, #fff0 58%), linear-gradient(var(--c), #234a8c 78%);
@@ -1146,6 +1152,7 @@ body.try #msg {
   left: 3px;
   font:
     900 13px/17px Nunito,
+    Vazirmatn,
     sans-serif;
   background: #d3001f;
   border-radius: 7px;
@@ -1335,6 +1342,7 @@ body.try #msg {
   display: block;
   font:
     800 13px/1.2 Nunito,
+    Vazirmatn,
     sans-serif;
 }
 #fire {
@@ -1357,6 +1365,7 @@ body.try #msg {
   display: block;
   font:
     800 13px/1.2 Nunito,
+    Vazirmatn,
     sans-serif;
   text-shadow: 0 1px 2px #5a0d02;
 }
@@ -1576,6 +1585,7 @@ body.try #msg {
   display: block;
   font:
     800 13px/1.2 Nunito,
+    Vazirmatn,
     sans-serif;
 }
 #flak {
@@ -1596,6 +1606,7 @@ body.try #msg {
   display: block;
   font:
     800 13px/1.3 Nunito,
+    Vazirmatn,
     sans-serif;
   text-shadow: 0 1px 2px #04304f;
 }
@@ -1737,6 +1748,7 @@ body.try #msg {
   display: block;
   font:
     800 13px/1.2 Nunito,
+    Vazirmatn,
     sans-serif;
 }
 #lobby {
@@ -1746,6 +1758,7 @@ body.try #msg {
 .nick {
   font:
     800 14px/1 Nunito,
+    Vazirmatn,
     sans-serif;
   display: flex;
   align-items: center;
@@ -1943,6 +1956,7 @@ body.try #msg {
   text-align: center;
   font:
     800 13px/16px Nunito,
+    Vazirmatn,
     sans-serif;
   text-shadow: 0 1px 2px #000;
 }
@@ -2233,6 +2247,7 @@ body.canfull #wide {
   display: block;
   font:
     800 13px/1.25 Nunito,
+    Vazirmatn,
     sans-serif;
 }
 .upg b {
@@ -2248,6 +2263,7 @@ body.canfull #wide {
   background: #d3001f;
   font:
     900 14px/19px Nunito,
+    Vazirmatn,
     sans-serif;
 }
 #upb {
@@ -2341,4 +2357,65 @@ body.watch #lobby > :not(.hd):not(#net):not(#seats):not(.two),
 body.watch #lppl,
 body.watch #lpub {
   display: none;
+}
+
+/* settings */
+#audio .seg {
+  grid-template-columns: repeat(3, 1fr);
+}
+/* Persian: the layout stays, every text is read from right to left on its own */
+html[lang='fa'] body * {
+  unicode-bidi: plaintext;
+  letter-spacing: 0;
+}
+html[lang='fa'] .lock::after {
+  content: 'همیشه';
+}
+html[lang='de'] .lock::after {
+  content: 'Immer';
+}
+html[lang='fa'] .fast #clk::after {
+  content: 'سریع';
+}
+html[lang='de'] .fast #clk::after {
+  content: 'TEMPO';
+}
+html[lang='fa'] .card .nm b {
+  margin: 0 4px;
+}
+#audio h2 {
+  margin: 0;
+  font: 400 17px/1 var(--big);
+}
+#audio .lng {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #audio .lng {
+    grid-column: 1/-1;
+  }
+}
+.hand .top em {
+  font-size: 12px;
+  letter-spacing: -0.4px;
+}
+.hand .top svg {
+  width: 13px;
+}
+@media (max-width: 800px) {
+  .hand .top svg {
+    display: none;
+  }
+  .hand button:not(.card) {
+    padding: 2px;
+  }
+  .hand .top em {
+    font-size: 11px;
+  }
+}
+html[lang='fa'] #hud * {
+  unicode-bidi: normal;
 }
