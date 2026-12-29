@@ -264,7 +264,7 @@ let net = null,
   beamCol = '#fff',
   plane = null;
 const M = () => MAPS[S.map],
-  vmax = () => VMAX * Math.sqrt(M().g / 240) * (S.T.length > 2 ? 1.29 : 1.18),
+  vmax = () => VMAX * Math.sqrt(M().g / 240) * (S.T.length > 2 ? 1.44 : 1.3),
   two = () => S.mode === 3;
 const crowd = () => S.T.length > 2,
   sideDir = i => (S.T[i].side ? -1 : 1);
@@ -323,8 +323,8 @@ const flat = (p, r) => {
   });
 };
 /* 3 or 4 players: a longer battlefield. Everyone gets a zone of their own, at its own height, with a hill between neighbours */
-const FAR = 130; // how much further out both sides of a duel stand
-const ZONE = 500,
+const FAR = 240; // how much further out both sides of a duel stand
+const ZONE = 620,
   zoneX = z => W / 2 + (z - (S.R.length - 1) / 2) * ZONE;
 function landMany() {
   const m = M(),
@@ -487,7 +487,7 @@ function land() {
 const DIG = 0.98; // size of a crater compared with the blast
 const HILL = [0.62, 0.82, 1, 0.82],
   PLW = [0.78, 1, 1.12, 1],
-  FLOOR = [118, 215, 315]; // hill height, plate width by level, height of the three floors
+  FLOOR = [118, 175, 235]; // hill height, plate width by level, height of the three floors
 function plates(fresh) {
   const high = (x, r) => {
       let t = 0;
@@ -497,11 +497,15 @@ function plates(fresh) {
     old = S.C;
   S.tier = fresh ? Math.floor(lr(0, 2.999)) : ((S.tier | 0) + 1) % 3;
   const many = crowd();
-  S.C = Array.from({ length: many ? S.T.length - 1 : 3 }, (_, i) => {
-    const mid = many || i === 2,
-      x = many ? (zoneX(i) + zoneX(i + 1)) / 2 + lr(-20, 20) : mid ? W / 2 + lr(-12, 12) : (S.T[i].to ?? S.T[i].x) + (i ? -32 : 32),
+  S.C = Array.from({ length: 4 }, (_, i) => {
+    const mid = many || i > 1,
+      x = many
+        ? zoneX(((i + 0.5) / 4) * (S.T.length - 1)) + lr(-20, 20)
+        : mid
+          ? W / 2 + (i === 2 ? -210 : 210) + lr(-12, 12)
+          : (S.T[i].to ?? S.T[i].x) + (i ? -32 : 32),
       q = [
-        mid && !many ? lr(188, 204) : lr(122, 138),
+        mid && !many ? lr(140, 156) : lr(122, 138),
         mid ? lr(-0.04, 0.04) : lr(-0.12, 0.12),
         mid ? lr(70, 105) : lr(45, 70),
         lr(0.45, 0.7),
@@ -511,7 +515,7 @@ function plates(fresh) {
       h = FLOOR[(S.tier + i) % 3] * (many ? 0.75 : 1);
     return {
       x,
-      y: Math.min(high(x, many ? 90 : mid ? 200 : 150) + h, gy(x) + (mid ? 430 : 350)),
+      y: Math.min(high(x, many ? 90 : mid ? 200 : 150) + h, gy(x) + (mid ? 430 : 350), Math.max(high(x, 60) + 70, lr(285, 335))),
       w: o ? o.w : q[0] * PLW[S.mode],
       a: o ? o.a : q[1],
       amp: q[2],
@@ -1027,7 +1031,7 @@ function drive() {
   view();
 }
 /* driving yourself: while it is your turn, as far as the fuel lasts. Uphill costs more, and walls in the way are crushed */
-const FUEL = 170,
+const FUEL = 200,
   ROLLT = 6; // seconds in which everybody may drive after a shot
 let ride = 0,
   ready = false, // pressed "Ready" in that time

@@ -2028,7 +2028,7 @@ window.makeScene = (glCanvas, CFG) => {
   let shellsNow = [];
   function aimCamera(S, texts, dt, shake, calm, pad, show) {
     const many = S.T.length > 2,
-      wide = many ? S.T.length * 250 + 20 - 555 : 130, // how much longer the battlefield is on each side
+      wide = many ? S.T.length * 310 + 20 - 555 : 240, // how much longer the battlefield is on each side
       asp = vw / vh,
       flatView = vw > vh * 1.2,
       top = strip ? 8 : S.phase === 'menu' ? 40 : flatView ? 62 : 96,
