@@ -153,6 +153,151 @@ function tone(k, len, f0, f1, v, o = {}) {
   s.start(t);
   s.stop(t + len + 0.05);
 }
+/* small parts for the faces: a tune, a babbling voice, a drum, a hiss */
+const melo = (k, v, step, l, o = {}) =>
+    l.forEach((f, i) => f && tone(k, o.len || step * 0.95, f, f * (o.bend || 1), v, { at: 0.012, ...o, t: (o.t || 0) + i * step })),
+  babble = (l, step, up = 1, v = 0.3, t = 0) =>
+    l.forEach((f, i) => {
+      if (!f) return;
+      tone('sawtooth', step * 0.85, f, f * up, v, { t: t + i * step, at: 0.025, lp: 1000 });
+      tone('triangle', step * 0.85, f * 2, f * 2 * up, v * 0.6, { t: t + i * step, at: 0.025 });
+    }),
+  thump = (l, v = 0.8) => l.forEach(t => tone('sine', 0.2, 150, 42, v, { t })),
+  clap = l => l.forEach(t => wind(0.09, 2600, 1300, 0.45, { k: 'bandpass', q: 0.8, t })),
+  FACES = [
+    [
+      /* fire crackles, "hot, hot, hot" */
+      () => {
+        for (let i = 0; i < 16; i++) wind(0.04, 4200, 1500, 0.35, { k: 'bandpass', q: 2, t: i * 0.09 + Math.random() * 0.05 });
+        babble([210, 260, 310, 370, 440], 0.17, 1.35);
+      },
+      /* bugle call */
+      () => melo('sawtooth', 0.2, 0.13, [392, 392, 523, 0, 392, 523, 659, 659, 784], { lp: 2400 }),
+      /* munching */
+      () => {
+        for (let i = 0; i < 8; i++) wind(0.07, 2300, 700, 0.6, { k: 'bandpass', q: 1.3, t: i * 0.19 });
+        babble([130, 0, 120, 0, 150, 120], 0.24, 0.9, 0.2, 0.2);
+      },
+      /* sad trombone */
+      () => melo('sawtooth', 0.24, 0.32, [233, 220, 208, 185], { lp: 1100, bend: 0.94, len: 0.36 }),
+      /* anvil */
+      () =>
+        [0, 0.25, 0.5].forEach(
+          t => (tone('triangle', 0.4, 1300, 1270, 0.22, { t }), tone('square', 0.12, 610, 590, 0.12, { t }), thump([t])),
+        ),
+    ],
+    [
+      /* snap, and a shriek */
+      () => {
+        wind(0.05, 6000, 2500, 0.7, { k: 'highpass' });
+        babble([700], 0.75, 1.7, 0.28, 0.15);
+      },
+      /* camera: click, wind on, sparkle */
+      () => {
+        clap([0, 0.09]);
+        for (let i = 0; i < 9; i++) wind(0.03, 5000, 3500, 0.2, { k: 'bandpass', q: 3, t: 0.2 + i * 0.035 });
+        melo('sine', 0.14, 0.07, [1568, 1976, 2349, 3136], { t: 0.55, len: 0.3 });
+      },
+      /* a long yawn */
+      () => {
+        tone('sawtooth', 1.3, 520, 190, 0.26, { at: 0.35, lp: 950 });
+        tone('triangle', 1.3, 780, 285, 0.16, { at: 0.35 });
+      },
+      /* small music box, three notes and a sniff */
+      () => {
+        melo('sine', 0.26, 0.22, [1175, 988, 784, 880], { len: 0.5 });
+        wind(0.16, 3000, 5500, 0.25, { k: 'bandpass', q: 1.5, t: 0.98, at: 0.1 });
+      },
+      /* beep, beep, beeep */
+      () => melo('square', 0.12, 0.14, [1320, 0, 1320, 0, 1320, 0, 1760, 1760, 1760], { lp: 4000 }),
+    ],
+    [
+      /* rumble, then the lid goes off */
+      () => {
+        for (let i = 0; i < 10; i++) tone('sine', 0.12, 50 + i * 9, 40 + i * 8, 0.6, { t: i * 0.07 });
+        wind(0.9, 900, 5500, 0.5, { t: 0.65, at: 0.05 });
+        tone('sine', 0.6, 130, 32, 0.9, { t: 0.65 });
+      },
+      /* magic harp */
+      () => melo('triangle', 0.2, 0.065, [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093], { len: 0.42 }),
+      /* slide whistle and a bump */
+      () => {
+        tone('sine', 0.45, 500, 1700, 0.3, { at: 0.03 });
+        tone('sine', 0.5, 1700, 260, 0.3, { t: 0.45, at: 0.02 });
+        thump([0.97]);
+        babble([620, 700, 620, 700, 760], 0.09, 1.1, 0.16, 1.1);
+      },
+      /* a toy that squeaks twice */
+      () => {
+        for (const t of [0, 0.38])
+          (tone('sine', 0.15, 900, 1500, 0.3, { t, at: 0.02 }), tone('sine', 0.18, 1500, 800, 0.3, { t: t + 0.15, at: 0.02 }));
+        melo('sine', 0.2, 0.2, [659, 587, 523], { t: 0.85, len: 0.34 });
+      },
+      /* wind up, whoosh */
+      () => {
+        babble([330, 370, 415, 466, 523], 0.09, 1.08);
+        wind(0.5, 500, 4500, 0.5, { k: 'bandpass', q: 1.2, t: 0.48, at: 0.2 });
+      },
+    ],
+    [
+      /* snip snip, ow ow */
+      () => {
+        for (const t of [0, 0.12, 0.45, 0.57]) wind(0.04, 6500, 3500, 0.6, { k: 'highpass', t });
+        babble([190, 0, 230], 0.3, 1.7, 0.32, 0.2);
+      },
+      /* a sailor's jig */
+      () => {
+        melo('triangle', 0.26, 0.11, [587, 740, 880, 740, 784, 659, 587, 659, 740, 587, 440, 587]);
+        thump([0, 0.22, 0.44, 0.66, 0.88, 1.1], 0.5);
+      },
+      /* snoring, with a whistle */
+      () => {
+        for (let i = 0; i < 14; i++) tone('sawtooth', 0.06, 72 + i, 60, 0.42, { t: i * 0.05, lp: 500 });
+        tone('sine', 0.7, 1050, 620, 0.16, { t: 0.85, at: 0.15 });
+      },
+      /* pop, and the teeth clatter away */
+      () => {
+        tone('sine', 0.1, 300, 1100, 0.5);
+        for (let i = 0; i < 12; i++)
+          tone('triangle', 0.035, 1900 - i * 60, 1500 - i * 60, 0.3 - i * 0.018, { t: 0.2 + i * (0.05 + i * 0.004) });
+      },
+      /* two notes that come closer */
+      () => melo('sawtooth', 0.34, 0.17, [82, 87, 0, 82, 87, 0, 82, 87, 82, 87], { lp: 620 }),
+    ],
+    [
+      /* sparks, and the record runs down */
+      () => {
+        sfx.jam();
+        tone('sawtooth', 1, 440, 40, 0.26, { t: 0.35, lp: 1500 });
+      },
+      /* a riff with drums */
+      () => {
+        for (const d of [1, 1.5, 2])
+          melo(
+            'sawtooth',
+            0.13,
+            0.14,
+            [165, 165, 196, 165, 220, 0, 196, 165].map(f => f * d),
+            { lp: 2300 },
+          );
+        thump([0, 0.28, 0.56, 0.84]);
+        clap([0.14, 0.42, 0.7]);
+      },
+      /* funky bass */
+      () => {
+        melo('square', 0.2, 0.12, [98, 0, 98, 117, 0, 131, 98, 0, 87, 98], { lp: 700 });
+        clap([0.24, 0.72]);
+        for (let i = 0; i < 10; i++) wind(0.03, 8000, 6000, 0.14, { k: 'highpass', t: i * 0.12 });
+      },
+      /* the tiniest violin */
+      () => melo('sawtooth', 0.12, 0.27, [1319, 1245, 1319, 988, 880], { lp: 3400, at: 0.09, bend: 1.012, len: 0.33 }),
+      /* the drop */
+      () => {
+        tone('sawtooth', 0.5, 160, 1300, 0.16, { at: 0.3, lp: 3000 });
+        for (let i = 0; i < 6; i++) tone('sawtooth', 0.12, 62, 48, 0.55, { t: 0.55 + i * 0.13, lp: 300 + (i % 3) * 420 });
+      },
+    ],
+  ];
 const sfx = {
   air() {
     tone('sawtooth', 0.4, 3200, 420, 0.2, { lp: 5000 });
@@ -247,40 +392,16 @@ const sfx = {
   jam() {
     for (let i = 0; i < 7; i++) tone('square', 0.05, 80 + Math.random() * 420, 70, 0.12, { t: i * 0.055, lp: 2600 });
   },
-  /* every face has a sound of its own, deeper or higher with the character */
+  /* every one of the 25 faces has a sound of its own */
   face(k, ch) {
-    const c = [0.8, 1.2, 1.45, 0.66, 1][ch];
-    if (k === 0) {
-      /* growl and a boiling kettle */
-      for (let i = 0; i < 9; i++) tone('sawtooth', 0.09, (105 + (i % 2) * 34) * c, 82 * c, 0.3, { t: i * 0.07, lp: 900 });
-      tone('sine', 0.9, 1300 * c, 2500 * c, 0.07, { t: 0.25, at: 0.3 });
-      wind(1, 2500, 7000, 0.22, { k: 'highpass', t: 0.2, at: 0.3 });
-    } else if (k === 1) {
-      /* fanfare */
-      [523, 659, 784, 1047].forEach((f, i) => {
-        tone('square', i === 3 ? 0.55 : 0.13, f * c, f * c, 0.12, { t: i * 0.12, lp: 3200 });
-        tone('triangle', i === 3 ? 0.6 : 0.14, f * c * 1.5, f * c * 1.5, 0.12, { t: i * 0.12 });
-      });
-      for (let i = 0; i < 6; i++) tone('sine', 0.12, 2200 + i * 330, 2500 + i * 330, 0.05, { t: 0.4 + i * 0.06 });
-    } else if (k === 2) {
-      /* nana nanana */
-      [392, 330, 440, 392, 330].forEach((f, i) =>
-        tone('triangle', i === 4 ? 0.36 : 0.17, f * 1.5 * c, f * 1.42 * c, 0.32, { t: i * 0.18, at: 0.02 }),
-      );
-    } else if (k === 3) {
-      /* three sobs, each lower */
-      for (let i = 0; i < 3; i++) {
-        tone('sawtooth', 0.34, (640 - i * 90) * c, (360 - i * 60) * c, 0.2, { t: i * 0.36, at: 0.05, lp: 1300 });
-        tone('sine', 0.34, (650 - i * 90) * c, (365 - i * 60) * c, 0.2, { t: i * 0.36, at: 0.05 });
-      }
-    } else {
-      /* dum, dum, dumm */
-      [0, 0.24, 0.48].forEach((t, i) => {
-        tone('sine', i === 2 ? 0.8 : 0.2, 120 * c, 46, 0.85, { t });
-        tone('sawtooth', i === 2 ? 0.85 : 0.18, (i === 2 ? 98 : 131) * c, (i === 2 ? 92 : 128) * c, 0.24, { t, lp: 800 });
-        wind(0.08, 1800, 500, 0.35, { t });
-      });
-    }
+    FACES[ch][k]();
+  },
+  splat(ch) {
+    if (ch === 0) sfx.metal();
+    else if (ch === 1) tone('square', 0.25, 900, 120, 0.2, { lp: 2500 });
+    else if (ch === 4) tone('sine', 0.9, 90, 30, 1);
+    else wind(0.3, 2600, 200, 0.7, { k: 'bandpass', q: 0.8 });
+    tone('sine', 0.2, 220, 60, 0.6);
   },
   tick() {
     tone('square', 0.045, 1150, 1050, 0.09, { lp: 3000 });

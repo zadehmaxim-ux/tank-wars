@@ -1,12 +1,45 @@
 /* ===== five big faces per character, to send during a battle, and the choice at the end of one ===== */
 const EMO = ['mad', 'star', 'tease', 'cry', 'threat'],
-  EMOSAY = [
-    ['You rascal!', 'Boom! Got you!', 'Want some more?', 'Ouch, my moustache!', 'Just you wait!'],
-    ['Now you will see!', 'What a shot!', 'Kisses!', 'My hair is ruined!', 'You are next!'],
-    ['You are so mean!', 'Hoorayyy!', 'Na na na na!', 'I am telling mum!', 'I will get you!'],
-    ['No manners at all!', 'Just like old times!', 'Ho ho ho, kiddo!', 'Oof, my back!', 'I have my eye on you!'],
-    ['You cut my song!', "Rock 'n' roll!", 'Did you see that?', 'My headphones broke!', 'This is war!'],
-  ];
+  /* every hero has five little scenes of their own: words, mood of the face, how the face moves,
+     the thing (and how it moves), what flies about (and where to) */
+  EMOX = [
+    [
+      ['My moustache is on fire!', 'mad', 'rage', '🔥', 'lip', '💨', 'up'],
+      ['Give me a medal!', 'star', 'hop', '🎖️', 'swing', '✨', 'out'],
+      ['Popcorn! What a show!', 'tease', 'chew', '🍿', 'hold', '🍿', 'arc'],
+      ['Who ate my sausage?', 'cry', 'melt', '🌭', 'away', '💧', 'down'],
+      ['Hammer time!', 'angry', 'bang', '🔨', 'hit', '💥', 'out'],
+    ],
+    [
+      ['My lipstick broke!', 'mad', 'rage', '💄', 'drop', '💢', 'up'],
+      ['Selfie with the winner!', 'star', 'pose', '📸', 'flash', '✨', 'out'],
+      ['Wake me when you hit!', 'tease', 'sway', '💅', 'hold', '💤', 'up'],
+      ['Sorry, Daddy!', 'cry', 'nod', '🏳️', 'offer', '💧', 'down'],
+      ['Target locked!', 'cool', 'pose', '🎯', 'aim', '❗', 'up'],
+    ],
+    [
+      ['I am a volcano!', 'mad', 'grow', '🌋', 'hat', '🔥', 'arc'],
+      ['Unicorn power!', 'star', 'spin', '🦄', 'orbit', '🌈', 'out'],
+      ['Slip on this!', 'tease', 'slide', '🍌', 'drop', '😂', 'up'],
+      ['Sorry, Daddy!', 'cry', 'nod', '🧸', 'offer', '💧', 'down'],
+      ['Tomato attack!', 'angry', 'bang', '🍅', 'orbit', '🍅', 'arc'],
+    ],
+    [
+      ['A crab pinched me!', 'mad', 'jolt', '🦀', 'lip', '💢', 'up'],
+      ['Party on deck!', 'star', 'slide', '🎺', 'swing', '🎉', 'arc'],
+      ['I win while asleep!', 'happy', 'melt', '🌙', 'hat', '💤', 'up'],
+      ['My teeth flew away!', 'cry', 'chew', '🦷', 'away', '💨', 'out'],
+      ['Feed the shark!', 'angry', 'bang', '🦈', 'orbit', '🌊', 'arc'],
+    ],
+    [
+      ['Who pulled the plug?', 'mad', 'jolt', '🔌', 'away', '⚡', 'out'],
+      ["Rock 'n' roll!", 'star', 'bang', '🎸', 'swing', '🎵', 'arc'],
+      ['Watch my moonwalk!', 'cool', 'slide', '🕺', 'hold', '🎶', 'up'],
+      ['The saddest song ever!', 'cry', 'sway', '🎻', 'fiddle', '🎵', 'down'],
+      ['Bass cannon ready!', 'angry', 'grow', '📢', 'hit', '🔊', 'out'],
+    ],
+  ],
+  EMOHIT = ['🔨', '🎯', '🍅', '🦈', '🔊']; // the last scene really goes over to the other player
 let emoOpen = false,
   emoNext = 0, // no new face before this moment
   emoNr = 0,
@@ -23,9 +56,11 @@ const emoMe = () => (net ? net.me : two() ? S.turn : 0),
     !menuOpen &&
     !soundOpen &&
     (S.phase !== 'over' || !!net);
-/* one face as a picture; the threat gets a wagging finger on top */
-const emoPic = (ch, k) => face(ch, EMO[k] === 'threat' ? 'angry' : EMO[k]) + (EMO[k] === 'threat' ? '<b class="fing">☝️</b>' : ''),
-  emoRow = ch => EMO.map((_, k) => `<button type="button" data-k="${k}" aria-label="${EMOSAY[ch][k]}">${emoPic(ch, k)}</button>`).join(''),
+/* one face as a picture, with its thing in the corner */
+const emoRow = ch =>
+    EMOX[ch]
+      .map((q, k) => `<button type="button" data-k="${k}" aria-label="${q[0]}">${face(ch, q[1])}<b class="fing">${q[3]}</b></button>`)
+      .join(''),
   emoMine = i => emoCan() && (i === emoMe() || (two() && !net));
 let emoFor = 0; // whose faces are open
 function emoView() {
@@ -83,30 +118,49 @@ function emoShow(i, k) {
   if (!t || !at || !EMO[k]) return;
   const r = at.getBoundingClientRect();
   emoPop(t.ch, k, 'emo' + i, !!t.side, Math.min(r.bottom + 6, innerHeight - 150), Math.max(8, t.side ? innerWidth - r.right : r.left));
+  if (k === 4) emoThrow(t.ch, r, S.T.map((q, j) => (q.side !== t.side && q.hp > 0 ? $('av' + j) : null)).find(Boolean));
 }
 function emoPop(ch, k, id, right, top, edge) {
   const old = $(id);
   if (old) old.remove();
   const e = document.createElement('div'),
-    bits =
-      k === 1
-        ? `<path d="${ACT[ch].bit}" fill="${ACT[ch].col}" stroke="#1c1512" stroke-width="1.500"/>`
-        : k === 3
-          ? '<path d="M0-10Q-8 2-5 6Q0 11 5 6Q8 2 0-10Z" fill="#58b9ff" stroke="#1c4f8a" stroke-width="1.500"/>'
-          : k === 4
-            ? '<path d="M-2-10L6-10L1-2L7-2L-5 11L-1 1L-7 1Z" fill="#ff4b33" stroke="#1c1512" stroke-width="1.500"/>'
-            : '';
+    [say2, mood, move, thing, how, bit, way] = EMOX[ch][k];
   e.id = id;
-  e.className = 'emo ' + EMO[k] + (right ? ' r' : '');
+  e.className = `emo ${EMO[k]} m-${move} w-${way}` + (right ? ' r' : '');
   e.style.top = top + 'px';
   e.style[right ? 'right' : 'left'] = edge + 'px';
   e.innerHTML =
-    `<div class="fc">${emoPic(ch, k)}</div>` +
-    (k === 0 ? '<i class="sm"></i>'.repeat(6) : bits ? `<i><svg viewBox="-12 -12 24 24">${bits}</svg></i>`.repeat(6) : '') +
-    `<q>${EMOSAY[ch][k]}</q>`;
+    `<div class="fc">${face(ch, mood)}</div><b class="pr p-${how}">${thing}</b>` +
+    `<i>${bit}</i>`.repeat(6) +
+    `<q${say2 === 'Sorry, Daddy!' ? ' translate="no"' : ''}>${say2}</q>`;
   document.body.append(e);
   setTimeout(() => e.remove(), 2800);
   sfx.face(k, ch);
+}
+/* hammer, dart, tomato, shark or bass wave: over to the other one, and splat */
+function emoThrow(ch, from, at) {
+  const to = at ? at.getBoundingClientRect() : { left: innerWidth * 0.72, top: innerHeight * 0.1, width: 50, height: 50 },
+    e = document.createElement('div'),
+    x0 = from.left + from.width / 2,
+    y0 = from.top + from.height / 2 + 40,
+    x1 = to.left + to.width / 2,
+    y1 = to.top + to.height / 2;
+  e.className = 'thr';
+  e.textContent = EMOHIT[ch];
+  document.body.append(e);
+  const put = (x, y, r, z) => ({ transform: `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${r}deg) scale(${z})` }),
+    fly = e.animate([put(x0, y0, 0, 0.4), put((x0 + x1) / 2, Math.max(y0, y1) + innerHeight * 0.16, 360, 1.7), put(x1, y1, 720, 1)], {
+      duration: 900,
+      delay: 500,
+      fill: 'both',
+    });
+  fly.onfinish = () => {
+    e.textContent = '💥';
+    e.animate([put(x1, y1, 0, 0.5), put(x1, y1, 20, 2.2), { ...put(x1, y1, 30, 2.6), opacity: 0 }], { duration: 600, fill: 'both' });
+    if (at) at.animate([{ rotate: '0deg' }, { rotate: '-22deg' }, { rotate: '18deg' }, { rotate: '-9deg' }, { rotate: '0deg' }], 600);
+    sfx.splat(ch);
+    setTimeout(() => e.remove(), 620);
+  };
 }
 /* the hero screen shows the faces of the chosen hero, to try out */
 $('hemos').onclick = e => {
@@ -114,6 +168,7 @@ $('hemos').onclick = e => {
   if (!b) return;
   wake();
   emoPop(decks.ch[0], +b.dataset.k, 'emoP', false, 14, Math.max(14, innerWidth * 0.12));
+  if (+b.dataset.k === 4) emoThrow(decks.ch[0], $('emoP').getBoundingClientRect());
 };
 /* what the others send */
 setInterval(() => {

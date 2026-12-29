@@ -44,7 +44,7 @@ const look = async (p, name) => {
     while (w.nextNode()) {
       const n = w.currentNode,
         e = n.parentElement;
-      if (!n.data.trim() || e.closest('script,style,svg,.pip')) continue;
+      if (!n.data.trim() || e.closest('script,style,svg,.pip,.emo i,.emo .pr,.thr')) continue;
       const g = document.createRange();
       g.selectNodeContents(n);
       const c = g.getBoundingClientRect(),
@@ -109,7 +109,7 @@ if (part === 'menu') {
     await look(p, t);
   }
   await tap(p, '#nav [data-t="heroes"]');
-  for (const i of [0, 4]) {
+  for (const i of [1, 4]) {
     await tap(p, `#hpics [data-i="${i}"]`);
     await tap(p, `#hemos [data-k="${i}"]`);
     await look(p, 'face' + i);
