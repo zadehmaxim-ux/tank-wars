@@ -647,10 +647,10 @@ function boot() {
     const dt = Math.min(0.05, (n - last) / 1000);
     last = n;
     hush = dtry != null && runs > 0;
+    requestAnimationFrame(loop); // first, so that a fault in one picture can never stop the game
     tick(dt);
     hush = false;
     draw();
-    requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
   byHash();

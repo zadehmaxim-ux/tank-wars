@@ -2681,7 +2681,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       if (dead !== k.dead) {
         k.dead = dead;
         k.g.traverse(o => {
-          if (!o.isMesh) return;
+          if (!o.isMesh || !o.material.color) return; // the shield has no colour of its own
           let p = o;
           while (p) {
             if (p === k.seat) return;
