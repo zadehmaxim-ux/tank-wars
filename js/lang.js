@@ -533,6 +533,7 @@ const WORDS = [
     'الان کس دیگری بازی را باز ندارد. دوستان همین که بازی را باز کنند اینجا دیده می‌شوند.',
   ],
   ['Friend requests', 'Freundschaftsanfragen', 'درخواست‌های دوستی'],
+  ['Played with lately', 'Zuletzt gespielt', 'اخیراً با هم بازی کرده‌اید'],
   ['Players online', 'Spieler online', 'بازیکنان آنلاین'],
   [
     'No friends yet. Press "+ Friend" next to a player who is online.',

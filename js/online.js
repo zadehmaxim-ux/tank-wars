@@ -125,7 +125,7 @@ function online(code, pub = !code, watch = false) {
     'https://wa.me/?text=' + encodeURIComponent(tr("Let's play Tank Wars! Open this link:").replace('\u200f', '') + '\n' + url);
   $('nick').value = nick;
   room = window.tankRoom(code);
-  send({ g: code, w: watch ? net.wq : null, h: host ? 1 : 0, j: Date.now(), nm: cleanName(nick), ch: decks.ch[0] });
+  send({ g: code, w: watch ? net.wq : null, h: host ? 1 : 0, j: Date.now(), nm: cleanName(nick), ch: decks.ch[0], hid: hall.id });
   lobbyKey = '';
   view();
 }

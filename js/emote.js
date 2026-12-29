@@ -28,6 +28,7 @@ function emoView() {
   if (!can) emoOpen = false;
   $('emob').hidden = !can;
   $('emos').hidden = !emoOpen;
+  document.body.classList.toggle('ended', S.phase === 'over');
 }
 $('emob').onclick = () => {
   emoOpen = !emoOpen;

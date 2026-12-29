@@ -67,3 +67,10 @@ npm test
 Unter "Settings" stellt man Menümusik, Kampfmusik, Effekte und die Sprache ein (Englisch, Deutsch, Persisch). Der Code ist auf Englisch geschrieben; neue Texte bekommen eine Zeile in `WORDS` in `js/lang.js`. `node tests/lang.mjs de menu` (auch `battle`, `room`; `en`, `fa`) prüft, ob etwas nicht übersetzt ist oder aus einem Knopf ragt.
 
 Eine offene Seite lädt im Menü von selbst neu, wenn eine höhere Nummer `?v=` in `index.html` online ist (`tests/newer.mjs`).
+
+### Zielen, Gesichter, noch einmal spielen
+
+- Der grüne Bereich (`findZone` in `js/ui.js`) wird für genau den Winkel berechnet, den das Rohr gerade hat; loslassen im Grünen trifft. Gelb gestrichelt: gerade ist eine Plattform im Weg.
+- Die Luftabwehr zielt auf die Stelle, von der ein Gegner zuletzt geschossen hat (`t.fx`). Test: `tests/raid.mjs`.
+- `js/emote.js`: vier Gesichter je Figur und die Wahl des Schlachtfelds nach dem Kampf. Test: `tests/rematch.mjs`.
+- Wer zusammen gespielt hat, steht unter "Played with lately" (`hall.past`).

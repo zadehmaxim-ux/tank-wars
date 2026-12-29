@@ -5,7 +5,7 @@ const HID = /^[0-9a-f]{16}$/,
   CODE = /^g-[a-z0-9]{3,12}$/,
   GONE = 17000, // ms without a sign of life until somebody counts as away
   ASKT = 25; // seconds a request stays on the screen
-const hall = { id: '', fr: {}, out: {}, inn: {}, no: {}, all: true }; // friends, asked by me, asking me, refused, open requests welcome
+const hall = { id: '', fr: {}, out: {}, inn: {}, no: {}, past: {}, all: true }; // friends, asked by me, asking me, refused, played with lately, open requests welcome
 try {
   const o = JSON.parse(localStorage.getItem('tankhall') || '{}'),
     list = q =>
@@ -15,7 +15,7 @@ try {
           .slice(0, 100),
       );
   if (HID.test(o.id)) hall.id = o.id;
-  for (const k of ['fr', 'out', 'inn', 'no']) hall[k] = list(o[k]);
+  for (const k of ['fr', 'out', 'inn', 'no', 'past']) hall[k] = list(o[k]);
   hall.all = o.all !== false;
 } catch {}
 const keepHall = () => {
@@ -309,7 +309,7 @@ function spyOn(id) {
   toast('Opening the battle of ' + p.nm);
 }
 function addFriend(id) {
-  const p = online2(id);
+  const p = online2(id) || hall.past[id];
   if (!p || hall.fr[id]) return;
   if (hall.inn[id]) {
     answer({ k: 'friend', id }, true);
@@ -317,11 +317,61 @@ function addFriend(id) {
   }
   delete hall.no[id];
   hall.out[id] = { nm: p.nm, ch: p.ch };
-  met.add(id);
+  if (online2(id)) met.add(id); // otherwise it is sent as soon as that player shows up
   keepHall();
-  tell(id, 'friend');
+  if (online2(id)) tell(id, 'friend');
   toast('Friend request sent to ' + p.nm);
 }
+/* whoever shared a battle with me stays in the list for a while, so that we can become friends later */
+function playedWith() {
+  if (!net || !net.id || net.watch) return;
+  const at = Date.now();
+  let news = false;
+  for (const p of others()) {
+    const id = of(p).hid;
+    if (!HID.test(id) || id === hall.id) continue;
+    const q = hall.past[id];
+    if (q && at - q.at < 600000) continue;
+    hall.past[id] = { nm: cleanName(of(p).nm), ch: num(of(p).ch, 0, 4) | 0, at };
+    news = true;
+  }
+  if (!news) return;
+  for (const [id] of Object.entries(hall.past)
+    .sort((a, b) => b[1].at - a[1].at)
+    .slice(12))
+    delete hall.past[id];
+  keepHall();
+}
+/* at the end of a battle: make friends with the others at once */
+function matesView() {
+  const l = net && !net.watch && S.phase === 'over' ? others().filter(p => HID.test(of(p).hid) && !hall.fr[of(p).hid]) : [];
+  $('mates').hidden = !l.length;
+  const html = l
+    .map(p => {
+      const id = of(p).hid,
+        inn = !!hall.inn[id],
+        out = !!hall.out[id];
+      return `<button type="button" data-p="${id}" ${out && !inn ? 'disabled' : ''}><span>${out && !inn ? 'Friend asked' : inn ? 'Accept' : '+ Friend'}</span> <b translate="no">${cleanName(of(p).nm)}</b></button>`;
+    })
+    .join('');
+  if ($('mates').dataset.h !== html) {
+    $('mates').dataset.h = html;
+    $('mates').innerHTML = html;
+  }
+}
+$('mates').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const id = b.dataset.p,
+    p = others().find(q => of(q).hid === id);
+  if (p && !hall.past[id]) hall.past[id] = { nm: cleanName(of(p).nm), ch: num(of(p).ch, 0, 4) | 0, at: Date.now() };
+  addFriend(id);
+  matesView();
+};
+setInterval(() => {
+  playedWith();
+  matesView();
+}, 700);
 function answer(b, yes) {
   bans = bans.filter(q => q !== b && !(q.k === b.k && q.id === b.id));
   if (b.k === 'friend') {
@@ -427,11 +477,15 @@ function hallView() {
     fr = Object.entries(hall.fr)
       .sort(byName)
       .sort((a, b) => (online2(b[0]) ? 1 : 0) - (online2(a[0]) ? 1 : 0)),
-    rest = on.filter(id => !hall.fr[id] && !hall.inn[id]).map(id => [id, seen.get(id)]),
+    late = Object.entries(hall.past)
+      .filter(([id]) => !hall.fr[id] && !hall.inn[id])
+      .sort((a, b) => b[1].at - a[1].at),
+    rest = on.filter(id => !hall.fr[id] && !hall.inn[id] && !hall.past[id]).map(id => [id, seen.get(id)]),
     inn = Object.entries(hall.inn),
     key = JSON.stringify([
       fr.map(([id, q]) => [id, q.nm, online2(id) && [online2(id).st, online2(id).rq, online2(id).old]]),
       rest.map(([id, q]) => [id, q.nm, q.ch, q.st, q.rq, q.old, !!hall.out[id]]),
+      late.map(([id, q]) => [id, q.nm, online2(id) && [online2(id).st, online2(id).rq, online2(id).old], !!hall.out[id]]),
       inn,
       Object.keys(asked),
       wish,
@@ -480,6 +534,7 @@ function hallView() {
   $('plist').innerHTML =
     part('Friend requests', inn, 'inn') +
     part('Friends', fr, 'fr', 'No friends yet. Press "+ Friend" next to a player who is online.') +
+    part('Played with lately', late, 'on') +
     part('Players online', rest, 'on');
 }
 $('plist').onclick = e => {
