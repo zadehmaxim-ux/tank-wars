@@ -73,7 +73,7 @@ function online(code) {
     k: 0,
     me: -1,
     pl: [],
-    set: { map: S.map, mv: Math.min(S.mv, 1), clk: true, teams: false },
+    set: { map: S.map, mv: 2, clk: true, teams: false },
     tm: {},
     score: {},
     out: new Set(),
@@ -184,7 +184,7 @@ function lobbyView() {
       `<button type="button" data-i="${(v + k2 - 1) % k2}" ${lead ? '' : 'disabled'} aria-label="Previous">‹</button><b>${nm(list[v])}</b><button type="button" data-i="${(v + 1) % k2}" ${lead ? '' : 'disabled'} aria-label="Next">›</button>`;
   };
   step('lmap', MAPS, net.set.map, m => m.k);
-  step('lmv', ['Every round', 'Every 2 rounds'], net.set.mv, m => m);
+  step('lmv', ['Every round', 'Every 2 rounds', 'Only you drive'], net.set.mv, m => m);
   $('lgo').disabled = !lead || !!why || !online2;
   $('lgo').textContent = lead ? 'Start' : 'Host starts';
 }
@@ -227,10 +227,13 @@ function match() {
     if (a.length < b.length) [a, b] = [b, a];
     seats = [a[0], b[0], a[1], b[1]].filter(Boolean);
   } else if (n > 2) mix(seats);
-  const cnt = [0, 0],
+  /* zones run from left to right: team mates are neighbours, everybody else is separated by a hill */
+  const half = Math.ceil(n / 2),
+    cnt = [0, 0],
     R = seats.map((s, i) => {
-      const side = i % 2;
-      return { team: teams ? i % 2 : i, side, ord: cnt[side]++, col: s.col, max: teams && n === 3 && side === 1 ? 160 : 100 };
+      const z = teams ? (i % 2 ? half + (i >> 1) : i >> 1) : i,
+        side = z < half ? 0 : 1;
+      return { team: teams ? i % 2 : i, z, side, ord: cnt[side]++, col: s.col, max: teams && n === 3 && i === 1 ? 160 : 100 };
     });
   enter({
     id: Math.floor(Math.random() * 1e9) + 1,
@@ -271,6 +274,7 @@ function enter(st) {
   net.me = net.pl.indexOf(room.peers().find(p => p.sameTab).peer);
   S.R = st.R.map((r, i) => ({
     team: num(r.team, 0, n - 1) | 0,
+    z: num(r.z, 0, n - 1) | 0,
     side: num(r.side, 0, 1) | 0,
     ord: num(r.ord, 0, 1) | 0,
     col: num(r.col, 0, 3) | 0,
@@ -278,7 +282,7 @@ function enter(st) {
     nm: cleanName(st.nm[i]),
   }));
   S.map = num(st.map, 0, 5) | 0;
-  S.mv = num(st.mv, 0, 1) | 0;
+  S.mv = [0, 1, 3][num(st.mv, 0, 2) | 0];
   S.clk = st.clk !== false;
   S.mode = 3;
   S.rs = st.rs | 0;
@@ -361,7 +365,7 @@ function remoteStep() {
     const e = (Array.isArray(o.h) ? o.h : []).find(q => q[0] === S.n);
     a = e ? [e[1], e[2]] : null;
   }
-  if (Array.isArray(a) && !net.air) net.air = [num(a[0], 0, 1e6) | 0, num(a[1], -5, 150)];
+  if (Array.isArray(a) && !net.air) net.air = [num(a[0], 0, 1e6) | 0, num(a[1], ...LASER)];
   return o.n > S.n ? 1e9 : num(o.st, 0, 1e9);
 }
 function netFinish() {
@@ -389,6 +393,7 @@ function netFinish() {
     {
       n: key,
       hp: S.T.map(t => t.hp),
+      px: S.T.map(t => t.x),
       b: S.B.map(b => Math.round(b.hp)),
       nt: S.T.map(t => t.net),
       jm: S.T.map(t => t.jam),
@@ -411,6 +416,7 @@ function takeResult(m) {
   });
   S.T.forEach((t, i) => {
     t.hp = g(m.hp, i, 0, t.max);
+    if (Array.isArray(m.px)) t.x = g(m.px, i, -EXT, W + EXT);
     t.net = g(m.nt, i, 0, 2) | 0;
     t.jam = g(m.jm, i, 0, 1) | 0;
   });
@@ -419,7 +425,7 @@ function takeResult(m) {
   S.F = (m.f || []).slice(0, 40).map(f => ({ x: num(f[0], -EXT, W + EXT), n: num(f[1], 0, 4) }));
   if (H0) S.H = H0;
   H0 = null;
-  for (const e of (m.x || []).slice(0, 24)) crater(num(e[0], -EXT, W + EXT), num(e[1], -50, 2000), num(e[2], 0, 100) * 0.66);
+  for (const e of (m.x || []).slice(0, 24)) crater(num(e[0], -EXT, W + EXT), num(e[1], -50, 2000), num(e[2], 0, 100) * DIG);
   S.rs = m.rs | 0;
   net.sums = [...net.sums, m].slice(-LOG);
   bury();
@@ -457,7 +463,7 @@ function netTick(dt) {
     const o = of(l),
       b = o.lob;
     if (b && typeof b === 'object') {
-      net.set = { map: num(b.map, 0, 5) | 0, mv: num(b.mv, 0, 1) | 0, clk: b.clk !== false, teams: !!b.teams };
+      net.set = { map: num(b.map, 0, 5) | 0, mv: num(b.mv, 0, 2) | 0, clk: b.clk !== false, teams: !!b.teams };
       net.tm = {};
       if (b.t && typeof b.t === 'object') for (const q of ps) if (q.peer in b.t) net.tm[q.peer] = b.t[q.peer] ? 1 : 0;
       if (b.open && S.phase === 'over') toLobby();
@@ -566,11 +572,11 @@ function netTick(dt) {
         skip();
         return;
       }
-      const k2 = t.a.toFixed(1) + '/' + t.gun + '/' + t.dir;
+      const k2 = t.a.toFixed(1) + '/' + t.gun + '/' + t.dir + '/' + t.x.toFixed(0) + '/' + t.tg;
       if (k2 !== net.sent && clock - net.last > 0.12) {
         net.sent = k2;
         net.last = clock;
-        send({ aim: { id: net.id, a: +t.a.toFixed(1), g: t.gun, d: t.dir } });
+        send({ aim: { id: net.id, a: +t.a.toFixed(1), g: t.gun, d: t.dir, x: +t.x.toFixed(1), t: t.tg } });
       }
       return;
     }
@@ -582,6 +588,7 @@ function netTick(dt) {
       lg = logOf(p, 'log').filter(q => q.by == null),
       q = lg.find(e => e.n === S.n);
     if (q) {
+      if (q.x != null) t.x = num(q.x, ...S.edge);
       if (q.skip) {
         skip();
         return;
@@ -590,6 +597,7 @@ function netTick(dt) {
       t.gun = t.ammo[g] > 0 ? g : 0;
       t.a = num(q.a, -5, 88);
       t.dir = q.d < 0 ? -1 : 1;
+      t.tg = num(q.t, -1, 3) | 0;
       S.pt = num(q.pt, 0, 1e6);
       net.air = null;
       net.df = num(q.df, -1, net.pl.length - 1) | 0;
@@ -614,6 +622,12 @@ function netTick(dt) {
       const dr = o.d < 0 ? -1 : 1,
         g = num(o.g, 0, 14) | 0;
       if (dr !== t.dir) t.dir = dr;
+      t.tg = num(o.t, -1, 3) | 0;
+      if (o.x != null) {
+        const st = clamp(num(o.x, ...S.edge) - t.x, -dt * 120, dt * 120);
+        t.x += st;
+        t.roll += st / 5;
+      }
       if (g !== t.gun && t.ammo[g] > 0) {
         t.gun = g;
         view();

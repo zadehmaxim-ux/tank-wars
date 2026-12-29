@@ -1896,3 +1896,101 @@ body.try #msg {
     font-size: 16px;
   }
 }
+
+/* ===== driving, and playing sideways ===== */
+#ride {
+  display: grid;
+  grid-template-columns: 62px 1fr 62px;
+  gap: 12px;
+  align-items: center;
+}
+#ride button {
+  height: 48px;
+  padding: 0;
+  border-radius: 15px;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+#ride svg {
+  width: 26px;
+}
+#fuel {
+  position: relative;
+  height: 16px;
+  margin-top: 3px;
+  border-radius: 8px;
+  background: #0b1f45e6;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 2px var(--navy),
+    0 0 0 3px #ffffff44;
+}
+#fuel u {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#9df57f, #2ea63f);
+}
+#fuel span {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  font:
+    800 13px/16px Nunito,
+    sans-serif;
+  text-shadow: 0 1px 2px #000;
+}
+#wide {
+  display: none;
+  left: 62px;
+}
+#wide svg {
+  width: 25px;
+}
+#tip {
+  position: absolute;
+  z-index: 6;
+  top: 40%;
+  left: 24px;
+  right: 24px;
+  text-align: center;
+  font: 400 22px/1.25 var(--big);
+  background: var(--navy);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 0 0 3px var(--sun);
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  #wide {
+    display: grid;
+  }
+}
+#wide.home {
+  left: auto;
+  right: 10px;
+  top: max(10px, env(safe-area-inset-top));
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #hud {
+    inset: max(5px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) auto max(10px, env(safe-area-inset-left));
+  }
+  #ride {
+    grid-area: 1/2/2/3;
+    grid-template-columns: 58px 1fr 58px;
+  }
+  #ride button {
+    min-height: 36px;
+    height: 36px;
+  }
+  #fuel {
+    height: 14px;
+    margin-top: 2px;
+  }
+  #fuel span {
+    line-height: 14px;
+  }
+  #info {
+    font-size: 14px;
+    min-height: 16px;
+  }
+}

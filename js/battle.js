@@ -197,7 +197,7 @@ const MODES = [
     ['Hard', 0.022],
     ['2 Players', 0],
   ],
-  MOVES = ['Every 2 shots', 'Every 4 shots', 'Every 10 sec'];
+  MOVES = ['Every 2 shots', 'Every 4 shots', 'Every 10 sec', 'Only you drive'];
 
 /* ===== state ===== */
 /* who takes part. R holds one entry per player in turn order: side 0 = left, 1 = right; ord 0 = the outer place of that side.
@@ -213,7 +213,7 @@ let S = {
   phase: 'menu',
   mode: 0,
   map: 0,
-  mv: 0,
+  mv: 3,
   n: 0,
   left: 10,
   B: [],
@@ -236,7 +236,7 @@ try {
   const o = JSON.parse(localStorage.getItem('tanks') || '{}');
   S.mode = clamp(o.mode | 0, 0, 3);
   S.map = clamp(o.map | 0, 0, 5);
-  S.mv = clamp(o.mv | 0, 0, 2);
+  S.mv = o.v === 2 ? clamp(o.mv | 0, 0, 3) : 3;
   S.clk = o.clk ?? S.mode !== 3;
 } catch {}
 let shells = [],
@@ -264,7 +264,7 @@ let net = null,
   beamCol = '#fff',
   plane = null;
 const M = () => MAPS[S.map],
-  vmax = () => VMAX * Math.sqrt(M().g / 240),
+  vmax = () => VMAX * Math.sqrt(M().g / 240) * (S.T.length > 2 ? 1.14 : 1),
   two = () => S.mode === 3;
 const crowd = () => S.T.length > 2,
   sideDir = i => (S.T[i].side ? -1 : 1);
@@ -277,8 +277,7 @@ function target(i) {
     f = foes(i);
   if (f.includes(t.tg)) return t.tg;
   if (!f.length) return S.T.findIndex((_, j) => !ally(i, j));
-  const far = f.filter(j => S.T[j].side !== t.side);
-  return (t.tg = nearest(far.length ? far : f, t.x));
+  return (t.tg = nearest(f, t.x));
 }
 function face2(i, j) {
   const t = S.T[i];
@@ -313,8 +312,70 @@ const gy = x => {
     i = f | 0;
   return S.H[i] + (S.H[i + 1] - S.H[i]) * (f - i);
 };
-function land() {
-  landId++;
+const shape = f => {
+  S.H = S.H.map((y, i) => f(y, i * STEP - EXT));
+};
+const flat = (p, r) => {
+  const lv = gy(p);
+  shape((y, x) => {
+    const d = Math.abs(x - p);
+    return d < r ? lv : d < r + 22 ? lv + ((y - lv) * (d - r)) / 22 : y;
+  });
+};
+/* 3 or 4 players: a longer battlefield. Everyone gets a zone of their own, at its own height, with a hill between neighbours */
+const ZONE = 380,
+  zoneX = z => W / 2 + (z - (S.R.length - 1) / 2) * ZONE;
+function landMany() {
+  const m = M(),
+    n = S.R.length,
+    a = lr(0, 9),
+    b = lr(0, 9),
+    lv = S.R.map(() => lr(70, 170)),
+    left = zoneX(0) - ZONE / 2,
+    right = zoneX(n - 1) + ZONE / 2,
+    tops = [];
+  for (let i = 0; i <= n; i++) {
+    const end = i === 0 || i === n,
+      x = left + i * ZONE + (end ? (i ? 45 : -45) : lr(-14, 14)),
+      h = lr(...m.hill) * HILL[S.mode] * (end ? 0.6 : lr(0.8, 1.2));
+    tops.push([x, h, lr(34, 44)]);
+    if (!end) tops.push([x + (lrand() < 0.5 ? -1 : 1) * lr(28, 38), h * lr(0.2, 0.5), 22]);
+  }
+  seed = lrand() * 99;
+  S.H = [];
+  for (let x = -EXT; x <= W + EXT; x += STEP) {
+    let y = lv[0];
+    for (let i = 1; i < n; i++) y += (lv[i] - lv[i - 1]) / (1 + Math.exp(-(x - left - i * ZONE) / 32));
+    y += Math.sin(x * 0.021 + a) * 9 + Math.sin(x * 0.047 + b) * 5;
+    for (const [c, h, w] of tops) {
+      const u = (x - c) / w;
+      if (m.shape === 'peak') y += h * Math.max(0, 1 - Math.abs(u) / 1.75) ** 1.25 + (Math.abs(u) < 1.6 ? Math.sin(x * 0.16 + a) * 3 : 0);
+      else y += h * Math.exp(-(u * u));
+    }
+    if (x < left) y += (left - x) * 0.12;
+    if (x > right) y += (x - right) * 0.12;
+    S.H.push(y);
+  }
+  S.edge = [left + 30, right - 30];
+  S.P = S.R.map(r => {
+    const d = r.side ? -1 : 1,
+      c = zoneX(r.z);
+    flat(c - d * 120, 48);
+    return [-18, 48, 114].map(v => {
+      const p = c + d * v;
+      flat(p, 32);
+      return p;
+    });
+  });
+  // something to hide behind at the foot of the hill, and sandbags on some of the tops
+  S.R.forEach((r, i) => {
+    const x = zoneX(r.z) + (r.side ? -1 : 1) * 164;
+    if (lrand() < 0.75)
+      S.B.push(lrand() < 0.5 ? { x, w: 15, h: lr(52, 68), hp: 75, m: 75, k: 'wall' } : { x, w: 30, h: 31, hp: 55, m: 55, k: 'sand' });
+    if (i && lrand() < 0.6) S.B.push({ x: left + i * ZONE, w: 30, h: 26, hp: 45, m: 45, k: 'sand' });
+  });
+}
+function landDuel() {
   const m = M(),
     h = lr(...m.hill) * HILL[S.mode],
     cx = W / 2 + lr(-60, 60),
@@ -323,6 +384,8 @@ function land() {
     b = lr(0, 9),
     L = lr(80, 160),
     R = lr(80, 160),
+    o2 = (lrand() < 0.5 ? -1 : 1) * lr(38, 50),
+    k2 = lr(0.1, 0.4),
     kinds = ['sand', 'wall', 'trench', 'mound'];
   seed = lrand() * 99;
   S.H = [];
@@ -334,24 +397,18 @@ function land() {
     else y += h * Math.exp(-(u * u));
     if (x < -60) y += (-60 - x) * 0.12;
     if (x > W + 60) y += (x - W - 60) * 0.12;
+    y += h * k2 * Math.exp(-(((x - cx - o2) / (wd * 0.55)) ** 2)); // a second, smaller top beside the first
     S.H.push(y);
   }
 
   // six battle positions, three per side, each with its own cover facing the enemy
-  S.B = [];
-  S.F = [];
-  S.n = 0;
-  S.left = 10;
   S.P = [0, 1].map(i =>
     [75, 185, 295].map(v => {
       const q = v + lr(-9, 9);
       return i ? W - q : q;
     }),
   );
-  const shape = f => {
-    S.H = S.H.map((y, i) => f(y, i * STEP - EXT));
-  };
-  [...S.P.flat(), -62, W + 62, ...(S.R.length > 2 ? [-172, W + 172] : [])].forEach(p => {
+  [...S.P.flat(), -62, W + 62].forEach(p => {
     const lv = gy(p);
     shape((y, x) => {
       const d = Math.abs(x - p);
@@ -381,10 +438,21 @@ function land() {
         );
     });
   });
+  S.edge = [-62, W + 62];
+}
+function land() {
+  landId++;
+  S.B = [];
+  S.F = [];
+  S.n = 0;
+  S.left = 10;
+  if (S.R.length > 2) landMany();
+  else landDuel();
   S.T = S.R.map((r, i) => ({
-    x: S.P[r.side][r.ord],
-    y: gy(S.P[r.side][r.ord]),
-    slot: r.ord,
+    x: S.P[i][0],
+    y: gy(S.P[i][0]),
+    slot: 0,
+    fuel: FUEL,
     to: null,
     roll: 0,
     a: 50,
@@ -415,6 +483,7 @@ function land() {
   makeBases();
   plates(true);
 }
+const DIG = 0.98; // size of a crater compared with the blast
 const HILL = [0.62, 0.82, 1, 0.82],
   PLW = [0.78, 1, 1.12, 1],
   FLOOR = [118, 215, 315]; // hill height, plate width by level, height of the three floors
@@ -426,24 +495,22 @@ function plates(fresh) {
     },
     old = S.C;
   S.tier = fresh ? Math.floor(lr(0, 2.999)) : ((S.tier | 0) + 1) % 3;
-  S.C = [0, 1, 2].map(i => {
-    const mid = i === 2,
-      ts = S.T.filter(t => t.side === i),
-      lv = ts.filter(t => t.hp > 0),
-      of = lv.length ? lv : ts,
-      x = mid ? W / 2 + lr(-12, 12) : of.reduce((a, t) => a + (t.to ?? t.x), 0) / of.length + (i ? -32 : 32),
+  const many = crowd();
+  S.C = Array.from({ length: many ? S.T.length - 1 : 3 }, (_, i) => {
+    const mid = many || i === 2,
+      x = many ? (zoneX(i) + zoneX(i + 1)) / 2 + lr(-20, 20) : mid ? W / 2 + lr(-12, 12) : (S.T[i].to ?? S.T[i].x) + (i ? -32 : 32),
       q = [
-        mid ? lr(188, 204) : lr(122, 138),
+        mid && !many ? lr(188, 204) : lr(122, 138),
         mid ? lr(-0.04, 0.04) : lr(-0.12, 0.12),
         mid ? lr(70, 105) : lr(45, 70),
         lr(0.45, 0.7),
         lr(0, 6.28),
       ],
       o = fresh ? null : old[i],
-      h = FLOOR[(S.tier + i) % 3];
+      h = FLOOR[(S.tier + i) % 3] * (many ? 0.75 : 1);
     return {
       x,
-      y: Math.min(high(x, mid ? 200 : 150) + h, gy(x) + (mid ? 430 : 350)),
+      y: Math.min(high(x, many ? 90 : mid ? 200 : 150) + h, gy(x) + (mid ? 430 : 350)),
       w: o ? o.w : q[0] * PLW[S.mode],
       a: o ? o.a : q[1],
       amp: q[2],
@@ -459,7 +526,7 @@ const plateSee = () =>
   S.C.map((q, i) => {
     const to = [plateX(q, S.pt || 0), q.y],
       v = plateView[i];
-    plateView[i] = v && S.phase === 'move' ? [v[0] + (to[0] - v[0]) * 0.09, v[1] + (to[1] - v[1]) * 0.09] : to;
+    plateView[i] = v && (S.phase === 'move' || clock < (S.glide || 0)) ? [v[0] + (to[0] - v[0]) * 0.09, v[1] + (to[1] - v[1]) * 0.09] : to;
     return { ...q, x: plateView[i][0], y: plateView[i][1] };
   });
 const plateX = (q, t) => q.x + Math.sin(t * q.sp + q.ph) * q.amp;
@@ -736,10 +803,9 @@ function guard() {
 }
 const pivot = i => [S.A[i].x, gy(S.A[i].x) + 63];
 function makeBases() {
-  S.A = S.T.map(t => {
-    const two2 = S.T.some(q => q.side === t.side && q !== t),
-      o = 62 + (two2 && !t.ord ? 110 : 0);
-    return { x: t.side ? W + o : -o, d: t.side ? -1 : 1, hp: BASEHP, ammo: AIRAMMO, ang: 50, rec: 0 };
+  S.A = S.T.map((t, i) => {
+    const d = t.side ? -1 : 1;
+    return { x: crowd() ? zoneX(S.R[i].z) - d * 120 : t.side ? W + 62 : -62, d, hp: BASEHP, ammo: AIRAMMO, ang: 50, rec: 0 };
   });
 }
 const foe = (s, i) => !ally(s.by, i) && !(s.delay > 0) && !GUNS[s.g].laser;
@@ -790,6 +856,11 @@ function downed(s, i) {
   }
 }
 /* where to aim: straight at the first enemy shell that can be seen from the gun */
+const LASER = [-5, 185],
+  laserDeg = (x, y) => {
+    const a = (Math.atan2(y, x) * 180) / Math.PI;
+    return a < -90 ? a + 360 : a;
+  };
 const freeLine = (x, y, X, Y) => {
   const n = Math.ceil(Math.hypot(X - x, Y - y) / 3);
   for (let j = 1; j < n; j++) {
@@ -801,7 +872,7 @@ const freeLine = (x, y, X, Y) => {
 function lead(i) {
   const [x, y] = pivot(i),
     s = shells.find(q => foe(q, i) && q.y > gy(q.x) + 12 && freeLine(x, y, q.x, q.y));
-  return s ? { x: s.x, y: s.y, a: (Math.atan2(s.y - y, (s.x - x) * S.A[i].d) * 180) / Math.PI } : null;
+  return s ? { x: s.x, y: s.y, a: laserDeg((s.x - x) * S.A[i].d, s.y - y) } : null;
 }
 /* help with aiming: a green ring means it will hit. Close to it, the shot snaps onto the right angle */
 const HELP = () => (net || two() ? 5 : [7, 5, 2.5][S.mode]);
@@ -932,41 +1003,18 @@ function begin() {
 }
 function drive() {
   const stuck = S.T.some(t => t.hp > 0 && t.net > 0);
-  for (const sd of [0, 1]) {
-    const all = S.T.filter(t => t.side === sd && t.hp > 0).sort((a, b) => a.ord - b.ord),
-      wreck = S.T.filter(t => t.side === sd && t.hp <= 0).map(t => t.slot);
-    const goTo = (t, s) => {
-      t.shots = 0;
-      if (s !== t.slot) {
-        t.slot = s;
-        t.to = S.P[sd][s];
-      }
-    };
-    if (all.length > 1) {
-      const [a, b] = all,
-        held2 = [a, b].map(t => t.net > 0);
-      const o = [
-        [0, 1],
-        [0, 2],
-        [1, 2],
-      ].filter(p => (p[0] !== a.slot || p[1] !== b.slot) && (!held2[0] || p[0] === a.slot) && (!held2[1] || p[1] === b.slot));
-      for (const t of all) if (t.net > 0) t.net--;
-      const p = o.length ? o[(lrand() * o.length) | 0] : [a.slot, b.slot];
-      goTo(a, p[0]);
-      goTo(b, p[1]);
-      continue;
+  S.T.forEach((t, i) => {
+    if (t.hp <= 0) return;
+    t.shots = 0;
+    if (t.net > 0) {
+      t.net--;
+      return;
     }
-    for (const t of all) {
-      if (t.net > 0) {
-        t.net--;
-        t.shots = 0;
-        continue;
-      }
-      const o = [0, 1, 2].filter(j => j !== t.slot && !wreck.includes(j)),
-        up = o.filter(j => j > t.slot);
-      goTo(t, !up.length ? (o.includes(1) ? 1 : o[0]) : lrand() < 0.85 ? up[0] : o[0]);
-    }
-  }
+    const o = [0, 1, 2].filter(j => j !== t.slot),
+      up = o.filter(j => j > t.slot);
+    t.slot = !up.length ? 1 : lrand() < 0.85 ? up[0] : o[0];
+    t.to = S.P[i][t.slot];
+  });
   plates();
   S.phase = 'move';
   pow = 0;
@@ -977,6 +1025,43 @@ function drive() {
   say(stuck ? 'A tank is stuck in the net!' : 'Tanks on the move!', 1.6);
   view();
 }
+/* driving yourself: while it is your turn, as far as the fuel lasts. Uphill costs more, and walls in the way are crushed */
+const FUEL = 130;
+let ride = 0;
+function wayFree(t, nx) {
+  if (nx < S.edge[0] || nx > S.edge[1]) return false;
+  const near = (x, r) => Math.abs(nx - x) < r && Math.abs(nx - x) < Math.abs(t.x - x);
+  return !S.T.some(o => o !== t && o.hp > 0 && near(o.x, 86)) && !S.A.some(q => q.hp > 0 && near(q.x, 82));
+}
+function rollOn(dt) {
+  const t = S.T[S.turn],
+    d = Math.sign(ride);
+  if (!(t.fuel > 0) || t.net > 0) {
+    say(t.net > 0 ? 'Stuck in the net!' : 'No fuel left', 1);
+    ride = 0;
+    return;
+  }
+  const up = clamp((gy(t.x + d * 16) - gy(t.x)) / 16, 0, 3),
+    st = Math.min((dt * 95) / (1 + up), t.fuel);
+  if (!wayFree(t, t.x + d * st)) {
+    ride = 0;
+    view();
+    return;
+  }
+  t.x += d * st;
+  t.roll += (d * st) / 5;
+  t.fuel = Math.max(0, t.fuel - st * (1 + up * 0.7));
+  for (const b of S.B)
+    if (b.hp > 0 && Math.abs(t.x - b.x) < b.w / 2 + 38 && Math.sign(b.x - t.x) === d) {
+      harm(b, 999);
+      t.fuel = Math.max(0, t.fuel - 15);
+      sfx.brick();
+      if (!calm) shake = 5;
+    }
+  if (Math.random() < dt * 22) puff(t.x - d * 30, t.y + 4, -d * 12, rnd(8, 25), rnd(4, 8), M().top, 0.8);
+  fuelView();
+}
+const level2 = t => (gy(t.x - 14) + gy(t.x + 14)) / 2;
 function burn() {
   let hot = false;
   for (const f of S.F) {
@@ -1018,6 +1103,8 @@ function turn(fresh) {
   if (S.T[S.turn].hp <= 0) S.turn = nextTurn();
   const t = S.T[S.turn];
   if (t.ammo[t.gun] < 1) t.gun = 0;
+  t.fuel = FUEL;
+  ride = 0;
   if (S.turn < S.T.length && crowd()) face2(S.turn, target(S.turn));
   if (S.hold) S.hold = false;
   else S.tl = secs();
@@ -1049,6 +1136,22 @@ function turn(fresh) {
     S.phase = 'ai';
     ai = null;
     wait = 0.8;
+    if (S.mv === 3 && !t.net && Math.random() < 0.55) {
+      const d = Math.random() < 0.5 ? -1 : 1;
+      let x = t.x;
+      while (
+        Math.abs(x - t.x) < 90 &&
+        x + d * 4 > W / 2 + 70 &&
+        wayFree(t, x + d * 4) &&
+        !S.B.some(b => b.hp > 0 && Math.abs(x + d * 4 - b.x) < 55)
+      )
+        x += d * 4;
+      if (Math.abs(x - t.x) > 20) {
+        t.to = x;
+        wait += Math.abs(x - t.x) / 85;
+        sfx.engine();
+      }
+    }
   }
   view();
 }
@@ -1059,7 +1162,8 @@ function say(s, t) {
 }
 // time ran out before the shot: the turn is lost (both phones do the same online)
 function skip() {
-  if (net && S.turn === net.me) logShot({ skip: 1 });
+  ride = 0;
+  if (net && S.turn === net.me) logShot({ skip: 1, x: S.T[S.turn].x });
   exl = [];
   H0 = net ? [...S.H] : null;
   held = 0;
@@ -1089,6 +1193,8 @@ function clockView() {
 }
 const wob = t => (t.jam ? Math.sin(clock * 5.5) * 4 + Math.sin(clock * 13) * 1.6 : 0);
 function fire(p) {
+  ride = 0;
+  S.T.forEach(t => (t.y = level2(t))); // every phone starts the shot from exactly the same height
   {
     const q = S.T[S.turn];
     if (!net || demo || S.turn === net.me) q.a = clamp(q.a + wob(q), -5, 88);
@@ -1124,7 +1230,7 @@ function fire(p) {
   trail = [[s.x, s.y]];
   S.def = net && !demo && S.turn !== net.me && net.df != null ? net.df : defender();
   if (net) net.df = null;
-  if (net && !demo && S.turn === net.me) logShot({ a: t.a, p, g: t.gun, pt: S.pt, d: t.dir, df: S.def });
+  if (net && !demo && S.turn === net.me) logShot({ a: t.a, p, g: t.gun, pt: S.pt, d: t.dir, df: S.def, x: t.x, t: t.tg });
   S.phase = 'fly';
   held = 0;
   botPlan();
@@ -1198,7 +1304,7 @@ function blast(s, hit) {
   });
   if (s.g === 5) S.F.push({ x: s.x, n: 3 });
   if (s.g !== 13 && s.g !== 14) exl.push([+s.x.toFixed(1), +s.y.toFixed(1), g.r]);
-  if (s.g !== 13 && s.g !== 14) crater(+s.x.toFixed(1), +s.y.toFixed(1), g.r * 0.66);
+  if (s.g !== 13 && s.g !== 14) crater(+s.x.toFixed(1), +s.y.toFixed(1), g.r * DIG);
   burst(s.x, s.y, g.r);
   s.g === 13 ? sfx.net() : s.g === 14 ? (sfx.boom(20), sfx.jam()) : sfx.boom(g.r);
 }
@@ -1263,14 +1369,19 @@ function close() {
   if (teamsLeft() > 1) {
     if (S.raid) S.raid = 0;
     else {
+      if (S.mv === 3 && S.T[S.turn].net > 0) S.T[S.turn].net--;
       S.turn = nextTurn();
       S.n++;
+      if (S.mv === 3 && S.n % S.T.length === 0) {
+        S.glide = clock + 1.5;
+        plates();
+      }
       if (S.n % perRaid() === 0 && S.A.some(q => q.hp > 0)) {
         raid();
         return;
       }
     }
-    if (S.mv === 2 ? S.left <= 0 : S.n % perMove() === 0) drive();
+    if (S.mv === 2 ? S.left <= 0 : S.mv < 2 && S.n % perMove() === 0) drive();
     else turn();
     return;
   }
@@ -1348,7 +1459,7 @@ function tick(dt) {
     const g = guard();
     if (g >= 0 && held) {
       const q = S.A[g];
-      q.ang = clamp(q.ang + Math.sign(held) * dt * 75, -5, 150);
+      q.ang = clamp(q.ang + Math.sign(held) * dt * 75, ...LASER);
       gdeg();
     }
   }
@@ -1416,6 +1527,7 @@ function tick(dt) {
       return;
     }
   }
+  if (ride && mine() && !(net && net.hold)) rollOn(dt);
   if (S.mv === 2 && S.phase === 'aim') {
     S.left -= dt;
     when();

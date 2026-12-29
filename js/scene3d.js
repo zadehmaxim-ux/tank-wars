@@ -906,7 +906,7 @@ window.makeScene = (glCanvas, CFG) => {
   sun.target.position.set(430, 120, -60);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -720, right: 720, top: 520, bottom: -420, near: 100, far: 2200 });
+  Object.assign(sun.shadow.camera, { left: -860, right: 860, top: 520, bottom: -420, near: 100, far: 2200 });
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 1.6;
   back.position.set(900, 500, -900);
@@ -1187,7 +1187,7 @@ window.makeScene = (glCanvas, CFG) => {
     const D = new T.Group(),
       put = (z0, z1, n, f) => {
         for (let i = 0; i < n; i++) {
-          const x = lerp(-420, W + 420, (i + rr(0.1, 0.9)) / n),
+          const x = lerp(-560, W + 560, (i + rr(0.1, 0.9)) / n),
             z = rr(z0, z1),
             q = grp(D, [x, heightAt(x, z) - 2, z], [0, rr(-0.6, 0.6), 0]);
           f(q, rr(0.8, 1.3), i);
@@ -2003,12 +2003,15 @@ window.makeScene = (glCanvas, CFG) => {
     frames = 0,
     lastT = 0;
   let strip = false;
+  let shellsNow = [];
   function aimCamera(S, texts, dt, shake, calm, pad, show) {
-    const wide = S.T.length > 2 ? 110 : 0,
+    const many = S.T.length > 2,
+      wide = many ? S.T.length * 190 + 20 - 555 : 0, // how much longer the battlefield is on each side
       asp = vw / vh,
-      top = strip ? 8 : S.phase === 'menu' ? 40 : 96,
+      flatView = vw > vh * 1.2,
+      top = strip ? 8 : S.phase === 'menu' ? 40 : flatView ? 62 : 96,
       free = Math.max(120, vh - pad - top),
-      k0 = Math.min(vw / (1110 + 2 * wide), free / (strip ? 510 : 500)),
+      k0 = Math.min(vw / (1110 + 2 * wide), free / (strip ? 510 : flatView ? 440 : 500)),
       extra = Math.max(0, free - 600 * k0),
       mid = (pad + vh - top) / 2 - vh / 2; // k0: pixels per game unit
     const at = (x, y, k, p) => {
@@ -2021,6 +2024,20 @@ window.makeScene = (glCanvas, CFG) => {
       };
     };
     let t = { cx: 430, cy: 10 - (pad + extra * 0.3 - vh / 2) / k0, h: vh / k0, p: 0.19 };
+    /* an upright phone is too narrow for the long battlefield: show the shooter, the target and the shell */
+    if (many && !strip && ['aim', 'charge', 'fly'].includes(S.phase)) {
+      const a = S.T[S.turn],
+        list = [a, S.T[S.phase === 'fly' && S.def >= 0 ? S.def : a.tg], ...(S.phase === 'fly' ? shellsNow : [])]
+          .filter(Boolean)
+          .map(q => q.x),
+        lo = Math.min(...list) - 130,
+        hi = Math.max(...list) + 130,
+        k = Math.min(vw / Math.max(640, hi - lo), free / 500);
+      if (k > k0 * 1.08) {
+        t = at((lo + hi) / 2, 0, k, 0.19);
+        t.cy = 10 - (pad + Math.max(0, free - 600 * k) * 0.3 - vh / 2) / k;
+      }
+    }
     if (S.phase === 'menu') t = at(430 + Math.sin(lastT * 0.17) * 90, 190, k0 * 0.97, 0.2);
     const hit = S.phase === 'settle' && texts.filter(q => q.l > 1 && q.i < 10);
     if (hit && hit.length === 1 && !calm) {
@@ -2157,6 +2174,7 @@ window.makeScene = (glCanvas, CFG) => {
       terrain();
     }
     strip = !!A.strip;
+    shellsNow = shells;
     aimCamera(S, texts, dt, shake * 0.9, calm, A.pad || 0, A.show ?? -1);
     clouds.forEach((c, i) => {
       c.position.x += dt * (S.wind * 0.9 + 6);

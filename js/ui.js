@@ -57,9 +57,16 @@ function hud() {
   });
   $('wind').children[0].textContent = S.wind ? (S.wind < 0 ? '← ' : '') + fa(Math.abs(S.wind / 3)) + (S.wind > 0 ? ' →' : '') : '0';
 }
+/* the fuel bar between the two driving buttons */
+function fuelView() {
+  const t = S.T[S.turn],
+    on = mine();
+  $('fuel').firstElementChild.style.width = (on ? (t.fuel / FUEL) * 100 : 0) + '%';
+}
 function when() {
   const n = perMove();
-  $('wind').lastElementChild.textContent = 'move in ' + (S.mv === 2 ? Math.max(0, Math.ceil(S.left)) + 's' : n - (S.n % n));
+  $('wind').lastElementChild.textContent =
+    S.mv === 3 ? '' : 'move in ' + (S.mv === 2 ? Math.max(0, Math.ceil(S.left)) + 's' : n - (S.n % n));
 }
 
 /* ===== five characters, drawn here; the face follows what happens in the battle ===== */

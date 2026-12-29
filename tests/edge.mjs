@@ -86,7 +86,7 @@ if (part === 'sleep') {
   for (let i = 0; i < 60; i++) {
     (await all(ps)).forEach(q => {
       if (q.ph === 'aim') {
-        const v = JSON.stringify([q.hp, q.H, q.x, q.am]);
+        const v = JSON.stringify([q.hp, q.H, q.x.filter((_, i) => i !== q.turn), q.am]);
         if (seen[q.n] && seen[q.n] !== v) {
           diff++;
           console.log(seen[q.n], v);

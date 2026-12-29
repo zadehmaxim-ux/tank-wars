@@ -77,6 +77,16 @@ export const robot = (p, err = 0.04) =>
       if (S.phase === 'deck') document.getElementById('dgo').click();
       else if (!document.getElementById('guide').hidden) document.getElementById('gok').click();
       else if (S.phase === 'aim' && S.turn === n.me && !n.hold) {
+        // drive a little first, then shoot
+        if (window.lastTurn !== S.n) {
+          window.lastTurn = S.n;
+          window.driveFor = (Math.random() * 6) | 0;
+          window.fromX = S.T[n.me].x;
+          document.getElementById(Math.random() < 0.5 ? 'goL' : 'goR').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        }
+        if (window.driveFor-- > 0) return;
+        window.dispatchEvent(new PointerEvent('pointerup'));
+        stat.drove = (stat.drove || 0) + Math.abs(S.T[n.me].x - window.fromX);
         const t = S.T[n.me],
           own = t.deck.filter(k => t.ammo[k] > 0);
         if (Math.random() < 0.5) {

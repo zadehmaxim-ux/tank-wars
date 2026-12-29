@@ -11,6 +11,9 @@
 - **Free for all:** 2 bis 4 Spieler, der letzte Panzer gewinnt.
 - **Teams:** 2 gegen 2 oder 2 gegen 1. Der einzelne Panzer hat 160 statt 100 Leben und schießt jede zweite Runde. Eigene Granaten treffen den Partner nicht.
 - **Ziel wechseln:** auf einen Gegner oder seine Karte oben tippen.
+- **Fahren:** Im eigenen Zug mit den Pfeilen ◀ ▶ (am PC auch A und D), so weit der Treibstoff reicht. Bergauf kostet mehr, Mauern werden überrollt.
+- **Karte:** Mit 3 oder 4 Spielern hat jeder einen eigenen Bereich, dazwischen liegen Hügel. Treffer reißen Krater in den Boden.
+- **Querformat:** Zeigt die ganze Karte. Der Knopf neben der Pause dreht das Bild auf Android selbst.
 - **Laser:** Es verteidigt immer der Spieler, auf den die Granate zufliegt.
 - Wer 60 Sekunden weg ist, scheidet aus. Geht der Host, übernimmt der Nächste.
 

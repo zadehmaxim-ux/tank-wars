@@ -4,7 +4,7 @@ window.tankRoom = code => {
   const LIST = window.tankServers || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
   const FAST = ['aim', 'fl']; // these change many times a second and are sent on their own, without the rest
   const me = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''),
-    topic = 'jang-tank-7f3k/v2/' + code,
+    topic = 'jang-tank-7f3k/v3/' + code,
     state = {},
     P = new Map();
   let seq = 0,

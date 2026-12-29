@@ -10,6 +10,7 @@ function view() {
   $('nav').hidden = !home;
   $('heroes').hidden = !(home && tab === 'heroes');
   $('audio').hidden = !snd2;
+  $('wide').classList.toggle('home', home || S.phase === 'lobby');
   $('snd').hidden = home || ov || S.phase === 'over' || S.phase === 'lobby';
   if (home) navView();
   if (home && tab === 'heroes') heroView();
@@ -87,9 +88,11 @@ function view() {
   $('info').textContent = on
     ? GUNS[t.gun].laser
       ? GUNS[t.gun].k + ': set the angle and fire'
-      : GUNS[t.gun].k + (crowd() ? ': at ' + S.T[target(S.turn)].nm + '. Tap another to switch' : ': set the angle, let go in the green')
+      : GUNS[t.gun].k + (crowd() ? ' at ' + S.T[target(S.turn)].nm + ' · tap others' : ': set the angle, let go in the green')
     : GUNS[t.gun].k;
   for (const b of ['up', 'dn']) $(b).disabled = !on;
+  for (const b of ['goL', 'goR']) $(b).disabled = !on || t.net > 0 || !(t.fuel > 0);
+  fuelView();
   $('fire').disabled = !on;
   const u = $('pow').children[1];
   u.hidden = !on;
@@ -107,7 +110,7 @@ const pick = (id, fn) =>
   });
 const save = () => {
   try {
-    localStorage.setItem('tanks', JSON.stringify({ mode: S.mode, map: S.map, mv: S.mv, clk: S.clk }));
+    localStorage.setItem('tanks', JSON.stringify({ mode: S.mode, map: S.map, mv: S.mv, clk: S.clk, v: 2 }));
   } catch {}
 };
 pick('modes', i => {
@@ -402,8 +405,41 @@ for (const [id, s] of [
     }
   });
 }
+/* drive left and right while it is your turn */
+let engineT = 0;
+const startRide = d => {
+    if (!mine() || (net && net.hold) || menuOpen || soundOpen) return;
+    ride = d;
+    if (clock - engineT > 1.7) {
+      engineT = clock;
+      sfx.engine();
+    }
+  },
+  stopRide = () => {
+    if (!ride) return;
+    ride = 0;
+    if (mine()) view();
+  };
+for (const [id, d] of [
+  ['goL', -1],
+  ['goR', 1],
+])
+  $(id).addEventListener('pointerdown', () => startRide(d));
+/* turn the phone: full screen and sideways where the browser allows it, otherwise a hint */
+$('wide').onclick = async () => {
+  try {
+    if (!document.fullscreenElement && !matchMedia('(display-mode: fullscreen)').matches)
+      await document.documentElement.requestFullscreen();
+    await screen.orientation.lock('landscape');
+  } catch {
+    $('tip').hidden = false;
+    clearTimeout($('tip').t);
+    $('tip').t = setTimeout(() => ($('tip').hidden = true), 3500);
+  }
+};
 const load = () => {
     if (mine() && !(net && net.hold) && !soundOpen && !menuOpen) {
+      ride = 0;
       S.phase = 'charge';
       pow = 0;
       held = 0;
@@ -414,6 +450,7 @@ const load = () => {
   },
   drop = () => {
     held = 0;
+    stopRide();
     if (S.phase === 'charge') {
       S.phase = 'aim';
       pow = 0;
@@ -429,6 +466,7 @@ $('fire').addEventListener('pointerdown', e => {
 });
 addEventListener('pointerup', () => {
   held = 0;
+  stopRide();
   shoot();
 });
 addEventListener('pointercancel', drop);
@@ -454,7 +492,7 @@ const point = e => {
       X = (q[0] - x) * S.A[g].d,
       Y = q[1] - y;
     if (Math.hypot(X, Y) > 30) {
-      S.A[g].ang = clamp((Math.atan2(Y, X) * 180) / Math.PI, -5, 150);
+      S.A[g].ang = clamp(laserDeg(X, Y), ...LASER);
       gdeg();
     }
     return;
@@ -510,6 +548,8 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown') e.preventDefault();
   if (e.repeat) return;
   if (e.code === 'Space') load();
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') startRide(-1);
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') startRide(1);
   if (mine() && e.code === 'ArrowUp') held = 1;
   if (mine() && e.code === 'ArrowDown') held = -1;
 });
@@ -519,6 +559,7 @@ addEventListener('keyup', e => {
     shoot();
   }
   if (e.code.startsWith('Arrow')) held = 0;
+  if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) stopRide();
 });
 
 /* ===== start ===== */
