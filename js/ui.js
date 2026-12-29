@@ -59,8 +59,8 @@ function hud() {
 }
 /* the fuel bar between the two driving buttons */
 function fuelView() {
-  const t = S.T[S.turn],
-    on = mine();
+  const t = rider(),
+    on = canRide();
   $('fuel').firstElementChild.style.width = (on ? (t.fuel / FUEL) * 100 : 0) + '%';
 }
 function when() {
@@ -600,7 +600,7 @@ function guardView() {
   gdeg();
 }
 function pauseView() {
-  const play = ['aim', 'charge', 'ai', 'fly', 'settle', 'move', 'sync', 'raid'].includes(S.phase),
+  const play = ['aim', 'charge', 'ai', 'fly', 'settle', 'move', 'roll', 'sync', 'raid'].includes(S.phase),
     ask = asking;
   $('ptitle').textContent = ask === 'quit' ? 'Give up?' : ask === 'exit' ? 'Leave the battle?' : net ? 'Menu' : 'Paused';
   $('ptext').textContent = ask
@@ -813,7 +813,7 @@ function findZone() {
   zone = GUNS[t.gun].laser ? [0, 1, 0.2] : [Math.max(0, m - w), Math.min(1, m + w), m];
 }
 // how much of the path is drawn, by level: easy, medium, hard, two players and online
-const SEE = [1, 0.7, 0.4, 1];
+const SEE = 125; // the aiming dots only show the direction: they fade out this far from the barrel
 function path() {
   const t = S.T[S.turn],
     s = launch(S.turn, t.a + wob(t), S.phase === 'charge' ? Math.max(0.03, pow) : zone[2], t.gun),

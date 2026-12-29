@@ -558,12 +558,17 @@ function draw3() {
   if (S.phase === 'aim' || S.phase === 'charge') {
     const t = S.T[S.turn];
     if ((S.phase === 'charge' || mine()) && zone) {
-      const [q, x, y, r] = path(),
-        see = SEE[S.mode],
-        n = q.length * see;
-      for (let j = 4; j < n; j += GUNS[t.gun].laser ? 4 : 13) {
+      const q = path()[0],
+        t0 = S.T[S.turn],
+        gap = GUNS[t.gun].laser ? 1 : 2;
+      let was = -99;
+      for (let j = 0; j < q.length; j += gap) {
+        const d = Math.hypot(q[j][0] - t0.x, q[j][1] - t0.y - 33) - 52;
+        if (d > SEE) break;
+        if (d < 4 || d - was < 19) continue;
+        was = d;
         const [u, v] = P(q[j][0], q[j][1]);
-        c.globalAlpha = see < 1 ? clamp(1.15 - j / n, 0.1, 1) : 1;
+        c.globalAlpha = (1 - d / SEE) ** 0.8;
         c.fillStyle = AE;
         c.beginPath();
         c.arc(u, v, 3.5, 0, 7);
@@ -574,28 +579,6 @@ function draw3() {
         c.fill();
       }
       c.globalAlpha = 1;
-      if (see === 1 && r !== 'out') {
-        const hit = /^tank/.test(r) && foes(S.turn).includes(+r.slice(4)),
-          R = 9 + Math.sin(clock * 6) * 1.5,
-          [u, v] = P(x, y);
-        c.beginPath();
-        c.arc(u, v, R, 0, 7);
-        for (const [a, b] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ]) {
-          c.moveTo(u + a * 4, v + b * 4);
-          c.lineTo(u + a * (R + 4), v + b * (R + 4));
-        }
-        c.strokeStyle = hit ? '#06250f' : '#fff';
-        c.lineWidth = 5.5;
-        c.stroke();
-        c.strokeStyle = hit ? '#3dff7c' : '#e8002a';
-        c.lineWidth = 2.6;
-        c.stroke();
-      }
     }
     const [u, v] = P(t.x, t.y + 100),
       y = v - Math.sin(clock * 5) * 3;
@@ -613,7 +596,7 @@ function draw3() {
 
   if (dtry == null && !['menu', 'over', 'lobby', 'deck'].includes(S.phase))
     for (const [i, q] of S.A.entries()) {
-      const [u, v] = P(q.x, gy(q.x) + 128),
+      const [u, v] = P(q.x, gy(q.x) + 162),
         w = 46;
       c.lineWidth = 2;
       if (q.hp <= 0 || (q.hp >= BASEHP && S.phase !== 'raid')) continue;
@@ -823,40 +806,23 @@ function draw() {
   if (S.phase === 'aim' || S.phase === 'charge') {
     const t = S.T[S.turn];
     if ((S.phase === 'charge' || mine()) && zone) {
-      const [q, x, y, r] = path(),
-        see = SEE[S.mode],
-        n = q.length * see;
+      const q = path()[0];
+      let was = -99;
       c.fillStyle = AF;
       c.strokeStyle = AE;
       c.lineWidth = 2;
-      for (let j = 4; j < n; j += GUNS[t.gun].laser ? 4 : 13) {
-        c.globalAlpha = see < 1 ? clamp(1.15 - j / n, 0.1, 1) : 0.95;
+      for (const [X, Y] of q) {
+        const d = Math.hypot(X - t.x, Y - t.y - 33) - 52;
+        if (d > SEE) break;
+        if (d < 4 || d - was < 19) continue;
+        was = d;
+        c.globalAlpha = (1 - d / SEE) ** 0.8;
         c.beginPath();
-        c.arc(q[j][0], -q[j][1], 4.8, 0, 7);
+        c.arc(X, -Y, 4.8, 0, 7);
         c.stroke();
         c.fill();
       }
       c.globalAlpha = 1;
-      if (see === 1 && r !== 'out') {
-        const hit = /^tank/.test(r) && foes(S.turn).includes(+r.slice(4)),
-          R = 13 + Math.sin(clock * 6) * 2;
-        c.beginPath();
-        c.arc(x, -y, R, 0, 7);
-        c.moveTo(x - R - 6, -y);
-        c.lineTo(x - 5, -y);
-        c.moveTo(x + 5, -y);
-        c.lineTo(x + R + 6, -y);
-        c.moveTo(x, -y - R - 6);
-        c.lineTo(x, -y - 5);
-        c.moveTo(x, -y + 5);
-        c.lineTo(x, -y + R + 6);
-        c.strokeStyle = hit ? '#06250f' : '#fff';
-        c.lineWidth = 8;
-        c.stroke();
-        c.strokeStyle = hit ? '#3dff7c' : '#e8002a';
-        c.lineWidth = 4;
-        c.stroke();
-      }
     }
     const y = -t.y - 84 - Math.sin(clock * 5) * 4;
     c.fillStyle = AF;

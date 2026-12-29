@@ -23,7 +23,7 @@ window.makeScene = (glCanvas, CFG) => {
     m.onBeforeCompile = q => {
       q.fragmentShader = q.fragmentShader.replace(
         '#include <opaque_fragment>',
-        `float rimF=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6);outgoingLight+=rimF*${s.toFixed(2)}*(diffuseColor.rgb*.75+vec3(.04,.06,.1));\n#include <opaque_fragment>`,
+        `float rimF=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6);outgoingLight=max(mix(vec3(dot(outgoingLight,vec3(.3,.59,.11))),outgoingLight,1.16),0.);outgoingLight+=rimF*${s.toFixed(2)}*(diffuseColor.rgb*.75+vec3(.04,.06,.1));\n#include <opaque_fragment>`,
       );
     };
     m.customProgramCacheKey = () => 'rim' + s;
@@ -145,6 +145,24 @@ window.makeScene = (glCanvas, CFG) => {
     const m = new T.Mesh(g, flat ? vcf : vc);
     m.castShadow = m.receiveShadow = true;
     return m;
+  };
+
+  /* a dark line around tanks and bases, like in a cartoon: the same shape a little fatter, seen from the inside */
+  const INK = new T.MeshBasicMaterial({ color: '#14203c', side: T.BackSide });
+  INK.onBeforeCompile = q => {
+    q.vertexShader = q.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * 1.15;');
+  };
+  const ink = (p, not = []) => {
+    const t = new T.Group();
+    (p.isMesh ? [p] : p.children.filter(o => o.isMesh && !o.isInstancedMesh && !not.includes(o))).forEach(o =>
+      t.add(new T.Mesh(o.geometry, o.material).copy(o, false)),
+    );
+    if (!t.children.length) return;
+    const m = bake(t);
+    m.material = INK;
+    m.castShadow = m.receiveShadow = false;
+    m.userData.ink = 1;
+    p.add(m);
   };
 
   /* ================= characters: head radius 1, looking to +z ================= */
@@ -797,7 +815,7 @@ window.makeScene = (glCanvas, CFG) => {
       a = [A, { r: 0.38, rim: 0.7 }],
       b = [B, { r: 0.45 }],
       d = [D, { r: 0.5 }];
-    g.scale.setScalar(1.28);
+    g.scale.setScalar(1.66);
     const belt = ext(rrect(66, 13, 6.4), 9, 1.6, 10);
     for (const z of [-14, 14]) {
       add(g, belt, DARK, [0, 8, z]);
@@ -849,7 +867,7 @@ window.makeScene = (glCanvas, CFG) => {
     const mast = grp(tu, [-17, 12, -9]);
     add(mast, cap(0.35, 26), STEEL, [0, 13, 0]);
     const flag = add(mast, box(12, 7, 0.7, 0.2), a, [-6.5, 23, 0]);
-    const gun = grp(g, [0, 25 / 1.28, 0]);
+    const gun = grp(g, [0, 33 / 1.66, 0]);
     const tube = grp(gun);
     add(gun, sph(7.4), b, [7, 0, 0], [0, 0, 0], [1, 1, 1.1]);
     add(tube, cyl(4, 4.6, 24, 22), a, [19, 0, 0], [0, 0, PI / 2]);
@@ -857,6 +875,7 @@ window.makeScene = (glCanvas, CFG) => {
     add(tube, cyl(6.2, 5.5, 8, 22), b, [33, 0, 0], [0, 0, PI / 2]);
     add(tube, tor(5, 1.2), GOLD, [37, 0, 0], [0, PI / 2, 0]);
     add(tube, cyl(3.6, 3.6, 1, 20), ['#0b0c10', { r: 1, rim: 0 }], [37.1, 0, 0], [0, 0, PI / 2]);
+    for (const q of [g, tu, gun, tube]) ink(q, [flag]);
     const net = grp(g, [0, -2, 0]);
     for (let q = 0; q < 6; q++)
       add(net, tor(46, 0.75, PI), ['#fff2cf', { r: 0.8, e: '#5a4a20', ei: 0.3 }], [0, 0, 0], [0, (q * PI) / 6, 0]);
@@ -911,8 +930,8 @@ window.makeScene = (glCanvas, CFG) => {
   sun.shadow.normalBias = 1.6;
   back.position.set(900, 500, -900);
   scene.add(hemi, sun, sun.target, back, flash);
-  const X0 = -560,
-    X1 = W + 560,
+  const X0 = -1050,
+    X1 = W + 1050,
     SX = 7,
     NC = Math.round((X1 - X0) / SX) + 1,
     CX = i => {
@@ -1100,14 +1119,14 @@ window.makeScene = (glCanvas, CFG) => {
     return new T.CanvasTexture(c);
   })();
   const SKY = [
-      ['#4d9ccb', '#ffdf9e'],
+      ['#49a9e0', '#ffe7ae'],
       ['#4457b0', '#ffa877'],
       ['#2f97e6', '#ffd98c'],
       ['#1f86ea', '#cfeeff'],
       ['#1f93f2', '#d6f5e4'],
       ['#080b2e', '#4a359c'],
     ],
-    TOP = ['#a08c2e', '#857f99', '#f2a63f', '#eef6ff', '#55b81f', '#b0b4d4'],
+    TOP = ['#a3b244', '#857f99', '#f2a63f', '#eef6ff', '#55b81f', '#b0b4d4'],
     SOIL = [
       ['#8c5a2a', '#4d2d14'],
       ['#625a75', '#2f2a45'],
@@ -1187,7 +1206,7 @@ window.makeScene = (glCanvas, CFG) => {
     const D = new T.Group(),
       put = (z0, z1, n, f) => {
         for (let i = 0; i < n; i++) {
-          const x = lerp(-560, W + 560, (i + rr(0.1, 0.9)) / n),
+          const x = lerp(-1050, W + 1050, (i + rr(0.1, 0.9)) / n),
             z = rr(z0, z1),
             q = grp(D, [x, heightAt(x, z) - 2, z], [0, rr(-0.6, 0.6), 0]);
           f(q, rr(0.8, 1.3), i);
@@ -1356,7 +1375,7 @@ window.makeScene = (glCanvas, CFG) => {
     tufts.frustumCulled = false;
     tufts.userData.own = 1;
     tuftAt = [];
-    for (let i = 0; i < n; i++) tuftAt.push([rr(-380, W + 380), rr(0, 1) < 0.55 ? rr(36, 58) : rr(-75, -32), rr(0.6, 1.3), rr(0, 6)]);
+    for (let i = 0; i < n; i++) tuftAt.push([rr(-900, W + 900), rr(0, 1) < 0.55 ? rr(36, 58) : rr(-75, -32), rr(0.6, 1.3), rr(0, 6)]);
     world.add(tufts);
     /* sun, planet, clouds */
     const sp = new T.Sprite(
@@ -1417,7 +1436,7 @@ window.makeScene = (glCanvas, CFG) => {
     const sc1 = new T.Color(m.soil[0]),
       sc2 = new T.Color(m.soil[1]);
     for (let i = 0; i < 80; i++) {
-      stoneAt.push([rr(-400, W + 400), rr(24, 420), rr(3, 12), rr(0, 6)]);
+      stoneAt.push([rr(-900, W + 900), rr(24, 420), rr(3, 12), rr(0, 6)]);
       stones.setColorAt(i, sc1.clone().lerp(sc2, rr(-0.3, 0.9)).lerp(new T.Color('#fff'), rr(0.02, 0.22)));
     }
     world.add(stones);
@@ -1782,7 +1801,10 @@ window.makeScene = (glCanvas, CFG) => {
     g.remove(still);
     const b = bake(still);
     g.add(b);
-    g.scale.setScalar(1.4);
+    ink(b);
+    ink(gun);
+    ink(tube);
+    g.scale.setScalar(1.8);
     return { g, b, gun, tube, spin, rec: 0, dead: false };
   }
   const bases = [];
@@ -1969,7 +1991,7 @@ window.makeScene = (glCanvas, CFG) => {
       if (dead !== b.dead) {
         b.dead = dead;
         b.g.traverse(o => {
-          if (!o.isMesh) return;
+          if (!o.isMesh || o.userData.ink) return;
           if (dead) {
             o.userData.m = o.material;
             o.material = mat('#3b3537', { r: 0.95 });
@@ -2006,7 +2028,7 @@ window.makeScene = (glCanvas, CFG) => {
   let shellsNow = [];
   function aimCamera(S, texts, dt, shake, calm, pad, show) {
     const many = S.T.length > 2,
-      wide = many ? S.T.length * 190 + 20 - 555 : 0, // how much longer the battlefield is on each side
+      wide = many ? S.T.length * 250 + 20 - 555 : 130, // how much longer the battlefield is on each side
       asp = vw / vh,
       flatView = vw > vh * 1.2,
       top = strip ? 8 : S.phase === 'menu' ? 40 : flatView ? 62 : 96,
@@ -2025,15 +2047,19 @@ window.makeScene = (glCanvas, CFG) => {
     };
     let t = { cx: 430, cy: 10 - (pad + extra * 0.3 - vh / 2) / k0, h: vh / k0, p: 0.19 };
     /* an upright phone is too narrow for the long battlefield: show the shooter, the target and the shell */
-    if (many && !strip && ['aim', 'charge', 'fly'].includes(S.phase)) {
+    if (!strip && ['aim', 'ai', 'charge', 'fly', 'roll'].includes(S.phase)) {
       const a = S.T[S.turn],
-        list = [a, S.T[S.phase === 'fly' && S.def >= 0 ? S.def : a.tg], ...(S.phase === 'fly' ? shellsNow : [])]
+        fly = S.phase === 'fly',
+        list = (
+          S.phase === 'roll' ? [S.T[S.eye]] : [a, S.T[fly && S.def >= 0 ? S.def : many ? a.tg : 1 - S.turn], ...(fly ? shellsNow : [])]
+        )
           .filter(Boolean)
           .map(q => q.x),
-        lo = Math.min(...list) - 130,
-        hi = Math.max(...list) + 130,
-        k = Math.min(vw / Math.max(640, hi - lo), free / 500);
-      if (k > k0 * 1.08) {
+        lo = Math.min(...list) - 125,
+        hi = Math.max(...list) + 125,
+        tall = fly ? Math.min(900, Math.max(440, ...shellsNow.map(q => q.y + 70))) : 440,
+        k = Math.min(vw / Math.max(S.phase === 'roll' ? 900 : 760, hi - lo), free / tall);
+      if (k > k0 * 1.05 || tall > 440) {
         t = at((lo + hi) / 2, 0, k, 0.19);
         t.cy = 10 - (pad + Math.max(0, free - 600 * k) * 0.3 - vh / 2) / k;
       }
@@ -2222,7 +2248,7 @@ window.makeScene = (glCanvas, CFG) => {
       if (dead !== k.dead) {
         k.dead = dead;
         k.g.traverse(o => {
-          if (!o.isMesh) return;
+          if (!o.isMesh || o.userData.ink) return;
           let p = o;
           while (p) {
             if (p === k.seat) return;

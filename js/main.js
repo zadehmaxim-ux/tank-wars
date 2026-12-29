@@ -91,9 +91,16 @@ function view() {
       : GUNS[t.gun].k + (crowd() ? ' at ' + S.T[target(S.turn)].nm + ' · tap others' : ': set the angle, let go in the green')
     : GUNS[t.gun].k;
   for (const b of ['up', 'dn']) $(b).disabled = !on;
-  for (const b of ['goL', 'goR']) $(b).disabled = !on || t.net > 0 || !(t.fuel > 0);
+  const rd = S.phase === 'roll',
+    go2 = canRide();
+  for (const b of ['goL', 'goR']) $(b).disabled = !go2 || rider().net > 0 || !(rider().fuel > 0);
+  if (rd) $('info').textContent = go2 ? 'Everybody drives now' : 'Waiting for the others';
+  if ($('fire').classList.contains('rd') !== rd) {
+    $('fire').classList.toggle('rd', rd);
+    $('fire').innerHTML = rd ? 'Ready<small>stay here</small>' : 'Fire<small>hold, then let go</small>';
+  }
   fuelView();
-  $('fire').disabled = !on;
+  $('fire').disabled = !on && !(rd && go2);
   const u = $('pow').children[1];
   u.hidden = !on;
   if (on) {
@@ -408,7 +415,7 @@ for (const [id, s] of [
 /* drive left and right while it is your turn */
 let engineT = 0;
 const startRide = d => {
-    if (!mine() || (net && net.hold) || menuOpen || soundOpen) return;
+    if (!canRide() || (S.phase === 'aim' && net && net.hold) || menuOpen || soundOpen) return;
     ride = d;
     if (clock - engineT > 1.7) {
       engineT = clock;
@@ -418,26 +425,42 @@ const startRide = d => {
   stopRide = () => {
     if (!ride) return;
     ride = 0;
-    if (mine()) view();
+    if (canRide()) view();
   };
 for (const [id, d] of [
   ['goL', -1],
   ['goR', 1],
 ])
   $(id).addEventListener('pointerdown', () => startRide(d));
-/* turn the phone: full screen and sideways where the browser allows it, otherwise a hint */
+/* full screen on phones that can do it. The page around the game (see index.html) turns the picture sideways */
+const page = (() => {
+  try {
+    return parent.document ? parent : window;
+  } catch {
+    return window;
+  }
+})();
 $('wide').onclick = async () => {
   try {
-    if (!document.fullscreenElement && !matchMedia('(display-mode: fullscreen)').matches)
-      await document.documentElement.requestFullscreen();
-    await screen.orientation.lock('landscape');
-  } catch {
-    $('tip').hidden = false;
-    clearTimeout($('tip').t);
-    $('tip').t = setTimeout(() => ($('tip').hidden = true), 3500);
-  }
+    if (page.document.fullscreenElement) await page.document.exitFullscreen();
+    else {
+      await page.document.documentElement.requestFullscreen();
+      await page.screen.orientation.lock('landscape');
+    }
+  } catch {}
 };
+document.body.classList.toggle(
+  'canfull',
+  !!page.document.fullscreenEnabled && !page.matchMedia('(display-mode: fullscreen)').matches && matchMedia('(pointer: coarse)').matches,
+);
 const load = () => {
+    if (S.phase === 'roll') {
+      if (!canRide() || menuOpen || soundOpen) return;
+      ready = true;
+      ride = 0;
+      view();
+      return;
+    }
     if (mine() && !(net && net.hold) && !soundOpen && !menuOpen) {
       ride = 0;
       S.phase = 'charge';
@@ -503,7 +526,7 @@ const point = e => {
   if (crowd()) {
     const q = G ? G.unproject(e.clientX - b.left, e.clientY - b.top) : [(e.clientX - b.left - ox) / k, (ch - (e.clientY - b.top)) / k];
     if (e.type === 'pointerdown') {
-      const j = foes(S.turn).find(i => Math.hypot(q[0] - S.T[i].x, q[1] - S.T[i].y - 15) < 45);
+      const j = foes(S.turn).find(i => Math.hypot(q[0] - S.T[i].x, q[1] - S.T[i].y - 20) < 58);
       if (j != null) {
         choose2(j);
         return;
@@ -522,11 +545,11 @@ const point = e => {
     }
   }
   let x = ((e.clientX - b.left - ox) / k - t.x) * t.dir,
-    y = (ch - (e.clientY - b.top)) / k - t.y - 25;
+    y = (ch - (e.clientY - b.top)) / k - t.y - 33;
   if (G) {
     const q = G.unproject(e.clientX - b.left, e.clientY - b.top);
     x = (q[0] - t.x) * t.dir;
-    y = q[1] - t.y - 25;
+    y = q[1] - t.y - 33;
   }
   if (Math.hypot(x, y) < 25) return;
   t.a = clamp((Math.atan2(y, Math.max(x, 0.01)) * 180) / Math.PI, -5, 88);

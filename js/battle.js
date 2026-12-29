@@ -15,7 +15,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ===== numbers you can tune ===== */
 const W = 860,
-  EXT = 1100,
+  EXT = 1600,
   STEP = 2,
   DT = 1 / 120,
   VMAX = 560,
@@ -100,11 +100,11 @@ const MAPS = [
     k: 'Frontline',
     aim: ['#15110d', '#fff3d6'],
     g: 240,
-    sky: ['#7d8a86', '#f0cf95'],
+    sky: ['#58b4dc', '#ffe9b4'],
     sun: ['#ffe9b8', 0.72, 0.3, 30],
-    far: ['#b39c78', '#8c7757'],
-    soil: ['#6d5234', '#3e2d1c'],
-    top: '#97834f',
+    far: ['#c8bf7c', '#a29a58'],
+    soil: ['#94633a', '#5b3819'],
+    top: '#a5b84e',
     hill: [50, 100],
     shape: 'dune',
     deco: 'front',
@@ -197,7 +197,7 @@ const MODES = [
     ['Hard', 0.022],
     ['2 Players', 0],
   ],
-  MOVES = ['Every 2 shots', 'Every 4 shots', 'Every 10 sec', 'Only you drive'];
+  MOVES = ['Every 2 shots', 'Every 4 shots', 'Every 10 sec', 'Drive yourself'];
 
 /* ===== state ===== */
 /* who takes part. R holds one entry per player in turn order: side 0 = left, 1 = right; ord 0 = the outer place of that side.
@@ -264,7 +264,7 @@ let net = null,
   beamCol = '#fff',
   plane = null;
 const M = () => MAPS[S.map],
-  vmax = () => VMAX * Math.sqrt(M().g / 240) * (S.T.length > 2 ? 1.14 : 1),
+  vmax = () => VMAX * Math.sqrt(M().g / 240) * (S.T.length > 2 ? 1.29 : 1.18),
   two = () => S.mode === 3;
 const crowd = () => S.T.length > 2,
   sideDir = i => (S.T[i].side ? -1 : 1);
@@ -323,7 +323,8 @@ const flat = (p, r) => {
   });
 };
 /* 3 or 4 players: a longer battlefield. Everyone gets a zone of their own, at its own height, with a hill between neighbours */
-const ZONE = 380,
+const FAR = 130; // how much further out both sides of a duel stand
+const ZONE = 500,
   zoneX = z => W / 2 + (z - (S.R.length - 1) / 2) * ZONE;
 function landMany() {
   const m = M(),
@@ -336,7 +337,7 @@ function landMany() {
     tops = [];
   for (let i = 0; i <= n; i++) {
     const end = i === 0 || i === n,
-      x = left + i * ZONE + (end ? (i ? 45 : -45) : lr(-14, 14)),
+      x = left + i * ZONE + (end ? (i ? 45 : -45) : lr(-24, 24)),
       h = lr(...m.hill) * HILL[S.mode] * (end ? 0.6 : lr(0.8, 1.2));
     tops.push([x, h, lr(34, 44)]);
     if (!end) tops.push([x + (lrand() < 0.5 ? -1 : 1) * lr(28, 38), h * lr(0.2, 0.5), 22]);
@@ -360,8 +361,8 @@ function landMany() {
   S.P = S.R.map(r => {
     const d = r.side ? -1 : 1,
       c = zoneX(r.z);
-    flat(c - d * 120, 48);
-    return [-18, 48, 114].map(v => {
+    flat(c - d * 165, 48);
+    return [-50, 32, 114].map(v => {
       const p = c + d * v;
       flat(p, 32);
       return p;
@@ -369,7 +370,7 @@ function landMany() {
   });
   // something to hide behind at the foot of the hill, and sandbags on some of the tops
   S.R.forEach((r, i) => {
-    const x = zoneX(r.z) + (r.side ? -1 : 1) * 164;
+    const x = zoneX(r.z) + (r.side ? -1 : 1) * 172;
     if (lrand() < 0.75)
       S.B.push(lrand() < 0.5 ? { x, w: 15, h: lr(52, 68), hp: 75, m: 75, k: 'wall' } : { x, w: 30, h: 31, hp: 55, m: 55, k: 'sand' });
     if (i && lrand() < 0.6) S.B.push({ x: left + i * ZONE, w: 30, h: 26, hp: 45, m: 45, k: 'sand' });
@@ -395,24 +396,24 @@ function landDuel() {
     const u = (x - cx) / wd;
     if (m.shape === 'peak') y += h * Math.max(0, 1 - Math.abs(u) / 1.75) ** 1.25 + (Math.abs(u) < 1.6 ? Math.sin(x * 0.16 + a) * 5 : 0);
     else y += h * Math.exp(-(u * u));
-    if (x < -60) y += (-60 - x) * 0.12;
-    if (x > W + 60) y += (x - W - 60) * 0.12;
+    if (x < -60 - FAR) y += (-60 - FAR - x) * 0.12;
+    if (x > W + 60 + FAR) y += (x - W - 60 - FAR) * 0.12;
     y += h * k2 * Math.exp(-(((x - cx - o2) / (wd * 0.55)) ** 2)); // a second, smaller top beside the first
     S.H.push(y);
   }
 
   // six battle positions, three per side, each with its own cover facing the enemy
   S.P = [0, 1].map(i =>
-    [75, 185, 295].map(v => {
+    [75 - FAR, 205 - FAR, 335 - FAR].map(v => {
       const q = v + lr(-9, 9);
       return i ? W - q : q;
     }),
   );
-  [...S.P.flat(), -62, W + 62].forEach(p => {
+  [...S.P.flat(), -62 - FAR, W + 62 + FAR].forEach(p => {
     const lv = gy(p);
     shape((y, x) => {
       const d = Math.abs(x - p);
-      const z = p < 0 || p > W ? 14 : 0;
+      const z = p < -FAR || p > W + FAR ? 14 : 0;
       return d < 34 + z ? lv : d < 56 + z ? lv + ((y - lv) * (d - 34 - z)) / 22 : y;
     });
   });
@@ -438,7 +439,7 @@ function landDuel() {
         );
     });
   });
-  S.edge = [-62, W + 62];
+  S.edge = [-62 - FAR, W + 62 + FAR];
 }
 function land() {
   landId++;
@@ -545,8 +546,8 @@ function launch(i, ang, p, gi) {
     g = GUNS[gi],
     v = g.laser ? 900 : vmax() * g.v * Math.sqrt(Math.max(0.03, p)); // sqrt: half the power = half the distance
   return {
-    x: t.x + t.dir * Math.cos(r) * 36,
-    y: t.y + 25 + Math.sin(r) * 36,
+    x: t.x + t.dir * Math.cos(r) * 47,
+    y: t.y + 33 + Math.sin(r) * 47,
     vx: t.dir * Math.cos(r) * v,
     vy: Math.sin(r) * v,
     g: gi,
@@ -593,11 +594,11 @@ function advance(s) {
   for (let i = 0; i < S.T.length; i++) {
     const t = S.T[i];
     if (i === s.by ? s.age < 0.3 : ally(i, s.by)) continue;
-    if (t.hp > 0 && ((s.x - t.x) / 27) ** 2 + ((s.y - t.y - 14) / 20) ** 2 < 1) return 'tank' + i;
+    if (t.hp > 0 && ((s.x - t.x) / 35) ** 2 + ((s.y - t.y - 18) / 26) ** 2 < 1) return 'tank' + i;
   }
   for (let i = 0; i < S.A.length; i++) {
     const q = S.A[i];
-    if (q.hp > 0 && !ally(i, s.by) && Math.abs(s.x - q.x) < 42 && s.y < gy(q.x) + 58 && g.laser !== 2) return 'base' + i;
+    if (q.hp > 0 && !ally(i, s.by) && Math.abs(s.x - q.x) < 54 && s.y < gy(q.x) + 75 && g.laser !== 2) return 'base' + i;
   }
   if (!s.bomb && !s.raid && !noPl)
     for (let i = 0; i < S.C.length; i++) {
@@ -631,7 +632,7 @@ function advance(s) {
     if (
       b.hp > 0 &&
       !(s.dig > 0) &&
-      Math.abs(b.x - s.own) > 80 &&
+      Math.abs(b.x - s.own) > 95 &&
       s.skip !== i &&
       Math.abs(s.x - b.x) < b.w / 2 + 2 &&
       s.y < gy(b.x) + b.h &&
@@ -671,7 +672,7 @@ function trial(i, ang, p, gi) {
   while (!(r = advance(s)));
   if (gi === 12 && r !== 'out' && Math.abs(s.x - e.x) < 130) return Math.abs(s.x - e.x) * 0.3;
   if (hunt && r === 'base' + j) return 0;
-  return r === 'tank' + j && !hunt ? 0 : r === 'tank' + i ? 9999 : Math.hypot(s.x - e.x, s.y - e.y - 14);
+  return r === 'tank' + j && !hunt ? 0 : r === 'tank' + i ? 9999 : Math.hypot(s.x - e.x, s.y - e.y - 18);
 }
 
 /* ===== computer player ===== */
@@ -801,11 +802,11 @@ function guard() {
   else if (net && S.phase === 'aim' && !ally(S.turn, net.me)) i = net.me;
   return i >= 0 && human(i) && S.T[i].hp > 0 && S.A[i].hp > 0 && S.A[i].ammo > 0 ? i : -1;
 }
-const pivot = i => [S.A[i].x, gy(S.A[i].x) + 63];
+const pivot = i => [S.A[i].x, gy(S.A[i].x) + 82];
 function makeBases() {
   S.A = S.T.map((t, i) => {
     const d = t.side ? -1 : 1;
-    return { x: crowd() ? zoneX(S.R[i].z) - d * 120 : t.side ? W + 62 : -62, d, hp: BASEHP, ammo: AIRAMMO, ang: 50, rec: 0 };
+    return { x: crowd() ? zoneX(S.R[i].z) - d * 165 : t.side ? W + 62 + FAR : -62 - FAR, d, hp: BASEHP, ammo: AIRAMMO, ang: 50, rec: 0 };
   });
 }
 const foe = (s, i) => !ally(s.by, i) && !(s.delay > 0) && !GUNS[s.g].laser;
@@ -1026,15 +1027,66 @@ function drive() {
   view();
 }
 /* driving yourself: while it is your turn, as far as the fuel lasts. Uphill costs more, and walls in the way are crushed */
-const FUEL = 130;
-let ride = 0;
+const FUEL = 170,
+  ROLLT = 6; // seconds in which everybody may drive after a shot
+let ride = 0,
+  ready = false, // pressed "Ready" in that time
+  crushed = []; // walls this phone has driven over since the last shot
+/* after every shot all tanks may drive at the same time; two players on one phone drive in their own turn instead */
+const rolls = () => S.mv === 3 && !demo && (!!net || !two()),
+  meI = () => (net ? net.me : 0),
+  canRide = () => mine() || (S.phase === 'roll' && !ready && S.rl > 0 && S.T[meI()].hp > 0),
+  rider = () => S.T[S.phase === 'roll' ? meI() : S.turn];
+function roll() {
+  S.phase = 'roll';
+  S.rl = ROLLT;
+  S.eye = meI();
+  ready = false;
+  crushed = [];
+  ride = 0;
+  pow = 0;
+  held = 0;
+  lastTrail = [];
+  S.T.forEach((t, i) => {
+    t.fuel = FUEL;
+    if (!net && i && t.hp > 0 && !t.net && Math.random() < 0.75) botRide(t);
+  });
+  const me = S.T[S.eye];
+  say(me.hp <= 0 ? 'Tanks on the move' : me.net > 0 ? 'Stuck in the net!' : 'Everybody drives!', 1.8);
+  view();
+}
+function rollTick(dt) {
+  S.rl -= dt;
+  const me = S.T[meI()];
+  if (S.rl <= 0 || !(me.fuel > 0) || me.net > 0 || me.hp <= 0) {
+    if (!ready) {
+      ready = true;
+      ride = 0;
+      view();
+    }
+  }
+  if (net) netRoll();
+  else if (ready && S.T.every(t => t.to == null)) turn();
+}
+function botRide(t) {
+  const d = Math.random() < 0.5 ? -1 : 1;
+  let x = t.x;
+  while (
+    Math.abs(x - t.x) < 120 &&
+    x + d * 4 > W / 2 + 70 &&
+    wayFree(t, x + d * 4) &&
+    !S.B.some(b => b.hp > 0 && Math.abs(x + d * 4 - b.x) < 55)
+  )
+    x += d * 4;
+  if (Math.abs(x - t.x) > 20) t.to = x;
+}
 function wayFree(t, nx) {
   if (nx < S.edge[0] || nx > S.edge[1]) return false;
   const near = (x, r) => Math.abs(nx - x) < r && Math.abs(nx - x) < Math.abs(t.x - x);
-  return !S.T.some(o => o !== t && o.hp > 0 && near(o.x, 86)) && !S.A.some(q => q.hp > 0 && near(q.x, 82));
+  return !S.T.some(o => o !== t && o.hp > 0 && near(o.x, 108)) && !S.A.some(q => q.hp > 0 && near(q.x, 100));
 }
 function rollOn(dt) {
-  const t = S.T[S.turn],
+  const t = rider(),
     d = Math.sign(ride);
   if (!(t.fuel > 0) || t.net > 0) {
     say(t.net > 0 ? 'Stuck in the net!' : 'No fuel left', 1);
@@ -1052,8 +1104,9 @@ function rollOn(dt) {
   t.roll += (d * st) / 5;
   t.fuel = Math.max(0, t.fuel - st * (1 + up * 0.7));
   for (const b of S.B)
-    if (b.hp > 0 && Math.abs(t.x - b.x) < b.w / 2 + 38 && Math.sign(b.x - t.x) === d) {
+    if (b.hp > 0 && Math.abs(t.x - b.x) < b.w / 2 + 48 && Math.sign(b.x - t.x) === d) {
       harm(b, 999);
+      crushed.push(S.B.indexOf(b));
       t.fuel = Math.max(0, t.fuel - 15);
       sfx.brick();
       if (!calm) shake = 5;
@@ -1061,7 +1114,7 @@ function rollOn(dt) {
   if (Math.random() < dt * 22) puff(t.x - d * 30, t.y + 4, -d * 12, rnd(8, 25), rnd(4, 8), M().top, 0.8);
   fuelView();
 }
-const level2 = t => (gy(t.x - 14) + gy(t.x + 14)) / 2;
+const level2 = t => (gy(t.x - 18) + gy(t.x + 18)) / 2;
 function burn() {
   let hot = false;
   for (const f of S.F) {
@@ -1103,7 +1156,8 @@ function turn(fresh) {
   if (S.T[S.turn].hp <= 0) S.turn = nextTurn();
   const t = S.T[S.turn];
   if (t.ammo[t.gun] < 1) t.gun = 0;
-  t.fuel = FUEL;
+  if (!rolls()) t.fuel = FUEL;
+  crushed = [];
   ride = 0;
   if (S.turn < S.T.length && crowd()) face2(S.turn, target(S.turn));
   if (S.hold) S.hold = false;
@@ -1136,22 +1190,6 @@ function turn(fresh) {
     S.phase = 'ai';
     ai = null;
     wait = 0.8;
-    if (S.mv === 3 && !t.net && Math.random() < 0.55) {
-      const d = Math.random() < 0.5 ? -1 : 1;
-      let x = t.x;
-      while (
-        Math.abs(x - t.x) < 90 &&
-        x + d * 4 > W / 2 + 70 &&
-        wayFree(t, x + d * 4) &&
-        !S.B.some(b => b.hp > 0 && Math.abs(x + d * 4 - b.x) < 55)
-      )
-        x += d * 4;
-      if (Math.abs(x - t.x) > 20) {
-        t.to = x;
-        wait += Math.abs(x - t.x) / 85;
-        sfx.engine();
-      }
-    }
   }
   view();
 }
@@ -1163,7 +1201,7 @@ function say(s, t) {
 // time ran out before the shot: the turn is lost (both phones do the same online)
 function skip() {
   ride = 0;
-  if (net && S.turn === net.me) logShot({ skip: 1, x: S.T[S.turn].x });
+  if (net && S.turn === net.me) logShot({ skip: 1, k: crushed, x: S.T[S.turn].x });
   exl = [];
   H0 = net ? [...S.H] : null;
   held = 0;
@@ -1176,14 +1214,15 @@ function skip() {
   view();
 }
 function clockView() {
-  const on = S.clk && (S.phase === 'aim' || S.phase === 'charge') && S.tl != null,
+  const go2 = S.phase === 'roll',
+    on = (go2 && S.rl > 0) || (S.clk && (S.phase === 'aim' || S.phase === 'charge') && S.tl != null),
     e = $('clk');
   e.hidden = !on;
   if (!on) return;
-  const n = Math.max(0, Math.ceil(S.tl)),
-    low = n <= 3,
-    all = secs();
-  e.style.background = `conic-gradient(${low ? '#ef4423' : '#ffc83d'} ${clamp(S.tl / all, 0, 1) * 360}deg,#0007 0)`;
+  const n = Math.max(0, Math.ceil(go2 ? S.rl : S.tl)),
+    low = n <= 3 && !go2,
+    all = go2 ? ROLLT : secs();
+  e.style.background = `conic-gradient(${low ? '#ef4423' : '#ffc83d'} ${clamp((go2 ? S.rl : S.tl) / all, 0, 1) * 360}deg,#0007 0)`;
   if (n !== lastSec) {
     lastSec = n;
     e.firstElementChild.textContent = fa(n);
@@ -1230,7 +1269,7 @@ function fire(p) {
   trail = [[s.x, s.y]];
   S.def = net && !demo && S.turn !== net.me && net.df != null ? net.df : defender();
   if (net) net.df = null;
-  if (net && !demo && S.turn === net.me) logShot({ a: t.a, p, g: t.gun, pt: S.pt, d: t.dir, df: S.def, x: t.x, t: t.tg });
+  if (net && !demo && S.turn === net.me) logShot({ a: t.a, k: crushed, p, g: t.gun, pt: S.pt, d: t.dir, df: S.def, x: t.x, t: t.tg });
   S.phase = 'fly';
   held = 0;
   botPlan();
@@ -1263,10 +1302,10 @@ function blast(s, hit) {
   const g = GUNS[s.g];
   S.T.forEach((t, i) => {
     if (t.hp <= 0 || (i !== s.by && ally(i, s.by))) return;
-    const d = Math.hypot(s.x - t.x, s.y - t.y - 12),
+    const d = Math.hypot(s.x - t.x, s.y - t.y - 16),
       wall = S.B.some(b => b.hp > 0 && (b.x - s.x) * (b.x - t.x) < 0),
       direct = hit === 'tank' + i,
-      dmg = direct ? g.d : d < g.r + 16 ? Math.max(1, Math.round(g.d / (wall ? 4 : 2))) : 0;
+      dmg = direct ? g.d : d < g.r + 21 ? Math.max(1, Math.round(g.d / (wall ? 4 : 2))) : 0;
     if (dmg)
       hurt(
         i,
@@ -1284,7 +1323,7 @@ function blast(s, hit) {
   });
   for (const j of foes(s.by)) {
     const e = S.T[j],
-      near = hit === 'tank' + j || Math.hypot(s.x - e.x, s.y - e.y - 12) < g.r + 16;
+      near = hit === 'tank' + j || Math.hypot(s.x - e.x, s.y - e.y - 16) < g.r + 21;
     if (near && e.hp > 0) {
       if (s.g === 13) e.net = 2;
       if (s.g === 14) e.jam = 1;
@@ -1292,8 +1331,8 @@ function blast(s, hit) {
   }
   S.A.forEach((q, i) => {
     if (q.hp <= 0 || ally(i, s.by)) return;
-    const d = Math.hypot(s.x - q.x, s.y - gy(q.x) - 18),
-      m = hit === 'base' + i ? g.d : d < g.r + 26 ? Math.max(1, Math.round(g.d / 2)) : 0;
+    const d = Math.hypot(s.x - q.x, s.y - gy(q.x) - 24),
+      m = hit === 'base' + i ? g.d : d < g.r + 34 ? Math.max(1, Math.round(g.d / 2)) : 0;
     if (m) hurtBase(i, m);
   });
   S.B.forEach((b, i) => {
@@ -1382,6 +1421,7 @@ function close() {
       }
     }
     if (S.mv === 2 ? S.left <= 0 : S.mv < 2 && S.n % perMove() === 0) drive();
+    else if (rolls()) roll();
     else turn();
     return;
   }
@@ -1447,7 +1487,7 @@ function tick(dt) {
     }
   if (plane) {
     plane.x += plane.d * dt * 700;
-    if (Math.abs(plane.x - W / 2) > 1500) plane = null;
+    if (Math.abs(plane.x - W / 2) > 1900) plane = null;
   }
   if (net) netTick(dt);
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').textContent = '';
@@ -1472,7 +1512,7 @@ function tick(dt) {
       puff(q.x + rnd(-20, 20), gy(q.x) + 30, rnd(-6, 6) + S.wind * 0.6, rnd(28, 50), rnd(6, 11), '#4a4346', 1.6);
   for (const t of S.T) {
     t.rec = Math.max(0, t.rec - dt * 4);
-    const g = (gy(t.x - 14) + gy(t.x + 14)) / 2;
+    const g = (gy(t.x - 18) + gy(t.x + 18)) / 2;
     if (t.to != null) {
       const st = Math.sign(t.to - t.x) * Math.min(Math.abs(t.to - t.x), dt * 85);
       t.x += st;
@@ -1518,6 +1558,11 @@ function tick(dt) {
     return;
   }
   clockView();
+  if (S.phase === 'roll') {
+    if (ride && canRide()) rollOn(dt);
+    rollTick(dt);
+    return;
+  }
   if (S.clk && !(soundOpen && !net) && !(net && net.hold) && (S.phase === 'aim' || S.phase === 'charge')) {
     if (rushT > 0) rushT -= dt;
     else S.tl = Math.max(0, S.tl - dt);
@@ -1527,7 +1572,7 @@ function tick(dt) {
       return;
     }
   }
-  if (ride && mine() && !(net && net.hold)) rollOn(dt);
+  if (ride && canRide() && !(S.phase === 'aim' && net && net.hold)) rollOn(dt);
   if (S.mv === 2 && S.phase === 'aim') {
     S.left -= dt;
     when();

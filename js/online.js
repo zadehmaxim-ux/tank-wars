@@ -81,6 +81,7 @@ function online(code) {
     log: [],
     airLog: [],
     sums: [],
+    mvd: [],
     air: null,
     df: null,
     hold: '',
@@ -94,7 +95,7 @@ function online(code) {
   S.phase = 'lobby';
   demo = false;
   shells = [];
-  const url = location.href.split('#')[0] + '#' + code;
+  const url = location.href.split('#')[0].replace(/\?in$/, '') + '#' + code;
   $('link').textContent = url;
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent("Let's play Tank Wars! Open this link:\n" + url);
   $('nick').value = nick;
@@ -184,7 +185,7 @@ function lobbyView() {
       `<button type="button" data-i="${(v + k2 - 1) % k2}" ${lead ? '' : 'disabled'} aria-label="Previous">‹</button><b>${nm(list[v])}</b><button type="button" data-i="${(v + 1) % k2}" ${lead ? '' : 'disabled'} aria-label="Next">›</button>`;
   };
   step('lmap', MAPS, net.set.map, m => m.k);
-  step('lmv', ['Every round', 'Every 2 rounds', 'Only you drive'], net.set.mv, m => m);
+  step('lmv', ['Every round', 'Every 2 rounds', 'Drive yourself'], net.set.mv, m => m);
   $('lgo').disabled = !lead || !!why || !online2;
   $('lgo').textContent = lead ? 'Start' : 'Host starts';
 }
@@ -264,6 +265,7 @@ function enter(st) {
     log: [],
     airLog: [],
     sums: [],
+    mvd: [],
     air: null,
     airSent: false,
     df: null,
@@ -293,6 +295,8 @@ function enter(st) {
     st: mine2 ? st : null,
     log: null,
     sums: null,
+    mvd: null,
+    roll: null,
     aim: null,
     deck: null,
     rdy: null,
@@ -320,6 +324,7 @@ function leave() {
   say('', 0);
   try {
     history.replaceState(null, '', location.pathname + location.search);
+    if (parent !== window) parent.history.replaceState(null, '', parent.location.pathname + parent.location.search);
   } catch {}
   land();
   view();
@@ -431,6 +436,61 @@ function takeResult(m) {
   bury();
   close();
 } // kept as well, in case this phone becomes the referee
+/* everybody drives after a shot: each phone tells where its own tank is, the referee closes the round for all */
+function squash(k) {
+  if (Array.isArray(k)) for (const i of k.slice(0, 40)) if (S.B[i] && S.B[i].hp > 0) harm(S.B[i], 999);
+}
+function netRoll() {
+  const key = S.n;
+  for (const p of others()) {
+    const l = logOf(p, 'mvd'),
+      m = l.find(q => q.n === key);
+    if (m) {
+      takeRoll(m);
+      return;
+    }
+    if (l.length && l[0].n > key) {
+      tooLate();
+      return;
+    }
+  }
+  const me = S.T[net.me],
+    said = net.pl.map((_, i) => {
+      const o = i === net.me ? null : of(peerAt(i)).roll;
+      return o && o.id === net.id && o.n === key ? o : null;
+    }),
+    k2 = key + '/' + me.x.toFixed(0) + '/' + ready;
+  if (k2 !== net.sent && (ready || clock - net.last > 0.12)) {
+    net.sent = k2;
+    net.last = clock;
+    send({ roll: { id: net.id, n: key, x: +me.x.toFixed(1), k: crushed, e: ready ? 1 : 0 } });
+  }
+  said.forEach((o, i) => {
+    if (!o) return;
+    const t = S.T[i],
+      st = clamp(num(o.x, ...S.edge) - t.x, -2.5, 2.5);
+    t.x += st;
+    t.roll += st / 5;
+    squash(o.k);
+  });
+  if (!referee() || !ready) return;
+  const open = net.pl.some((_, i) => i !== net.me && S.T[i].hp > 0 && !net.out.has(i) && peerAt(i) && !(said[i] && said[i].e));
+  if (open && S.rl > -4) return;
+  const m = {
+    n: key,
+    x: S.T.map((t, i) => +(said[i] ? num(said[i].x, ...S.edge) : t.x).toFixed(1)),
+    k: [...crushed, ...said.flatMap(o => (o && Array.isArray(o.k) ? o.k.slice(0, 40) : []))],
+  };
+  takeRoll(m);
+  send({ mvd: { id: net.id, s: net.mvd } });
+}
+function takeRoll(m) {
+  ride = 0;
+  if (Array.isArray(m.x)) S.T.forEach((t, i) => (t.x = num(m.x[i], ...S.edge)));
+  squash(m.k);
+  net.mvd = [...net.mvd, m].slice(-LOG);
+  turn();
+}
 /* asleep for too long: nothing left to catch up with */
 function tooLate() {
   send({ quit: net.id });
@@ -589,6 +649,7 @@ function netTick(dt) {
       q = lg.find(e => e.n === S.n);
     if (q) {
       if (q.x != null) t.x = num(q.x, ...S.edge);
+      squash(q.k);
       if (q.skip) {
         skip();
         return;

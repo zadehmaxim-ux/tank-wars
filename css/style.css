@@ -1,3 +1,9 @@
+:root {
+  --st: env(safe-area-inset-top);
+  --sr: env(safe-area-inset-right);
+  --sb: env(safe-area-inset-bottom);
+  --sl: env(safe-area-inset-left);
+}
 /* the battlefield fills the screen; controls float on it as enamel, gold and thick toy buttons */
 :root {
   color-scheme: dark;
@@ -132,7 +138,7 @@ canvas {
 #hud {
   position: absolute;
   z-index: 3;
-  inset: max(8px, env(safe-area-inset-top)) 10px auto;
+  inset: max(8px, var(--st)) 10px auto;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   gap: 10px;
@@ -515,7 +521,7 @@ canvas {
   right: 0;
   bottom: 0;
   pointer-events: none;
-  padding: 0 max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  padding: 0 max(10px, var(--sr)) max(12px, var(--sb)) max(10px, var(--sl));
 }
 #panel > div {
   pointer-events: auto;
@@ -825,7 +831,7 @@ canvas {
     0 0 0 5px #ffd23f;
 }
 body.try #msg {
-  top: max(10px, env(safe-area-inset-top));
+  top: max(10px, var(--st));
   font-size: 21px;
   margin: 0;
 }
@@ -1942,37 +1948,23 @@ body.try #msg {
 }
 #wide {
   display: none;
-  left: 62px;
+  left: auto;
+  right: 62px;
 }
 #wide svg {
   width: 25px;
 }
-#tip {
-  position: absolute;
-  z-index: 6;
-  top: 40%;
-  left: 24px;
-  right: 24px;
-  text-align: center;
-  font: 400 22px/1.25 var(--big);
-  background: var(--navy);
-  border-radius: 16px;
-  padding: 16px;
-  box-shadow: 0 0 0 3px var(--sun);
-}
-@media (orientation: portrait) and (pointer: coarse) {
-  #wide {
-    display: grid;
-  }
+body.canfull #wide {
+  display: grid;
 }
 #wide.home {
   left: auto;
   right: 10px;
-  top: max(10px, env(safe-area-inset-top));
+  top: max(10px, var(--st));
 }
 @media (orientation: landscape) and (max-height: 540px) {
   #hud {
-    inset: max(5px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) auto max(10px, env(safe-area-inset-left));
+    inset: max(5px, var(--st)) max(10px, var(--sr)) auto max(10px, var(--sl));
   }
   #ride {
     grid-area: 1/2/2/3;

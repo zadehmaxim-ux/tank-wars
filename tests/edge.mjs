@@ -130,6 +130,7 @@ if (part === 'solo') {
           S = g.S;
         if (S.phase === 'deck') document.getElementById('dgo').click();
         else if (!document.getElementById('guide').hidden) document.getElementById('gok').click();
+        else if (S.phase === 'roll') document.getElementById('fire').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
         else if (S.phase === 'aim') {
           const t = S.T[S.turn],
             o = t.deck.filter(k => t.ammo[k] > 0);

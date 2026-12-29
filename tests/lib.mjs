@@ -29,7 +29,7 @@ export async function servers(root, port, wsPort) {
 }
 export const launch = () =>
   chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-export async function phone(b, url, i, { flat = true, ws = 9001, vp = { width: 390, height: 844 }, speed = 6 } = {}) {
+export async function phone(b, url, i, { flat = true, ws = 9001, vp = { width: 844, height: 390 }, speed = 6 } = {}) {
   const c = await b.newContext({ viewport: vp, hasTouch: true });
   const p = await c.newPage();
   p.errs = [];
@@ -54,7 +54,7 @@ export async function phone(b, url, i, { flat = true, ws = 9001, vp = { width: 3
     },
     { ws, flat, i },
   );
-  await p.goto(url);
+  await p.goto(url.replace(/(\?in)?(#|$)/, '?in$2')); // the game itself, without the page that turns it
   if (speed > 1)
     await p.evaluate(
       s =>
@@ -76,7 +76,13 @@ export const robot = (p, err = 0.04) =>
       if (!n || !n.id) return;
       if (S.phase === 'deck') document.getElementById('dgo').click();
       else if (!document.getElementById('guide').hidden) document.getElementById('gok').click();
-      else if (S.phase === 'aim' && S.turn === n.me && !n.hold) {
+      else if (S.phase === 'roll' && S.T[n.me].hp > 0) {
+        if (window.lastRoll !== S.n) {
+          window.lastRoll = S.n;
+          stat.rolls = (stat.rolls || 0) + 1;
+          document.getElementById(Math.random() < 0.5 ? 'goL' : 'goR').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        } else if (Math.random() < 0.15) document.getElementById('fire').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      } else if (S.phase === 'aim' && S.turn === n.me && !n.hold) {
         // drive a little first, then shoot
         if (window.lastTurn !== S.n) {
           window.lastTurn = S.n;
