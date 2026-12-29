@@ -1,7 +1,7 @@
-// Requests, friends and challenges. node tests/friends.mjs <open|friends|direct|edge>
+// Requests, friends and challenges. node tests/friends.mjs <open|friends|direct|mates|edge>
 import { servers, launch, phone, robot, state, until } from './lib.mjs';
 const part = process.argv[2],
-  N = { open: 8021, friends: 8022, direct: 8023, edge: 8024 }[part];
+  N = { open: 8021, friends: 8022, direct: 8023, edge: 8024, mates: 8025 }[part];
 await servers(new URL('..', import.meta.url).pathname, N, N + 1000);
 const b = await launch(),
   U = 'http://localhost:' + N + '/';
@@ -63,7 +63,8 @@ if (part === 'open') {
     await until(async () => /Max\s*In a battle/.test(await text(D, '#plist')), 8000),
     await text(D, '#plist'),
   );
-  check('no challenge during a battle', await D.evaluate(s => document.querySelector(s).disabled, btn('play', a)));
+await D.click(btn('play', a));
+  check('says that the player is in a battle', /in a battle/.test(await text(D, '#toast')) && (await state(D)).ph === 'menu');
 }
 if (part === 'friends') {
   const [A, B, C] = [await open(0), await open(1), await open(2)];
@@ -156,6 +157,77 @@ if (part === 'direct') {
   await C.click('#askyes');
   check('a third one can be asked', await both([A, B, C], 3));
   check('the battle runs', await plays([A, B, C]), await Promise.all([A, B, C].map(state)));
+}
+if (part === 'mates') {
+  // friends and challenges in one go, the way people really use it
+  const [A, B, C] = [await open(0), await open(1), await open(2)];
+  const [a, bi, c] = await Promise.all([A, B, C].map(id));
+  const mate = `#plist [data-a="play"][data-p="${bi}"]`;
+  await friends(A);
+  await A.click(btn('add', bi));
+  await asks(B, /friend/);
+  await A.click(mate);
+  check('a challenge comes before an open friend request', await asks(B, /challenges/));
+  await B.click('#askyes');
+  check('both in the room', await both([A, B], 2));
+  await A.evaluate(() => leave());
+  await B.evaluate(() => leave());
+  await friends(B);
+  await B.click(btn('yes', a));
+  check('friends afterwards', await until(() => A.evaluate(i => !!hall.fr[i], bi), 8000));
+  await friends(A);
+  check(
+    'friend is shown online',
+    await until(async () => /Friends\s*Lena\s*Online/.test(await A.innerText('#plist')), 8000),
+    await A.innerText('#plist'),
+  );
+  // the friend is in a room with somebody else
+  await B.click(btn('play', c));
+  await asks(C, /challenges/);
+  await C.click('#askyes');
+  await both([B, C], 2);
+  check('button says Join', await until(async () => (await text(A, mate)) === 'Join', 8000), await text(A, mate));
+  await A.click(mate);
+  check('friend is asked to let me in', await asks(B, /Max.*wants to join you/));
+  await B.click('#askyes');
+  check('all three in the room', await both([A, B, C], 3));
+  check('the battle runs', await plays([B, A, C]));
+  for (const p of [A, B, C]) await p.evaluate(() => leave());
+  // the line of the friend breaks and comes back
+  await friends(A);
+  await B.context().setOffline(true);
+  await B.waitForTimeout(1500);
+  await B.context().setOffline(false);
+  await until(() => A.evaluate(i => online2(i) && online2(i).st === 'free', bi), 25000);
+  await A.click(mate);
+  check('challenge after a break in the line', await asks(B, /challenges/, 12000));
+  await B.click('#askyes');
+  check('together again', await both([A, B], 2));
+  for (const p of [A, B]) await p.evaluate(() => leave());
+  // asleep for a while: the page is hidden, then used again
+  const hide = v =>
+    B.evaluate(v => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => v });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, v);
+  await friends(A);
+  await hide(true);
+  check('sleeping friend goes offline', await sees(A, bi, false));
+  await hide(false);
+  check('and is back at once', await until(() => A.evaluate(i => !!online2(i), bi), 6000));
+  await A.click(mate);
+  check('challenge after sleeping', await asks(B, /challenges/, 9000));
+  await B.click('#askyes');
+  check('together after sleeping', await both([A, B], 2));
+  for (const p of [A, B]) await p.evaluate(() => leave());
+  // an old version explains itself
+  await friends(A);
+  await A.evaluate(i => {
+    seen.get(i).old = true;
+    hallView();
+    document.querySelector(`#plist [data-a="play"][data-p="${i}"]`).click();
+  }, bi);
+  check('old version is explained', /old version/.test(await text(A, '#toast')), await text(A, '#toast'));
 }
 if (part === 'edge') {
   const ps = [];

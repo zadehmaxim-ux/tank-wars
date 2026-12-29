@@ -12,7 +12,7 @@
 - **Teams:** 2 gegen 2 oder 2 gegen 1. Der einzelne Panzer hat 160 statt 100 Leben und schießt jede zweite Runde. Eigene Granaten treffen den Partner nicht.
 - **Ziel wechseln:** auf einen Gegner oder seine Karte oben tippen.
 - **Online ohne Link:** „Play online“ schickt eine Anfrage an alle, die das Spiel gerade offen haben. Wer „Accept“ drückt, ist im Raum. „Open to all“ schaltet das ab, „Requests from everyone“ blendet fremde Anfragen aus.
-- **Freunde:** Im Menü unter „Friends“. Freundschaft gilt erst nach „Accept“. Freunde sehen, wer online ist, und fordern sich mit „Play“ direkt heraus. Die Liste liegt nur auf dem eigenen Gerät.
+- **Freunde:** Im Menü unter „Friends“. Freundschaft gilt erst nach „Accept“. Freunde sehen, wer online ist, und fordern sich mit „Play“ direkt heraus. Ist ein Freund schon in einem Raum, fragt „Join“, ob man dazukommen darf. Die Liste liegt nur auf dem eigenen Gerät.
 - **Fahren:** Nach jedem Schuss dürfen alle gleichzeitig 6 Sekunden fahren, mit den Pfeilen ◀ ▶ (am PC auch A und D). „Ready“ beendet das früher. Übriger Treibstoff gilt auch im eigenen Zug.
 - **Karte:** Mit 3 oder 4 Spielern hat jeder einen eigenen Bereich, dazwischen liegen Hügel. Treffer reißen Krater in den Boden.
 - **Querformat:** Auf dem Handy liegt das Spiel immer quer, auch bei gesperrter Drehung.
@@ -42,6 +42,10 @@
 | `tests/` | Ganze Partien mit 2 bis 4 simulierten Handys |
 
 Übertragen werden nur Raumcode, Name und Spielzüge. Die Server sind öffentlich, also bitte Spitznamen verwenden.
+
+## Neue Version
+
+Vor jedem Veröffentlichen die Zahl hinter `?v=` in `index.html` und in `tools/build.mjs` erhöhen, damit kein Handy alte und neue Dateien mischt. Passt eine neue Version nicht mehr zur alten, auch `tankV` in `js/room.js` erhöhen: Wer die alte offen hat, lädt dann im Menü von selbst neu.
 
 ## Entwickeln
 

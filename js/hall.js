@@ -40,6 +40,8 @@ let bans = [], // requests to show, one after the other
   line = null,
   hallKey = '',
   sure = '',
+  wish = '', // the player whose room I would like to join
+  wishAt = 0,
   myRoom = '',
   born = Date.now();
 
@@ -78,6 +80,7 @@ function onHello(id, m) {
     };
   if (!seen.has(id) && seen.size > 300) return;
   seen.set(id, p);
+  if (+m.v > window.tankV) renew(+m.v);
   if (!was) setTimeout(hello, Math.random() * 700); // so that the newcomer sees me at once
   if (hall.fr[id]) {
     if (hall.fr[id].nm !== p.nm || hall.fr[id].ch !== p.ch) {
@@ -100,6 +103,15 @@ function onHello(id, m) {
   }
   bans = bans.filter(b => b.k !== 'open' || b.id !== id || b.c === p.rq);
   hallView();
+}
+/* somebody has a newer version than this page: load it, but never in the middle of a game */
+function renew(v) {
+  if (net || S.phase !== 'menu') return;
+  try {
+    if (sessionStorage.getItem('tanknew') === String(v)) return;
+    sessionStorage.setItem('tanknew', v);
+    (parent === window ? window : parent).location.reload();
+  } catch {}
 }
 function befriend(id, m) {
   hall.fr[id] = { nm: cleanName(m.nm), ch: num(m.ch, 0, 4) | 0 };
@@ -150,13 +162,26 @@ function onTell(id, m) {
     }
   } else if (m.t === 'play' && CODE.test(m.c)) {
     if (net && net.code === m.c) tell(id, 'yes', m.c);
-    else if (inBattle() || company()) tell(id, 'busy', m.c);
-    else {
+    else if (inBattle() || company()) {
+      /* a page forgotten in the background must not answer for the one in use */
+      if (!document.hidden) tell(id, 'busy', m.c);
+    } else {
       bans = bans.filter(b => b.id !== id || b.k === 'friend');
       bans.unshift({ k: 'play', id, c: m.c, nm, ch: who.ch });
     }
+  } else if (m.t === 'want') {
+    /* somebody would like to come into the room I am in */
+    if (net && S.phase === 'lobby' && crew().length < 4) {
+      bans = bans.filter(b => b.id !== id || b.k === 'friend');
+      bans.unshift({ k: 'want', id, c: net.code, nm, ch: who.ch });
+    } else if (!document.hidden) tell(id, 'busy');
+  } else if (m.t === 'here' && CODE.test(m.c)) {
+    if (wish === id && !inBattle() && !company()) {
+      wish = '';
+      joinRoom(id, m.c);
+    }
   } else if (m.t === 'off') {
-    bans = bans.filter(b => b.id !== id || b.k !== 'play');
+    bans = bans.filter(b => b.id !== id || (b.k !== 'play' && b.k !== 'want'));
   } else if (m.t === 'yes') {
     delete asked[id];
     /* both said yes to each other at the same moment: the smaller number is the host */
@@ -169,7 +194,8 @@ function onTell(id, m) {
       sfx.add();
     }
   } else if (m.t === 'no' || m.t === 'busy') {
-    if (asked[id]) toast(nm + (m.t === 'no' ? ' said no' : ' is busy right now'));
+    if (asked[id] || wish === id) toast(nm + (m.t === 'no' ? ' said no' : ' is busy right now'));
+    if (wish === id) wish = '';
     delete asked[id];
   }
   hallView();
@@ -211,6 +237,15 @@ function challenge(id) {
   toast('Asked ' + online2(id).nm + '. Waiting for the answer');
   hello();
 }
+/* the other one is in a room already: ask to come in */
+function wantIn(id) {
+  const p = online2(id);
+  if (!p || company()) return;
+  wish = id;
+  wishAt = Date.now();
+  tell(id, 'want');
+  toast('Asked ' + p.nm + ' to let you in');
+}
 function addFriend(id) {
   const p = online2(id);
   if (!p || hall.fr[id]) return;
@@ -242,7 +277,10 @@ function answer(b, yes) {
     }
   } else {
     shut.add(b.id + b.c);
-    if (yes) joinRoom(b.id, b.c);
+    if (b.k === 'want') {
+      if (yes && net && S.phase === 'lobby') tell(b.id, 'here', net.code);
+      else tell(b.id, 'no');
+    } else if (yes) joinRoom(b.id, b.c);
     else if (b.k === 'play') tell(b.id, 'no', b.c);
   }
   hallView();
@@ -252,6 +290,7 @@ function answer(b, yes) {
 const mayShow = b => {
   if (inBattle()) return false;
   if (b.k === 'friend') return !!hall.inn[b.id] && !(S.phase !== 'menu' && !net);
+  if (b.k === 'want') return !!net && S.phase === 'lobby' && crew().length < 4 && !!online2(b.id);
   if (company() || (b.k === 'open' && !(S.phase === 'menu' || S.phase === 'lobby'))) return false;
   const p = online2(b.id);
   return !!p && (b.k === 'play' || p.rq === b.c);
@@ -260,9 +299,11 @@ function banView() {
   if (ban && (!bans.includes(ban) || !mayShow(ban))) ban = null;
   if (ban && Date.now() > ban.end) {
     bans = bans.filter(b => b !== ban);
-    if (ban.k !== 'friend') shut.add(ban.id + ban.c);
+    if (ban.k !== 'friend' && ban.k !== 'want') shut.add(ban.id + ban.c);
     ban = null;
   }
+  /* a challenge never waits behind another request */
+  if (ban && ban.k !== 'play' && bans.some(b => b.k === 'play' && mayShow(b))) ban = null;
   if (!ban) {
     ban = bans.find(mayShow) || null;
     if (ban) {
@@ -270,7 +311,12 @@ function banView() {
       const p = online2(ban.id) || hall.inn[ban.id] || ban;
       $('askp').innerHTML = face(p.ch | 0, 'happy');
       $('askn').textContent = cleanName(p.nm);
-      $('askt').textContent = { open: 'wants to play. Join?', play: 'challenges you!', friend: 'wants to be your friend' }[ban.k];
+      $('askt').textContent = {
+        open: 'wants to play. Join?',
+        play: 'challenges you!',
+        want: 'wants to join you',
+        friend: 'wants to be your friend',
+      }[ban.k];
       sfx.add();
     }
   }
@@ -326,6 +372,7 @@ function hallView() {
       rest.map(([id, q]) => [id, q.nm, q.ch, q.st, q.rq, q.old, !!hall.out[id]]),
       inn,
       Object.keys(asked),
+      wish,
       sure,
       busyMe,
       net && net.code,
@@ -349,7 +396,12 @@ function hallView() {
             : join
               ? btn('join', id, 'Join', 'go')
               : p
-                ? btn('play', id, asked[id] ? 'Asked' : 'Play', 'go', !free || !!asked[id])
+                ? btn(
+                    'play',
+                    id,
+                    asked[id] || wish === id ? 'Asked' : p.st === 'room' && !p.old ? 'Join' : 'Play',
+                    free || (p.st === 'room' && !p.old) ? 'go' : 'dim',
+                  )
                 : '',
         more =
           kind === 'fr'
@@ -375,7 +427,14 @@ $('plist').onclick = e => {
   if (a !== 'del') sure = '';
   if (a === 'yes' || a === 'no') answer({ k: 'friend', id }, a === 'yes');
   if (a === 'add') addFriend(id);
-  if (a === 'play') challenge(id);
+  if (a === 'play' && p) {
+    if (p.old) toast(p.nm + ' has an old version and must open the page again');
+    else if (p.st === 'battle') toast(p.nm + ' is in a battle right now');
+    else if (p.st === 'room') {
+      if (company()) toast(p.nm + ' is in another room');
+      else wantIn(id);
+    } else challenge(id);
+  }
   if (a === 'join' && p && p.rq && !company()) joinRoom(id, p.rq);
   if (a === 'del') {
     if (sure === id) {
@@ -425,6 +484,10 @@ function hallTick() {
       toast((p ? p.nm : 'The player') + ' did not answer');
       delete asked[id];
     }
+  if (wish && now - wishAt > ASKT * 1000) {
+    toast('No answer');
+    wish = '';
+  }
   const st = [myState(), openRoom(), net ? crew().length : 0, nick, decks.ch[0]].join();
   if (st !== lastState || now - beatT > 5000) {
     lastState = st;

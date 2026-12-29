@@ -1,3 +1,13 @@
+/* a phone that has slept often keeps a dead line without noticing it: hang up and dial again */
+const redial = list => {
+  let t = 0;
+  const f = () => {
+    if (document.hidden) t = Date.now();
+    else if (t && Date.now() - t > 8000) for (const c of list) if (c.connected && c.stream) c.stream.destroy();
+  };
+  document.addEventListener('visibilitychange', f);
+  return () => document.removeEventListener('visibilitychange', f);
+};
 /* The live connection of a room. Every phone sends its small game state through two free public message servers at once,
    so one of them being down does not stop a battle. Sent are only the room code, the nickname and the moves. */
 window.tankV = 6; // phones with different numbers cannot play together
@@ -15,12 +25,13 @@ window.tankRoom = code => {
     quick = new Set(),
     stop = false;
   const cs = LIST.map(u => {
-    const c = mqtt.connect(u, { reconnectPeriod: 2500, connectTimeout: 8000, clean: true, queueQoSZero: false });
+    const c = mqtt.connect(u, { reconnectPeriod: 2000, connectTimeout: 8000, keepalive: 15, clean: true, queueQoSZero: false });
     c.on('connect', () => c.subscribe(topic, () => out(true)));
     c.on('error', () => {});
     c.on('message', (t, b) => hear(b));
     return c;
   });
+  const calm = redial(cs);
   const post = o => {
     const m = JSON.stringify(o);
     for (const c of cs) if (c.connected) c.publish(topic, m);
@@ -90,6 +101,7 @@ window.tankRoom = code => {
       bye();
       stop = true;
       clearInterval(beat);
+      calm();
       document.removeEventListener('visibilitychange', back);
       removeEventListener('pagehide', bye);
       setTimeout(() => cs.forEach(c => c.end(true)), 300);
@@ -106,12 +118,13 @@ window.tankHall = (me, onHello, onTell, onBye) => {
     wait = new Map();
   let last = null;
   const cs = brokers().map(u => {
-    const c = mqtt.connect(u, { reconnectPeriod: 3000, connectTimeout: 8000, clean: true, queueQoSZero: false });
+    const c = mqtt.connect(u, { reconnectPeriod: 2000, connectTimeout: 8000, keepalive: 15, clean: true, queueQoSZero: false });
     c.on('connect', () => c.subscribe([base, mine], () => last && hello(last)));
     c.on('error', () => {});
     c.on('message', (t, b) => hear(t, b));
     return c;
   });
+  redial(cs);
   const post = (topic, o) => {
     const m = JSON.stringify(o);
     for (const c of cs) if (c.connected) c.publish(topic, m);

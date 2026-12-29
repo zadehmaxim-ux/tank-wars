@@ -2141,6 +2141,9 @@ body.canfull #wide {
     min-height: 46px;
   }
 }
+#plist button.dim {
+  opacity: 0.5;
+}
 #ask .go,
 .pp .go {
   width: auto;
