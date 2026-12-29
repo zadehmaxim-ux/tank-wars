@@ -26,9 +26,9 @@ for (const [a, z] of [
   [h, g],
   [g, h],
 ])
-  for (const k of [0, 3]) {
+  for (const k of [0, 3, 4]) {
     await a.waitForTimeout(2600);
-    await a.evaluate(() => $('emob').click());
+    await a.evaluate(() => $('av' + net.me).click());
     await a.evaluate(k => document.querySelector(`#emos [data-k="${k}"]`).click(), k);
     check(
       'face ' + k + ' arrives',

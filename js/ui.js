@@ -25,7 +25,7 @@ function hudCards() {
     const av = `<div class="av" id="av${i}"></div>`,
       bd = '<div class="bd"><b><span></span><span></span></b><i><u></u></i></div>';
     e.innerHTML = (t.side ? bd + av : av + bd) + `<span class="say" id="say${i}" hidden></span>`;
-    e.onclick = () => choose2(i);
+    e.onclick = () => emoTap(i, $('av' + i)) || choose2(i);
     $(t.side ? 'hudR' : 'hudL').append(e);
   });
 }
@@ -724,6 +724,10 @@ function heroView() {
     (q, j) =>
       `<button type="button" data-i="${j}" aria-pressed="${j === i}">${face(j, j === i ? 'happy' : 'normal')}<span translate="no">${q.n}</span></button>`,
   ).join('');
+  if ($('hemos').dataset.i !== i + (G ? 'g' : '')) {
+    $('hemos').dataset.i = i + (G ? 'g' : '');
+    $('hemos').innerHTML = emoRow(i);
+  }
 }
 function audioView() {
   for (const q of ['menu', 'battle', 'fx']) {

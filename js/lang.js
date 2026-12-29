@@ -391,6 +391,11 @@ const WORDS = [
   ['Same battlefield', 'Gleiches Schlachtfeld', 'همین زمین'],
   ['New battlefield: {0}', 'Neues Schlachtfeld: {0}', 'زمین جدید: {0}'],
   ['{=0} wants to play again: {0}', '{0} möchte nochmal spielen: {1}', '{0} می‌خواهد دوباره بازی کند: {1}'],
+  ['Just you wait!', 'Na warte!', 'صبر کن تا نشانت بدهم!'],
+  ['You are next!', 'Du bist der Nächste!', 'نفر بعدی تویی!'],
+  ['I will get you!', 'Ich krieg dich!', 'می‌گیرمت!'],
+  ['I have my eye on you!', 'Ich behalte dich im Auge!', 'حواسم بهت هست!'],
+  ['This is war!', 'Das gibt Krieg!', 'این یعنی جنگ!'],
   ['Send a face', 'Gesicht schicken', 'فرستادن ایموجی'],
   ['Host starts the next one', 'Der Host startet den nächsten', 'میزبان بعدی را شروع می‌کند'],
   ['Back to the room', 'Zurück zum Raum', 'برگشت به اتاق'],
@@ -602,8 +607,8 @@ const WORDS = [
   ['Battle music on or off', 'Musik im Kampf an oder aus', 'موسیقی نبرد روشن یا خاموش'],
   ['Effects on or off', 'Effekte an oder aus', 'افکت‌ها روشن یا خاموش'],
   /* very general forms come last */
-  ['{0} −{=1}', '{0} −{1}', '{0} −{1}'],
   ['{0} at {=1}', '{0} auf {1}', '{0} به {1}'],
+  ['{0} −{=1}', '{0} −{1}', '{0} −{1}'],
   ['{=0}: {0}', '{0}: {1}', '{0}: {1}'],
 ];
 const PLAIN = new Map(),

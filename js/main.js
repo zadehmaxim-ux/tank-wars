@@ -268,7 +268,6 @@ $('nav').onclick = e => {
 pick('hpics', i => {
   decks.ch[0] = i;
   keepDecks();
-  say(ACT[i].joy[(Math.random() * 3) | 0][1], 2);
   view();
 });
 $('dgo').onclick = () => {

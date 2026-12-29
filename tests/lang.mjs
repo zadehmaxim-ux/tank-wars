@@ -108,6 +108,12 @@ if (part === 'menu') {
     await tap(p, `#nav [data-t="${t}"]`);
     await look(p, t);
   }
+  await tap(p, '#nav [data-t="heroes"]');
+  for (const i of [0, 4]) {
+    await tap(p, `#hpics [data-i="${i}"]`);
+    await tap(p, `#hemos [data-k="${i}"]`);
+    await look(p, 'face' + i);
+  }
   await tap(p, '#nav [data-t="deck"]');
   for (let i = 0; i < 15; i++) {
     await tap(p, i < 8 ? `#dgrid button:nth-child(${i + 1})` : `#dslots button:nth-child(${i - 7})`);

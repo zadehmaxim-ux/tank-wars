@@ -247,6 +247,41 @@ const sfx = {
   jam() {
     for (let i = 0; i < 7; i++) tone('square', 0.05, 80 + Math.random() * 420, 70, 0.12, { t: i * 0.055, lp: 2600 });
   },
+  /* every face has a sound of its own, deeper or higher with the character */
+  face(k, ch) {
+    const c = [0.8, 1.2, 1.45, 0.66, 1][ch];
+    if (k === 0) {
+      /* growl and a boiling kettle */
+      for (let i = 0; i < 9; i++) tone('sawtooth', 0.09, (105 + (i % 2) * 34) * c, 82 * c, 0.3, { t: i * 0.07, lp: 900 });
+      tone('sine', 0.9, 1300 * c, 2500 * c, 0.07, { t: 0.25, at: 0.3 });
+      wind(1, 2500, 7000, 0.22, { k: 'highpass', t: 0.2, at: 0.3 });
+    } else if (k === 1) {
+      /* fanfare */
+      [523, 659, 784, 1047].forEach((f, i) => {
+        tone('square', i === 3 ? 0.55 : 0.13, f * c, f * c, 0.12, { t: i * 0.12, lp: 3200 });
+        tone('triangle', i === 3 ? 0.6 : 0.14, f * c * 1.5, f * c * 1.5, 0.12, { t: i * 0.12 });
+      });
+      for (let i = 0; i < 6; i++) tone('sine', 0.12, 2200 + i * 330, 2500 + i * 330, 0.05, { t: 0.4 + i * 0.06 });
+    } else if (k === 2) {
+      /* nana nanana */
+      [392, 330, 440, 392, 330].forEach((f, i) =>
+        tone('triangle', i === 4 ? 0.36 : 0.17, f * 1.5 * c, f * 1.42 * c, 0.32, { t: i * 0.18, at: 0.02 }),
+      );
+    } else if (k === 3) {
+      /* three sobs, each lower */
+      for (let i = 0; i < 3; i++) {
+        tone('sawtooth', 0.34, (640 - i * 90) * c, (360 - i * 60) * c, 0.2, { t: i * 0.36, at: 0.05, lp: 1300 });
+        tone('sine', 0.34, (650 - i * 90) * c, (365 - i * 60) * c, 0.2, { t: i * 0.36, at: 0.05 });
+      }
+    } else {
+      /* dum, dum, dumm */
+      [0, 0.24, 0.48].forEach((t, i) => {
+        tone('sine', i === 2 ? 0.8 : 0.2, 120 * c, 46, 0.85, { t });
+        tone('sawtooth', i === 2 ? 0.85 : 0.18, (i === 2 ? 98 : 131) * c, (i === 2 ? 92 : 128) * c, 0.24, { t, lp: 800 });
+        wind(0.08, 1800, 500, 0.35, { t });
+      });
+    }
+  },
   tick() {
     tone('square', 0.045, 1150, 1050, 0.09, { lp: 3000 });
   },
