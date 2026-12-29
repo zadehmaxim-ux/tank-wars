@@ -10,6 +10,7 @@ const music =
   tunes.map(f => `${path.basename(f, '.mp3')}:'${fs.readFileSync(path.join(root, 'audio', f)).toString('base64')}'`).join(',') +
   '};';
 const html = read('index.html')
+  .replace(/<link rel="(manifest|icon|apple-touch-icon)"[^>]*>/g, '')
   .replace('<link rel="stylesheet" href="css/style.css">', () => `<style>\n${read('css/style.css')}</style>\n<script>${music}</script>`)
   .replace(/<script src="([^"]+)"><\/script>/g, (_, f) => `<script>${safe(read(f))}</script>`);
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
