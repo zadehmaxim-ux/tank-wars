@@ -133,7 +133,7 @@ $('newgo').onclick = () => {
 const EDITION = +((document.querySelector('script[src*="js/room.js?v="]') || {}).src || '').split('?v=')[1] || 0;
 let askedNew = 0;
 async function newer() {
-  if (!EDITION || newest || net || S.phase !== 'menu' || document.hidden || Date.now() - askedNew < 60000) return;
+  if (!EDITION || newest || net || S.phase !== 'menu' || document.hidden || Date.now() - askedNew < 20000) return;
   askedNew = Date.now();
   try {
     const m = /js\/room\.js\?v=(\d+)/.exec(await (await fetch(location.pathname + '?new=' + askedNew, { cache: 'no-store' })).text());
@@ -141,7 +141,7 @@ async function newer() {
   } catch {}
 }
 newer();
-setInterval(newer, 120000);
+setInterval(newer, 45000);
 document.addEventListener('visibilitychange', newer);
 function befriend(id, m) {
   hall.fr[id] = { nm: cleanName(m.nm), ch: num(m.ch, 0, 4) | 0 };

@@ -322,6 +322,17 @@ const WORDS = [
   ['Enemy fires: {0}', 'Gegner schießt: {0}', 'حریف شلیک کرد: {0}'],
   ['{0}: set the angle and fire', '{0}: Winkel einstellen und feuern', '{0}: زاویه را تنظیم کن و بزن'],
   ['{0}: set the angle, let go in the green', '{0}: zielen, im Grünen loslassen', '{0}: زاویه را بگیر و در سبز رها کن'],
+  ['No green yet: raise the barrel', 'Noch kein Grün: Rohr höher', 'هنوز سبز نیست: لوله را بالا ببر'],
+  ['No green yet: lower the barrel', 'Noch kein Grün: Rohr tiefer', 'هنوز سبز نیست: لوله را پایین بیاور'],
+  [
+    'No way through from here. Try another shell.',
+    'Von hier kein Durchkommen. Nimm andere Munition.',
+    'از اینجا راهی نیست. گلولهٔ دیگری امتحان کن.',
+  ],
+  ['Mirrored!', 'Gespiegelt!', 'آینه برگرداند!'],
+  ['Netted!', 'Im Netz!', 'در تور افتاد!'],
+  ['Jammed!', 'Gestört!', 'لوله لرزید!'],
+  ['Behind a wall', 'Hinter einer Mauer', 'پشت دیوار'],
   ['tap others', 'tippe auf andere', 'روی بقیه بزن'],
   [
     'Frozen! Only the standard shell works this turn',
@@ -376,7 +387,11 @@ const WORDS = [
   ['{=0} wins!', '{0} gewinnt!', '{0} برد!'],
   ['Nobody is left!', 'Keiner ist übrig!', 'هیچ‌کس نماند!'],
   ['Both destroyed!', 'Beide zerstört!', 'هر دو نابود شدند!'],
-  ['Next battle', 'Nächster Kampf', 'نبرد بعدی'],
+  ['Play again', 'Nochmal spielen', 'دوباره بازی'],
+  ['Same battlefield', 'Gleiches Schlachtfeld', 'همین زمین'],
+  ['New battlefield: {0}', 'Neues Schlachtfeld: {0}', 'زمین جدید: {0}'],
+  ['{=0} wants to play again: {0}', '{0} möchte nochmal spielen: {1}', '{0} می‌خواهد دوباره بازی کند: {1}'],
+  ['Send a face', 'Gesicht schicken', 'فرستادن ایموجی'],
   ['Host starts the next one', 'Der Host startet den nächsten', 'میزبان بعدی را شروع می‌کند'],
   ['Back to the room', 'Zurück zum Raum', 'برگشت به اتاق'],
   /* heroes */
@@ -503,6 +518,7 @@ const WORDS = [
   ['{=0} has left the battle', '{0} hat den Kampf verlassen', '{0} از نبرد خارج شد'],
   ['{=0} was away too long', '{0} war zu lange weg', '{0} خیلی وقت نبود'],
   ['{=0} is offline. The battle goes on', '{0} ist offline. Der Kampf geht weiter', '{0} آفلاین شد. نبرد ادامه دارد'],
+  ['{0} people are watching', '{0} schauen zu', '{0} نفر بازی را تماشا می‌کنند'],
   ['{=0} is watching', '{0} schaut zu', '{0} تماشا می‌کند'],
   ['Could not open the battle', 'Der Kampf ließ sich nicht öffnen', 'نبرد باز نشد'],
   ['The battle is over', 'Der Kampf ist vorbei', 'نبرد تمام شد'],
@@ -585,6 +601,7 @@ const WORDS = [
   ['Battle music on or off', 'Musik im Kampf an oder aus', 'موسیقی نبرد روشن یا خاموش'],
   ['Effects on or off', 'Effekte an oder aus', 'افکت‌ها روشن یا خاموش'],
   /* very general forms come last */
+  ['{0} −{=1}', '{0} −{1}', '{0} −{1}'],
   ['{0} at {=1}', '{0} auf {1}', '{0} به {1}'],
   ['{=0}: {0}', '{0}: {1}', '{0}: {1}'],
 ];

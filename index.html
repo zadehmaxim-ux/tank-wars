@@ -35,7 +35,7 @@
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Lilita+One&family=Nunito:wght@700;800;900&family=Vazirmatn:wght@700;800;900&display=swap">
-<link rel="stylesheet" href="css/style.css?v=12">
+<link rel="stylesheet" href="css/style.css?v=13">
 </head><body>
 <main id="stage"><canvas id="gl" aria-hidden="true"></canvas><canvas id="cv" aria-label="Battlefield"></canvas>
 <div id="logo" translate="no"><span>Tank</span>Wars</div>
@@ -45,8 +45,9 @@
 <div id="hudR"></div></div>
 <div id="clk" hidden><b></b></div>
 <div id="msg" role="status"></div>
-<button id="wide" class="round" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="snd" class="round" type="button" aria-label="Pause menu"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="4.500" y="4" width="5.500" height="16" rx="2"/><rect x="14" y="4" width="5.500" height="16" rx="2"/></svg></button><button id="help" class="round" type="button" aria-label="Ammo guide" hidden>?</button><div id="eyes" hidden></div><div id="seeing" hidden><span>👁 Watching live</span><button id="unsee" type="button">Stop</button></div><div id="edge" hidden></div><div id="rush" hidden><b>Faster!</b><span></span></div></main>
+<button id="wide" class="round" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="snd" class="round" type="button" aria-label="Pause menu"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="4.500" y="4" width="5.500" height="16" rx="2"/><rect x="14" y="4" width="5.500" height="16" rx="2"/></svg></button><button id="help" class="round" type="button" aria-label="Ammo guide" hidden>?</button><div id="eyes" hidden><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M2 15Q24-9 46 15Q24 39 2 15Z" fill="#fff" stroke="#0b1f45" stroke-width="3"/><circle cx="24" cy="15" r="9" fill="#2f8fe8"/><circle cx="24" cy="15" r="4.500" fill="#0b1f45"/><circle cx="27" cy="12" r="2" fill="#fff"/></svg><b></b></div><div id="seeing" hidden><span>👁 Watching live</span><button id="unsee" type="button">Stop</button></div><div id="edge" hidden></div><div id="rush" hidden><b>Faster!</b><span></span></div></main>
 <div id="ask" role="alertdialog" hidden><span class="pf" id="askp"></span><span class="who"><b id="askn" translate="no"></b><small id="askt"></small></span><button class="go" id="askyes" type="button">Accept</button><button id="askno" type="button">No</button><i id="askb"></i></div><div id="toast" role="status" hidden></div>
+<button id="emob" class="round" type="button" aria-label="Send a face" hidden>😡</button><div id="emos" hidden></div>
 <div id="newv" role="alertdialog" hidden><b>A new version is ready</b><button class="go" id="newgo" type="button">Update</button></div>
 <div id="up2" hidden><b id="upt"></b><div id="upc"></div><i id="upb"></i></div>
 <section id="panel">
@@ -74,7 +75,7 @@
 <div class="guns hand" id="guns"></div>
 <div id="act"><div id="aim"><button id="dn" type="button" aria-label="Barrel down"><svg viewBox="0 0 24 24"><path d="M4 8h16l-8 10z" fill="#fff" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/></svg></button><div id="deg"></div><button id="up" type="button" aria-label="Barrel up"><svg viewBox="0 0 24 24"><path d="M4 16h16L12 6z" fill="#fff" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/></svg></button></div>
 <button class="go" id="fire" type="button">Fire<small>hold, then let go</small></button></div></div>
-<div id="over" class="sheet" hidden><div id="faces"></div><h1 id="res"></h1><p id="tally"></p><div class="two"><button class="go" id="next" type="button">Next battle</button><button id="back" type="button">Menu</button></div><button id="room" type="button" hidden>Back to the room</button></div>
+<div id="over" class="sheet" hidden><div id="faces"></div><h1 id="res"></h1><p id="tally"></p><div id="again"></div><div class="two"><button class="go" id="next" type="button">Next battle</button><button id="back" type="button">Menu</button></div><button id="room" type="button" hidden>Back to the room</button></div>
 <div id="heroes" class="sheet" hidden><h1 id="hname" translate="no"></h1><p id="hbio"></p><div class="pics" id="hpics"></div></div>
 <div id="audio" class="sheet" hidden><div class="hd"><h1>Settings</h1><small id="ver"></small><button id="mute" type="button"></button></div><div class="lng"><h2>Language</h2><div class="seg" id="langs" translate="no"></div></div><div class="vol gl"><button class="tg" id="gbtn" type="button" aria-label="Menu see-through or solid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="11" height="11" rx="2.500"/><rect x="9" y="9" width="11" height="11" rx="2.500" fill="currentColor" fill-opacity=".5"/></svg></button><label for="v_glass">Menu background</label><input type="range" id="v_glass" min="0" max="100" step="5"><output></output></div><div class="vol"><button class="tg" type="button" data-k="menu" aria-label="Menu music on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" stroke-linejoin="round"/><path class="wv" d="M16 9q2.500 3 0 6M19 6q5 6 0 12"/><path class="no" d="M16 9l6 6M22 9l-6 6"/></svg></button><label for="v_menu">Menu music</label><input type="range" id="v_menu" data-k="menu" min="0" max="100" step="5"><output></output></div><div class="vol"><button class="tg" type="button" data-k="battle" aria-label="Battle music on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" stroke-linejoin="round"/><path class="wv" d="M16 9q2.500 3 0 6M19 6q5 6 0 12"/><path class="no" d="M16 9l6 6M22 9l-6 6"/></svg></button><label for="v_battle">Battle music</label><input type="range" id="v_battle" data-k="battle" min="0" max="100" step="5"><output></output></div><div class="vol"><button class="tg" type="button" data-k="fx" aria-label="Effects on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" stroke-linejoin="round"/><path class="wv" d="M16 9q2.500 3 0 6M19 6q5 6 0 12"/><path class="no" d="M16 9l6 6M22 9l-6 6"/></svg></button><label for="v_fx">Effects</label><input type="range" id="v_fx" data-k="fx" min="0" max="100" step="5"><output></output></div><button class="go" id="aclose" type="button">Back</button></div>
 <div id="pause" class="sheet" hidden><h1 id="ptitle"></h1><p id="ptext"></p>
@@ -87,14 +88,15 @@
 </section>
 <script src="js/lib/three.min.js"></script>
 <script src="js/lib/mqtt.min.js"></script>
-<script src="js/lang.js?v=12"></script>
-<script src="js/room.js?v=12"></script>
-<script src="js/scene3d.js?v=12"></script>
-<script src="js/battle.js?v=12"></script>
-<script src="js/render2d.js?v=12"></script>
-<script src="js/sound.js?v=12"></script>
-<script src="js/ui.js?v=12"></script>
-<script src="js/online.js?v=12"></script>
-<script src="js/hall.js?v=12"></script>
-<script src="js/main.js?v=12"></script>
+<script src="js/lang.js?v=13"></script>
+<script src="js/room.js?v=13"></script>
+<script src="js/scene3d.js?v=13"></script>
+<script src="js/battle.js?v=13"></script>
+<script src="js/render2d.js?v=13"></script>
+<script src="js/sound.js?v=13"></script>
+<script src="js/ui.js?v=13"></script>
+<script src="js/online.js?v=13"></script>
+<script src="js/hall.js?v=13"></script>
+<script src="js/emote.js?v=13"></script>
+<script src="js/main.js?v=13"></script>
 </body></html>

@@ -50,7 +50,7 @@ if (part === 'quit') {
   check('last one wins', await until(async () => (await all(rest)).every(s => s.ph === 'over'), 20000), await all(rest));
   console.log((await all(rest)).map(s => s.res));
   const lead = await until(async () => {
-    for (const p of rest) if (!(await p.evaluate(() => document.getElementById('next').disabled))) return p;
+    for (const p of rest) if (await p.evaluate(() => leading())) return p;
   }, 8000);
   check('someone else can start the next battle', lead);
   if (lead) {

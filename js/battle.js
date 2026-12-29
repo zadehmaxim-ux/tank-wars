@@ -984,7 +984,8 @@ function hurtBase(i, d) {
     if (v >= 0 && moodT[v] < 1.5) react(v, true);
   }
 }
-/* random bombs: the landing spots glow first, then both bases throw */
+/* bombs from the air defences: each remembers where an enemy last fired from and aims there. Whoever has driven on is lucky.
+   The landing spots glow first, then the bases throw */
 function raid() {
   exl = [];
   H0 = net ? [...S.H] : null;
@@ -999,7 +1000,7 @@ function raid() {
     const o = [lr(-70, 70), lr(1.9, 2.5)],
       f = foes(i),
       e = S.T[f.length ? f[(lrand() * f.length) | 0] : i];
-    return S.A[i].hp > 0 && t.hp > 0 && f.length ? { by: i, x: e.x + o[0], T: o[1] } : null;
+    return S.A[i].hp > 0 && t.hp > 0 && f.length ? { by: i, x: e.fx ? e.fx / 10 : e.x + o[0], T: o[1] } : null;
   }).filter(Boolean);
   say('Bombs incoming!', 1.8);
   sfx.late();
@@ -1008,21 +1009,29 @@ function raid() {
 function dropBombs() {
   shells = spots.map(p => {
     const [x, y] = pivot(p.by),
-      ty = gy(p.x);
-    return {
-      x,
-      y: y + 20,
-      vx: (p.x - x) / p.T,
-      vy: (ty - y - 20 + 0.5 * M().g * p.T * p.T) / p.T,
-      g: 0,
-      by: p.by,
-      raid: true,
-      age: 0,
-      dig: 0,
-      bn: 0,
-      own: x,
-      tm: 0,
-    };
+      ty = gy(p.x),
+      bomb = T => ({
+        x,
+        y: y + 20,
+        vx: (p.x - x) / T,
+        vy: (ty - y - 20 + 0.5 * M().g * T * T) / T,
+        g: 0,
+        by: p.by,
+        raid: true,
+        age: 0,
+        dig: 0,
+        bn: 0,
+        own: x,
+        tm: 0,
+      });
+    /* throw higher and higher until nothing else is in the way any more */
+    for (let T = p.T; T < 6; T += 0.35) {
+      const s = bomb(T);
+      let r;
+      while (!(r = advance(s)));
+      if (Math.abs(s.x - p.x) < (r.startsWith('tank') ? 45 : 16)) return bomb(T);
+    }
+    return bomb(p.T);
   });
   stepN = 0;
   airUsed = false;
@@ -1373,6 +1382,9 @@ function clockView() {
     if (low && n) sfx.tick();
   }
 }
+/* several shells at once: how many, and how far each one is off the middle */
+const salvo = (i, g) => (g === 8 || g === 0 ? count(g, lvOf(i, g)) : 1),
+  aside = (a, p, g, k) => [a + k * (g ? 0.9 : 0.7), p * (1 + k * (g ? 0.022 : 0.014))];
 const wob = t => (t.jam ? Math.sin(clock * 5.5) * 4 + Math.sin(clock * 13) * 1.6 : 0);
 function fire(p) {
   ride = 0;
@@ -1403,19 +1415,15 @@ function fire(p) {
   H0 = net ? [...S.H] : null;
   const t = S.T[S.turn];
   t.last = p;
+  t.fx = Math.round(t.x * 10); // the air defence remembers this place
   t.shots++;
   t.fired++;
   if (t.ammo[t.gun] < 99) t.ammo[t.gun]--;
   t.rec = 1;
   const s = launch(S.turn, t.a, p, t.gun);
-  const many = t.gun === 8 || t.gun === 0 ? count(t.gun, lvOf(S.turn, t.gun)) : 1,
+  const many = salvo(S.turn, t.gun),
     mid = (many - 1) / 2;
-  shells =
-    many > 1
-      ? Array.from({ length: many }, (_, j) =>
-          launch(S.turn, t.a + (j - mid) * (t.gun ? 0.9 : 0.7), p * (1 + (j - mid) * (t.gun ? 0.022 : 0.014)), t.gun),
-        )
-      : [s];
+  shells = many > 1 ? Array.from({ length: many }, (_, j) => launch(S.turn, ...aside(t.a, p, t.gun, j - mid), t.gun)) : [s];
   trail = [[s.x, s.y]];
   S.def = net && !demo && S.turn !== net.me && net.df != null ? net.df : defender();
   if (net) net.df = null;
@@ -1773,7 +1781,7 @@ function tick(dt) {
     if (rushT > 0) rushT -= dt;
     else S.tl = Math.max(0, S.tl - dt);
     if (!S.tl && (!net || S.turn === net.me)) {
-      if (S.phase === 'charge') fire(Math.max(0.03, pow));
+      if (S.phase === 'charge') fire(sure2(Math.max(0.03, pow)));
       else skip();
       return;
     }

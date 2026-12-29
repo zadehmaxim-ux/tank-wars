@@ -724,6 +724,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.115,.07),wear*.75*smoothstep(.52
       add(gt, cyl(0.14, 0.14, 0.02), ['#1c1c22'], [0, 0, 0.13], [PI / 2, 0, 0]);
     }
     g.userData = { ...g.userData, E, mo, glasses, steam, drop, bang, aL, aR, lL, lR, gt, b, i, m: '' };
+    g.userData.cheek = [];
+    head.traverse(o => o.isMesh && o.material === mat(skin[0], skin[1]) && g.userData.cheek.push(o));
+    g.userData.skin = skin;
     setMood(g, 'normal');
     return g;
   }
@@ -763,6 +766,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.115,.07),wear*.75*smoothstep(.52
     }
     u.glasses.visible = m === 'cool';
     u.steam.visible = m === 'mad';
+    for (const o of u.cheek) o.material = m === 'mad' ? mat('#e2382a', { r: 0.5, rim: 0.6 }) : mat(u.skin[0], u.skin[1]); // red with anger
     u.drop.visible = m === 'worried' || m === 'shock';
     u.bang.visible = m === 'hurt' || m === 'ko';
   }
@@ -2681,7 +2685,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       if (dead !== k.dead) {
         k.dead = dead;
         k.g.traverse(o => {
-          if (!o.isMesh || !o.material.color) return; // the shield has no colour of its own
+          if (!o.isMesh || !o.material.color) return;
           let p = o;
           while (p) {
             if (p === k.seat) return;

@@ -2325,14 +2325,31 @@ body.canfull #wide {
 #eyes {
   position: absolute;
   z-index: 5;
-  top: calc(max(8px, var(--st)) + 60px);
+  top: calc(max(8px, var(--st)) + 56px);
   left: 50%;
   transform: translateX(-50%);
-  padding: 2px 12px;
-  border-radius: 12px;
-  background: #0b1f45cc;
+  width: 46px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px #0007);
+  animation: askin 0.25s ease-out;
+}
+#eyes svg {
+  display: block;
+  width: 100%;
+}
+#eyes b {
+  position: absolute;
+  top: -7px;
+  right: -11px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 11px;
+  background: #e2281c;
+  box-shadow: 0 0 0 2px #fff;
   color: #fff;
-  font-size: 15px;
+  font: 400 15px/22px var(--big);
+  text-align: center;
 }
 #seeing {
   position: absolute;
@@ -2507,4 +2524,352 @@ html[lang='fa'] #hud * {
   font-size: 19px;
   padding: 4px 18px;
   white-space: nowrap;
+}
+
+/* faces to send */
+#emob {
+  left: 10px;
+  top: 130px;
+  font-size: 25px;
+  line-height: 1;
+  z-index: 6;
+}
+#emos {
+  position: absolute;
+  z-index: 7;
+  left: 62px;
+  top: 124px;
+  display: flex;
+  gap: 7px;
+  padding: 6px;
+  border-radius: 18px;
+  background: #0f2a57f2;
+  box-shadow:
+    0 0 0 3px var(--sun),
+    0 8px 20px #0008;
+}
+#emos[hidden],
+#emob[hidden] {
+  display: none;
+}
+#emos button {
+  width: 58px;
+  height: 58px;
+  padding: 2px;
+  border-radius: 14px;
+}
+#emos svg,
+.emo .fc svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.crowd #emob {
+  top: 164px;
+}
+.crowd #emos {
+  top: 158px;
+}
+.emo {
+  position: fixed;
+  z-index: 8;
+  width: 104px;
+  pointer-events: none;
+  animation: emoin 0.25s ease-out;
+}
+.emo .fc {
+  position: relative;
+  z-index: 1;
+  height: 104px;
+}
+.emo q {
+  quotes: none;
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: max-content;
+  max-width: 210px;
+  margin-top: -6px;
+  background: #fff;
+  color: #1c1512;
+  font: 400 16px/1.2 var(--big);
+  padding: 5px 11px;
+  border-radius: 13px;
+  box-shadow: 0 0 0 2px var(--navy);
+}
+.emo.r q {
+  margin-left: auto;
+  transform: translateX(calc(104px - 100%));
+  margin-left: 0;
+}
+.emo i {
+  position: absolute;
+  z-index: 2;
+  left: calc(8% + 15% * var(--n, 0));
+  top: 0;
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+}
+.emo i:nth-of-type(2) {
+  --n: 1;
+}
+.emo i:nth-of-type(3) {
+  --n: 2;
+}
+.emo i:nth-of-type(4) {
+  --n: 3;
+}
+.emo i:nth-of-type(5) {
+  --n: 4;
+}
+.emo i:nth-of-type(6) {
+  --n: 5;
+}
+.emo .sm {
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff, #9aa3ad 70%);
+}
+.emo i svg {
+  width: 100%;
+  height: 100%;
+}
+.emo i {
+  animation: puff 1s ease-out infinite;
+  animation-delay: calc(var(--n, 0) * 0.17s);
+}
+.emo.cry i {
+  animation-name: tear;
+  top: 50px;
+}
+.emo.star i {
+  animation-name: burst;
+}
+.emo.mad .fc {
+  animation: rage 0.12s linear infinite;
+}
+.emo.star .fc {
+  animation: hop 0.5s ease-in-out infinite;
+}
+.emo.tease .fc {
+  animation: sway 0.45s ease-in-out infinite;
+}
+.emo.cry .fc {
+  animation: sway 1.4s ease-in-out infinite;
+}
+@keyframes emoin {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.15);
+  }
+}
+@keyframes puff {
+  0% {
+    opacity: 0.95;
+    transform: translateY(6px) scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-46px) scale(1.7);
+  }
+}
+@keyframes tear {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(56px) scale(1);
+  }
+}
+@keyframes burst {
+  0% {
+    opacity: 1;
+    transform: translateY(40px) scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc((var(--n, 0) - 2.5) * 22px), -28px) rotate(160deg) scale(1.1);
+  }
+}
+@keyframes rage {
+  50% {
+    transform: translateX(3px) rotate(1.5deg);
+  }
+}
+@keyframes hop {
+  50% {
+    transform: translateY(-12px) scale(1.05, 0.97);
+  }
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .emo .fc {
+    animation: none !important;
+  }
+}
+/* once more */
+#again {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+#again[hidden] {
+  display: none;
+}
+#again button {
+  min-height: 52px;
+  padding: 3px 3px 4px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.1;
+}
+#again i {
+  display: block;
+  height: 28px;
+  border-radius: 9px;
+  margin-bottom: 3px;
+}
+#again span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#next small {
+  display: block;
+  font:
+    800 13px/1.2 Nunito,
+    Vazirmatn,
+    sans-serif;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #emob {
+    top: 118px;
+  }
+  #emos {
+    top: 112px;
+  }
+  .crowd #emob {
+    top: 142px;
+  }
+  .crowd #emos {
+    top: 136px;
+  }
+  #again {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .emo {
+    width: 92px;
+  }
+  .emo .fc {
+    height: 92px;
+  }
+  .emo.r q {
+    transform: translateX(calc(92px - 100%));
+  }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  #emob,
+  .crowd #emob {
+    left: 152px;
+    top: 68px;
+  }
+  .crowd #emob {
+    top: 92px;
+  }
+  #emos,
+  .crowd #emos {
+    left: 204px;
+    top: 62px;
+  }
+  .crowd #emos {
+    top: 86px;
+  }
+}
+
+/* a platform is in the way right now */
+#pow u.wait {
+  background: #ffc23aaa;
+  border-style: dashed;
+}
+
+/* the shells during a battle: a big picture and the name. The damage stands above, for the chosen one */
+.hand .card {
+  min-height: 62px;
+  padding: 0;
+  gap: 0;
+}
+.hand .card em {
+  display: none;
+}
+.hand .card img {
+  position: absolute;
+  inset: 1px 0 15px;
+  width: 100%;
+  height: calc(100% - 16px);
+  margin: 0;
+  transform: scale(1.22);
+  filter: drop-shadow(0 1px 1px #0009);
+}
+.hand .card .nm {
+  position: static;
+  width: 100%;
+  background: none;
+}
+.hand .card .nm span {
+  display: block;
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 2px;
+  border-radius: 0 0 9px 9px;
+  background: #0b1f45e6;
+  font-size: 12px;
+  line-height: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+.hand .card .nm b,
+html[lang='fa'] .hand .card .nm b {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  margin: 0;
+  min-width: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: #0b1f45d9;
+  font-size: 11px;
+  line-height: 15px;
+  text-align: center;
+}
+.hand .card .stars {
+  top: 1px;
+  left: 3px;
+  right: auto;
+  font-size: 11px;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .hand .card {
+    min-height: 56px;
+  }
+}
+@media (max-width: 720px) {
+  .hand .card .nm span {
+    font-size: 10px;
+  }
 }

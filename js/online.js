@@ -586,7 +586,7 @@ function picture() {
     f: S.first | 0,
     lt: S.lt,
     rs: S.rs,
-    T: S.T.map(t => [r1(t.x), r1(t.a), t.dir, t.gun, t.hp, t.tg, t.ch, t.deck, t.ammo, t.lv, LIFE.map(k => t[k] | 0)]),
+    T: S.T.map(t => [r1(t.x), r1(t.a), t.dir, t.gun, t.hp, t.tg, t.ch, t.deck, t.ammo, t.lv, LIFE.map(k => t[k] | 0), t.fx | 0]),
     A: S.A.map(q => [q.hp, q.ammo]),
     B: S.B.map(b => Math.round(b.hp)),
     C: S.C.map(q => [q.x, q.y, q.w, q.a, q.amp, q.sp, q.ph, q.side, q.hp].map(v => +(+v).toFixed(3))),
@@ -603,8 +603,11 @@ function audience() {
       if (net.id) toast(cleanName(of(p).nm) + ' is watching');
     }
   const e = $('eyes'),
-    n = v.length && net.id ? '👁 ' + v.length : '';
-  if (e.textContent !== n) e.textContent = n;
+    n = v.length && net.id ? String(v.length) : '';
+  if (e.lastChild.textContent !== n) {
+    e.lastChild.textContent = n;
+    e.setAttribute('aria-label', n === '1' ? cleanName(of(v[0]).nm) + ' is watching' : n + ' people are watching');
+  }
   e.hidden = !n;
   if (snapT && Date.now() > snapT) {
     snapT = 0;
@@ -678,6 +681,7 @@ function paint(d) {
     t.ammo = t.ammo.map((_, k) => g(q[8], k, 0, 99) | 0);
     t.lv = t.lv.map((_, k) => g(q[9], k, 0, MAXLV) | 0);
     LIFE.forEach((k, j) => (t[k] = g(q[10], j, 0, 99) | 0));
+    t.fx = q[11] == null ? 0 : g(q, 11, -30000, 30000) | 0;
     t.y = level2(t);
     t.rip = t.hp <= 0;
   });

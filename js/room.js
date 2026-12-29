@@ -10,7 +10,7 @@ const redial = list => {
 };
 /* The live connection of a room. Every phone sends its small game state through two free public message servers at once,
    so one of them being down does not stop a battle. Sent are only the room code, the nickname and the moves. */
-window.tankV = 7; // phones with different numbers cannot play together
+window.tankV = 8; // phones with different numbers cannot play together
 const brokers = () => window.tankServers || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 window.tankRoom = code => {
   const LIST = brokers();

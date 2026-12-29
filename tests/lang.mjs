@@ -128,6 +128,8 @@ if (part === 'battle') {
   await tap(p, '#gok');
   await until(async () => (await state(p)).ph === 'aim', 9000);
   await look(p, 'aim');
+  await p.evaluate(() => (emoShow(0, 0), emoShow(1, 3), (S.T[0].a = 5)));
+  await look(p, 'faces');
   await tap(p, '#snd');
   await look(p, 'pause');
   await tap(p, '#psound');

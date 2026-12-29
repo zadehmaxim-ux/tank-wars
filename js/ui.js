@@ -455,6 +455,8 @@ function party(i) {
   }
 }
 function ending(w) {
+  rematch = null;
+  if (net) againView();
   soundOpen = menuOpen = false;
   const won = w >= 0 && (net ? net.watch || ally(w, net.me) : two() || !w);
   sting(won ? 'win' : 'lose');
@@ -838,25 +840,130 @@ function plan2(i, g) {
   }
   return b;
 }
-// green zone: the powers that reach the enemy with this shell from here, once the angle is right
-let zone = null,
-  zkey = '';
+/* green zone: exactly the powers that hit the enemy tank with this shell, from here, at the angle the barrel has now.
+   [from, to, best, kind]: kind '' = there is one, 'up' / 'down' = turn the barrel that way first, 'no' = no way through from here */
+let zone = [0, 0, 0.5, 'no'],
+  zkey = '',
+  zbest = null,
+  zbkey = '';
 function findZone() {
   const t = S.T[S.turn],
-    key = [S.n, S.turn, target(S.turn), t.dir, t.gun, t.lv[t.gun], Math.round(t.x), S.wind, S.rs].join();
+    i = S.turn,
+    g = t.gun,
+    a = +t.a.toFixed(2),
+    base = [S.n, i, target(i), t.dir, g, t.lv[g], Math.round(t.x * 10), S.wind, S.rs, S.B.map(b => b.hp > 0).join('')].join(),
+    key = base + '/' + a;
   if (key === zkey) return;
   zkey = key;
-  const [, a, p] = plan(S.turn, t.gun);
-  let lo = p,
-    hi = p;
+  if (GUNS[g].laser) {
+    zone = [0, 1, 0.2, ''];
+    return;
+  }
+  const was = noPl;
   noPl = true;
-  while (lo > 0.04 && trial(S.turn, a, lo - 0.005, t.gun) < 30) lo -= 0.005;
-  while (hi < 1 && trial(S.turn, a, hi + 0.005, t.gun) < 30) hi += 0.005;
-  noPl = false;
-  const m = (lo + hi) / 2,
-    w = Math.max(0.025, Math.min(0.06, (hi - lo) / 2));
-  zone = GUNS[t.gun].laser ? [0, 1, 0.2] : [Math.max(0, m - w), Math.min(1, m + w), m];
+  try {
+    const L = [],
+      N = 80,
+      at = k => 0.03 + (0.97 * k) / N,
+      many = salvo(i, g),
+      off = many % 2 ? 0 : 0.5, // an even number has no shell in the middle: go by the two next to it
+      hit = p => (off ? Math.min(trial(i, ...aside(a, p, g, -off), g), trial(i, ...aside(a, p, g, off), g)) : trial(i, a, p, g));
+    for (let k = 0; k <= N; k++) L.push(hit(at(k)));
+    /* look closer round the best three places */
+    const low = L.map((d, k) => [d, k])
+      .filter(([d, k]) => d < 260 && d <= (L[k - 1] ?? 1e9) && d <= (L[k + 1] ?? 1e9))
+      .sort((x, y) => x[0] - y[0])
+      .slice(0, 3);
+    let best = null;
+    for (const [, k] of low) {
+      let p0 = at(k),
+        d0 = L[k];
+      for (let st = 0.6 / N; st > 0.0008 && d0 > 0; st /= 2)
+        for (const q of [p0 - st, p0 + st])
+          if (q >= 0.03 && q <= 1) {
+            const d = hit(q);
+            if (d < d0) [p0, d0] = [q, d];
+          }
+      if (d0 > 0 && !(g === 12 && d0 < 9)) continue; // the bomber only has to land close by
+      const lim = g === 12 ? 9 : 0;
+      let lo = p0,
+        hi = p0;
+      while (lo - 0.002 >= 0.03 && hit(lo - 0.002) <= lim) lo -= 0.002;
+      while (hi + 0.002 <= 1 && hit(hi + 0.002) <= lim) hi += 0.002;
+      if (!best || hi - lo > best[1] - best[0]) best = [lo, hi, g === 12 ? p0 : (lo + hi) / 2, ''];
+    }
+    if (best) {
+      zone = best;
+      return;
+    }
+  } finally {
+    noPl = was;
+  }
+  if (zbkey !== base) {
+    zbkey = base;
+    zbest = plan(i, g);
+  }
+  zone = [0, 0, 0.5, zbest[0] > 30 ? 'no' : zbest[1] > a ? 'up' : 'down'];
 }
+/* the green on the bar is at least this wide, so that a finger can hit it */
+const GREEN = 0.056,
+  greenOf = () => {
+    const w = Math.max(0, GREEN - (zone[1] - zone[0])) / 2;
+    return [Math.max(0, zone[0] - w), Math.min(1, zone[1] + w)];
+  };
+/* let go anywhere in the green and the shell hits: the place in the green is carried over to the powers that really hit */
+function sure2(p) {
+  const [lo, hi, , k] = zone,
+    [l, r] = greenOf();
+  if (k || GUNS[S.T[S.turn].gun].laser || S.T[S.turn].fog || p < l || p > r) return p;
+  return clamp(lo + ((hi - lo) * (p - l)) / (r - l), lo + (hi - lo) * 0.1, hi - (hi - lo) * 0.1);
+}
+let zShown = '';
+function zoneView() {
+  const on = mine() || (S.phase === 'charge' && (!net || S.turn === net.me)),
+    u = $('pow').children[1],
+    t = S.T[S.turn];
+  if (!on || t.fog > 0) {
+    u.hidden = true;
+    return;
+  }
+  findZone();
+  u.hidden = !!zone[3];
+  const [l, r] = greenOf();
+  u.style.left = l * 100 + '%';
+  u.style.width = (r - l) * 100 + '%';
+  /* a moving platform will be in the way if the shot is fired now: yellow instead of green */
+  let wall = false;
+  if (!zone[3] && !GUNS[t.gun].laser) {
+    const old = ahead;
+    ahead = Math.max(0, zone[2] - (S.phase === 'charge' ? pow : 0)) * CHARGE;
+    wall = trial(S.turn, t.a, zone[2], t.gun) > 60;
+    ahead = old;
+  }
+  u.classList.toggle('wait', wall);
+  if (S.phase === 'aim' && !t.ice) infoView();
+}
+function infoView() {
+  const t = S.T[S.turn],
+    n = gunName(t.gun, t.lv[t.gun]) + ' ' + hurtText(t.gun, t.lv[t.gun]),
+    x = GUNS[t.gun].laser
+      ? n + ': set the angle and fire'
+      : zone[3] === 'up'
+        ? 'No green yet: raise the barrel'
+        : zone[3] === 'down'
+          ? 'No green yet: lower the barrel'
+          : zone[3]
+            ? 'No way through from here. Try another shell.'
+            : n + (crowd() ? ' at ' + S.T[target(S.turn)].nm + ' · tap others' : ': set the angle, let go in the green');
+  if (zShown !== x || $('info').dataset.x !== x) {
+    zShown = x;
+    $('info').dataset.x = x;
+    $('info').textContent = x;
+  }
+}
+setInterval(() => {
+  if (['aim', 'charge'].includes(S.phase) && !demo && !$('play').hidden) zoneView();
+}, 110);
 // how much of the path is drawn, by level: easy, medium, hard, two players and online
 const SEE = 125; // the aiming dots only show the direction: they fade out this far from the barrel
 function path() {

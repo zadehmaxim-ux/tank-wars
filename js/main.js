@@ -35,13 +35,9 @@ function view() {
   updateView();
   $('help').hidden = home || over || lob || gd || dk || ov || (!!net && (mine() || net.watch));
   $('logo').hidden = !menu;
-  $('next').textContent = 'Next battle';
-  $('next').disabled = false;
   $('room').hidden = !net;
-  if (net && !leading()) {
-    $('next').textContent = 'Host starts the next one';
-    $('next').disabled = true;
-  }
+  if (over) againView();
+  emoView();
   $('menu').hidden = !menu;
   $('over').hidden = !over || ov;
   const gu = !home && !over && !lob && !gd && !dk && !ov && guard() >= 0;
@@ -94,12 +90,9 @@ function view() {
   }
   $('guns').innerHTML = t.deck.map(i => gunBtn(GUNS[i], i, i === t.gun, on && t.ammo[i] > 0 && !(t.ice && i), t.ammo[i], t.lv[i])).join('');
   $('guns').scrollLeft = gx;
-  if (on) findZone();
-  $('info').textContent = on
-    ? GUNS[t.gun].laser
-      ? gunName(t.gun, t.lv[t.gun]) + ': set the angle and fire'
-      : gunName(t.gun, t.lv[t.gun]) + (crowd() ? ' at ' + S.T[target(S.turn)].nm + ' · tap others' : ': set the angle, let go in the green')
-    : gunName(t.gun, t.lv[t.gun]);
+  $('info').dataset.x = '';
+  $('info').textContent = gunName(t.gun, t.lv[t.gun]) + ' ' + hurtText(t.gun, t.lv[t.gun]);
+  zoneView();
   if (on && t.ice) $('info').textContent = 'Frozen! Only the standard shell works this turn';
   if (on && t.fog) $('info').textContent = 'Dust everywhere! No help with aiming this turn';
   for (const b of ['up', 'dn']) $(b).disabled = !on;
@@ -113,12 +106,6 @@ function view() {
   }
   fuelView();
   $('fire').disabled = !on && !(rd && go2);
-  const u = $('pow').children[1];
-  u.hidden = !on || t.fog > 0;
-  if (on) {
-    u.style.left = zone[0] * 100 + '%';
-    u.style.width = (zone[1] - zone[0]) * 100 + '%';
-  }
   deg();
   power();
 }
@@ -166,18 +153,6 @@ $('start').onclick = () => {
   S.R = DUEL();
   S.wins = [0, 0];
   S.first = 0;
-  begin();
-};
-$('next').onclick = () => {
-  if (net) {
-    if (leading()) {
-      net.set.map = (net.set.map + 1) % 6;
-      match();
-    }
-    return;
-  }
-  S.map = (S.map + 1) % 6;
-  save();
   begin();
 };
 $('back').onclick = () => {
@@ -513,7 +488,7 @@ const load = () => {
     }
   },
   shoot = () => {
-    if (S.phase === 'charge') fire(Math.max(0.03, pow));
+    if (S.phase === 'charge') fire(sure2(Math.max(0.03, pow)));
   },
   drop = () => {
     held = 0;
