@@ -76,7 +76,11 @@ export const robot = (p, err = 0.04) =>
       if (!n || !n.id) return;
       if (S.phase === 'deck') document.getElementById('dgo').click();
       else if (!document.getElementById('guide').hidden) document.getElementById('gok').click();
-      else if (S.phase === 'roll' && S.T[n.me].hp > 0) {
+      else if (!document.getElementById('up2').hidden) {
+        stat.ups = (stat.ups || 0) + 1;
+        const u = document.querySelectorAll('#upc button');
+        u[(Math.random() * u.length) | 0].click();
+      } else if (S.phase === 'roll' && S.T[n.me].hp > 0) {
         if (window.lastRoll !== S.n) {
           window.lastRoll = S.n;
           stat.rolls = (stat.rolls || 0) + 1;
@@ -134,6 +138,7 @@ export const state = p =>
       out: n && [...n.out],
       msg: document.getElementById('msg').textContent,
       res: document.getElementById('res').textContent,
+      lv: S.T.map(t => t.lv.join('')).join(),
       stat: window.stat,
       net: document.getElementById('net').textContent,
     };

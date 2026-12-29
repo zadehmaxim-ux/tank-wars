@@ -36,7 +36,7 @@ for (const t of pick) {
       s.forEach((q, i) => {
         if (q.ph !== 'aim') return;
         const k = q.n,
-          v = JSON.stringify([q.turn, q.hp, q.x.filter((_, i) => i !== q.turn), q.ah, q.am, q.H, q.rs]);
+          v = JSON.stringify([q.turn, q.hp, q.x.filter((_, i) => i !== q.turn), q.ah, q.am, q.H, q.rs, q.lv]);
         if (seen[k] && seen[k] !== v) {
           diff++;
           if (diff < 3) console.log('DIFF', k, seen[k], v);

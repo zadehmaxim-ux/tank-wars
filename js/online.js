@@ -411,10 +411,11 @@ function netFinish() {
       b: S.B.map(b => Math.round(b.hp)),
       nt: S.T.map(t => t.net),
       jm: S.T.map(t => t.jam),
+      fx: S.T.map(t => [t.burn, t.ice, t.zap, t.fog, t.sh, t.arm, t.mir]),
       c: S.C.map(q => q.hp),
       ah: S.A.map(q => q.hp),
       am: S.A.map(q => q.ammo),
-      f: S.F.map(f => [+f.x.toFixed(1), f.n]),
+      f: S.F.map(f => [+f.x.toFixed(1), f.n, f.d]),
       x: exl,
       rs: S.rs,
     },
@@ -426,20 +427,22 @@ function takeResult(m) {
   const g = (a, i, lo, hi) => num(Array.isArray(a) ? a[i] : 0, lo, hi);
   S.A.forEach((q, i) => {
     q.hp = g(m.ah, i, 0, BASEHP);
-    q.ammo = g(m.am, i, 0, AIRAMMO) | 0;
+    q.ammo = g(m.am, i, 0, 15) | 0;
   });
   S.T.forEach((t, i) => {
     t.hp = g(m.hp, i, 0, t.max);
     if (Array.isArray(m.px)) t.x = g(m.px, i, -EXT, W + EXT);
-    t.net = g(m.nt, i, 0, 2) | 0;
+    t.net = g(m.nt, i, 0, 2 + MAXLV) | 0;
     t.jam = g(m.jm, i, 0, 1) | 0;
+    const e = Array.isArray(m.fx) && Array.isArray(m.fx[i]) ? m.fx[i] : [];
+    ['burn', 'ice', 'zap', 'fog', 'sh', 'arm', 'mir'].forEach((k, j) => (t[k] = num(e[j], 0, [4, 1, 2, 1, 60, 2, 2][j]) | 0));
   });
   S.C.forEach((q, i) => (q.hp = g(m.c, i, 0, 1)));
   S.B.forEach((b, i) => (b.hp = g(m.b, i, -2000, 100)));
-  S.F = (m.f || []).slice(0, 40).map(f => ({ x: num(f[0], -EXT, W + EXT), n: num(f[1], 0, 4) }));
+  S.F = (m.f || []).slice(0, 40).map(f => ({ x: num(f[0], -EXT, W + EXT), n: num(f[1], 0, 6), d: num(f[2], 1, 10) }));
   if (H0) S.H = H0;
   H0 = null;
-  for (const e of (m.x || []).slice(0, 24)) crater(num(e[0], -EXT, W + EXT), num(e[1], -50, 2000), num(e[2], 0, 100) * DIG);
+  for (const e of (m.x || []).slice(0, 24)) crater(num(e[0], -EXT, W + EXT), num(e[1], -50, 2000), num(e[2], 0, 200) * DIG);
   S.rs = m.rs | 0;
   net.sums = [...net.sums, m].slice(-LOG);
   bury();
@@ -468,26 +471,27 @@ function netRoll() {
       const o = i === net.me ? null : of(peerAt(i)).roll;
       return o && o.id === net.id && o.n === key ? o : null;
     }),
-    k2 = key + '/' + me.x.toFixed(0) + '/' + ready;
+    k2 = key + '/' + me.x.toFixed(0) + '/' + ready + chosen;
   if (k2 !== net.sent && (ready || clock - net.last > 0.12)) {
     net.sent = k2;
     net.last = clock;
-    send({ roll: { id: net.id, n: key, x: +me.x.toFixed(1), k: crushed, e: ready ? 1 : 0 } });
+    send({ roll: { id: net.id, n: key, x: +me.x.toFixed(1), k: crushed, u: chosen, e: ready ? 1 : 0 } });
   }
   said.forEach((o, i) => {
     if (!o) return;
     const t = S.T[i],
-      st = clamp(num(o.x, ...S.edge) - t.x, -2.5, 2.5);
+      st = clamp(num(o.x, ...S.lim[i]) - t.x, -2.5, 2.5);
     t.x += st;
     t.roll += st / 5;
     squash(o.k);
   });
   if (!referee() || !ready) return;
   const open = net.pl.some((_, i) => i !== net.me && S.T[i].hp > 0 && !net.out.has(i) && peerAt(i) && !(said[i] && said[i].e));
-  if (open && S.rl > -4) return;
+  if (open && S.rl > -4 - (pickNow() ? PICKT : 0)) return;
   const m = {
     n: key,
-    x: S.T.map((t, i) => +(said[i] ? num(said[i].x, ...S.edge) : t.x).toFixed(1)),
+    x: S.T.map((t, i) => +(said[i] ? num(said[i].x, ...S.lim[i]) : t.x).toFixed(1)),
+    u: S.T.map((t, i) => (i === net.me ? chosen : said[i] ? num(said[i].u, -1, 24) | 0 : -1)),
     k: [...crushed, ...said.flatMap(o => (o && Array.isArray(o.k) ? o.k.slice(0, 40) : []))],
   };
   takeRoll(m);
@@ -495,10 +499,18 @@ function netRoll() {
 }
 function takeRoll(m) {
   ride = 0;
-  if (Array.isArray(m.x)) S.T.forEach((t, i) => (t.x = num(m.x[i], ...S.edge)));
+  if (Array.isArray(m.x)) S.T.forEach((t, i) => (t.x = num(m.x[i], ...S.lim[i])));
   squash(m.k);
+  if (pickNow() && Array.isArray(m.u)) {
+    const l = S.T.map((t, i) =>
+      raise(i, m.u[i]) && i !== net.me ? name(i) + ': ' + (DEF[m.u[i]] ? DEF[m.u[i]].k : gunName(m.u[i], t.lv[m.u[i]])) : '',
+    ).filter(Boolean);
+    if (l.length) toast(l.join(' · '));
+  }
+  offer = null;
+  upView();
   net.mvd = [...net.mvd, m].slice(-LOG);
-  turn();
+  onward();
 }
 /* asleep for too long: nothing left to catch up with */
 function tooLate() {
@@ -657,14 +669,14 @@ function netTick(dt) {
       lg = logOf(p, 'log').filter(q => q.by == null),
       q = lg.find(e => e.n === S.n);
     if (q) {
-      if (q.x != null) t.x = num(q.x, ...S.edge);
+      if (q.x != null) t.x = num(q.x, ...S.lim[S.turn]);
       squash(q.k);
       if (q.skip) {
         skip();
         return;
       }
       const g = num(q.g, 0, 14) | 0;
-      t.gun = t.ammo[g] > 0 ? g : 0;
+      t.gun = t.ammo[g] > 0 && !t.ice ? g : 0;
       t.a = num(q.a, -5, 88);
       t.dir = q.d < 0 ? -1 : 1;
       t.tg = num(q.t, -1, 3) | 0;
@@ -694,7 +706,7 @@ function netTick(dt) {
       if (dr !== t.dir) t.dir = dr;
       t.tg = num(o.t, -1, 3) | 0;
       if (o.x != null) {
-        const st = clamp(num(o.x, ...S.edge) - t.x, -dt * 120, dt * 120);
+        const st = clamp(num(o.x, ...S.lim[S.turn]) - t.x, -dt * 120, dt * 120);
         t.x += st;
         t.roll += st / 5;
       }

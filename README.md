@@ -16,6 +16,10 @@
 - **Fahren:** Nach jedem Schuss dürfen alle gleichzeitig 6 Sekunden fahren, mit den Pfeilen ◀ ▶ (am PC auch A und D). „Ready“ beendet das früher. Übriger Treibstoff gilt auch im eigenen Zug.
 - **Karte:** Mit 3 oder 4 Spielern hat jeder einen eigenen Bereich, dazwischen liegen Hügel. Treffer reißen Krater in den Boden.
 - **Querformat:** Auf dem Handy liegt das Spiel immer quer, auch bei gesperrter Drehung.
+- **Grenze:** Jeder Panzer hat einen eigenen Bereich und kommt nicht auf die Seite des Gegners. Aus Kratern fährt er immer heraus.
+- **Upgrades:** In jeder zweiten Runde wählt jeder eins von drei Angeboten: zwei stärkere Waffen oder eine Verteidigung. Jede Waffe hat zwei Stufen, mit neuem Namen, neuem Aussehen und mehr Wirkung.
+- **Nachwirkungen:** Inferno brennt weiter, Swift friert ein (nur Standardgranaten), Heavy nimmt die Zielhilfe, Laser und Megaray schalten die Laserabwehr einmal ab.
+- **Verteidigung:** Energy Shield, Steel Armour, Mirror, Repair und Laser Pack.
 - **Laser:** Es verteidigt immer der Spieler, auf den die Granate zufliegt.
 - Wer 60 Sekunden weg ist, scheidet aus. Geht der Host, übernimmt der Nächste.
 

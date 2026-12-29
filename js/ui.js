@@ -42,7 +42,19 @@ function hud() {
   S.T.forEach((t, i) => {
     const e = $('s' + i),
       b = e.querySelectorAll('.bd span');
-    b[0].textContent = net ? name(i) : CH[t.ch].n;
+    b[0].textContent =
+      (net ? name(i) : CH[t.ch].n) +
+      (t.hp > 0
+        ? (t.burn ? ' 🔥' : '') +
+          (t.ice ? ' ❄️' : '') +
+          (t.zap ? ' ⚡' : '') +
+          (t.fog ? ' 💨' : '') +
+          (t.jam ? ' 🌀' : '') +
+          (t.net ? ' 🕸️' : '') +
+          (t.sh ? ' 🛡️' + t.sh : '') +
+          (t.arm ? ' 🔩' + (t.arm > 1 ? 2 : '') : '') +
+          (t.mir ? ' 🪞' : '')
+        : '');
     const q = texts.find(q => q.i === i && q.l > 0);
     b[1].textContent = fa(t.hp);
     if (q) {
@@ -491,6 +503,23 @@ const keepDecks = () => {
     localStorage.setItem('tankdecks', JSON.stringify(decks));
   } catch {}
 };
+/* choose one of two weapons to upgrade */
+function upView() {
+  const on = !!offer && S.phase === 'roll';
+  $('up2').hidden = !on;
+  if (!on) return;
+  const t = S.T[meI()];
+  $('upt').textContent = (two() && !net ? name(meI()) + ': c' : 'C') + 'hoose an upgrade';
+  $('upc').innerHTML = offer
+    .map(g => {
+      const d = DEF[g];
+      if (d)
+        return `<button type="button" class="upg def" style="--c:${d.col}" data-i="${g}"><span class="pic">${d.e}</span><span class="tx"><small>Defence</small><b>${d.k}</b><span>${d.t}</span><em>${d.s}</em></span></button>`;
+      const lv = t.lv[g] + 1;
+      return `<button type="button" class="upg lv${lv}" style="--c:${GUNS[g].col}" data-i="${g}"><span class="pic">${G ? `<img alt="" src="${G.icon(g)}">` : ''}</span><span class="tx"><small>${gunName(g, lv - 1)} ▸</small><b>${gunName(g, lv)} ${'★'.repeat(lv)}</b><span>${UPS[g][2]}</span><em>${hurtText(g, lv - 1)} ▸ ${hurtText(g, lv)}</em></span></button>`;
+    })
+    .join('');
+}
 const cur = () => decks.d[seat][decks.on[seat]];
 function arm(i, list, ch) {
   const t = S.T[i];
@@ -554,7 +583,7 @@ function deckView() {
   $('dinfo').innerHTML = undo
     ? `Deck ${LET[undo.j]} deleted. <button type="button" class="mini" id="undo">Undo</button>`
     : look != null
-      ? `<span><b>${GUNS[look].k}</b> ${GUNS[look].t.replace(/^./, q => q.toUpperCase())}.<small>${'Damage ' + GUNS[look].d + (COUNT[look] ? ' × ' + COUNT[look] : '')} · ${GUNS[look].n >= 99 ? 'endless' : GUNS[look].n + ' per battle'}</small></span>` +
+      ? `<span><b>${GUNS[look].k}</b> ${GUNS[look].t.replace(/^./, q => q.toUpperCase())}.<small>${'Damage ' + GUNS[look].d + (count(look) > 1 ? ' × ' + count(look) : '')} · ${GUNS[look].n >= 99 ? 'endless' : GUNS[look].n + ' per battle'}</small></span>` +
         (look
           ? d.includes(look)
             ? '<button type="button" class="red" id="put">Take out</button>'
@@ -754,11 +783,11 @@ function go() {
 /* ===== guide before each battle: every shell is really fired on this battlefield ===== */
 const TIPS = [
   'Use it when you are not sure.',
-  'Good in strong wind, needs less power.',
-  'Save it for when you have found the range.',
+  'Freeze an enemy that has strong cards left.',
+  'Hit first, then the enemy has to guess.',
   'Shoot high so the pieces fall around the enemy.',
   'Enemy behind a hill? Lower the barrel and shoot straight.',
-  'Close is enough, and it keeps burning if they stay put.',
+  'A direct hit burns on, even if they drive away.',
   'Aim a little short so it bounces into them.',
   'Enemy behind a wall? Lower the barrel.',
   'Best up close, where all four hit.',
@@ -803,7 +832,7 @@ let zone = null,
   zkey = '';
 function findZone() {
   const t = S.T[S.turn],
-    key = [S.n, S.turn, target(S.turn), t.dir, t.gun, Math.round(t.x), S.wind, S.rs].join();
+    key = [S.n, S.turn, target(S.turn), t.dir, t.gun, t.lv[t.gun], Math.round(t.x), S.wind, S.rs].join();
   if (key === zkey) return;
   zkey = key;
   const [, a, p] = plan(S.turn, t.gun);
@@ -920,9 +949,9 @@ function endGuide() {
     turn(true);
   } else view();
 }
-const gunBtn = (g, i, sel, on, n) =>
+const gunBtn = (g, i, sel, on, n, lv = 0) =>
   G
-    ? `<button type="button" class="card" style="--c:${g.col}" data-i="${i}" aria-pressed="${sel}" ${on ? '' : 'disabled'}><img alt="" src="${G.icon(i)}"><em>${hurtText(i)}</em><span class="nm"><span>${g.k} </span><b>${n >= 99 ? '∞' : fa(n)}</b></span></button>`
+    ? `<button type="button" class="card${lv ? ' lv' + lv : ''}" style="--c:${g.col}" data-i="${i}" aria-pressed="${sel}" ${on ? '' : 'disabled'}><img alt="" src="${G.icon(i)}"><em>${hurtText(i, lv)}</em>${lv ? `<i class="stars">${'★'.repeat(lv)}</i>` : ''}<span class="nm"><span>${g.k} </span><b>${n >= 99 ? '∞' : fa(n)}</b></span></button>`
     : `<button type="button" data-i="${i}" aria-pressed="${sel}" ${on ? '' : 'disabled'}><span class="top"><svg viewBox="0 0 36 18" aria-hidden="true"><path d="M${18 - g.r / 7} ${9 - g.r / 14}h${g.r / 7}q${g.r / 8} 0 ${g.r / 5} ${g.r / 14}q-${g.r / 13} ${g.r / 14}-${g.r / 5} ${g.r / 14}h-${g.r / 7}z" fill="${g.col}" stroke="#1b1f10" stroke-width="1.5"/></svg><em>${hurtText(i)}</em></span><span class="nm"><span>${g.k} </span><b>${n >= 99 ? '∞' : fa(n)}</b></span></button>`;
 function guideView() {
   const g = GUNS[gsel];
@@ -935,7 +964,7 @@ function guideView() {
   $('gtxt').innerHTML =
     `<b>${g.k}</b> ${g.t}. ${TIPS[gsel]}<br><b>${gplan[0] > 45 ? 'No way through from here. Try after the next move.' : 'From here: ' + gplan[1] + '°' + (g.laser ? '' : ', power about ' + Math.round(gplan[2] * 100))}</b>`;
   $('gbars').innerHTML = [
-    ['Damage ' + g.d + (COUNT[gsel] ? ' × ' + COUNT[gsel] : ''), g.d / 14],
+    ['Damage ' + g.d + (count(gsel) > 1 ? ' × ' + count(gsel) : ''), g.d / 38],
     ['Blast', g.r / 92],
     ['Speed', (g.v * (g.tempo || 1)) / 4.16],
   ]

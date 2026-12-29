@@ -28,6 +28,7 @@ function view() {
   $('guide').hidden = !gd || ov;
   const ppl = peopleOpen() && !ov;
   $('lobby').hidden = !lob || ov || ppl;
+  if (S.phase !== 'roll') $('up2').hidden = true;
   $('people').hidden = !ppl;
   if (ppl && document.activeElement !== $('nick2')) $('nick2').value = nick;
   hallView();
@@ -86,16 +87,18 @@ function view() {
     $('guns').style.gridTemplateColumns =
       h.length < 7 && !document.body.classList.contains('flat') ? `repeat(${Math.max(5, h.length)},minmax(0,1fr))` : '';
   }
-  $('guns').innerHTML = t.deck.map(i => gunBtn(GUNS[i], i, i === t.gun, on && t.ammo[i] > 0, t.ammo[i])).join('');
+  $('guns').innerHTML = t.deck.map(i => gunBtn(GUNS[i], i, i === t.gun, on && t.ammo[i] > 0 && !(t.ice && i), t.ammo[i], t.lv[i])).join('');
   $('guns').scrollLeft = gx;
   if (on) findZone();
   $('info').textContent = on
     ? GUNS[t.gun].laser
-      ? GUNS[t.gun].k + ': set the angle and fire'
-      : GUNS[t.gun].k + (crowd() ? ' at ' + S.T[target(S.turn)].nm + ' · tap others' : ': set the angle, let go in the green')
-    : GUNS[t.gun].k;
+      ? gunName(t.gun, t.lv[t.gun]) + ': set the angle and fire'
+      : gunName(t.gun, t.lv[t.gun]) + (crowd() ? ' at ' + S.T[target(S.turn)].nm + ' · tap others' : ': set the angle, let go in the green')
+    : gunName(t.gun, t.lv[t.gun]);
+  if (on && t.ice) $('info').textContent = 'Frozen! Only the standard shell works this turn';
+  if (on && t.fog) $('info').textContent = 'Dust everywhere! No help with aiming this turn';
   for (const b of ['up', 'dn']) $(b).disabled = !on;
-  const rd = S.phase === 'roll',
+  const rd = S.phase === 'roll' && !offer,
     go2 = canRide();
   for (const b of ['goL', 'goR']) $(b).disabled = !go2 || rider().net > 0 || !(rider().fuel > 0);
   if (rd) $('info').textContent = go2 ? 'Everybody drives now' : 'Waiting for the others';
@@ -106,7 +109,7 @@ function view() {
   fuelView();
   $('fire').disabled = !on && !(rd && go2);
   const u = $('pow').children[1];
-  u.hidden = !on;
+  u.hidden = !on || t.fog > 0;
   if (on) {
     u.style.left = zone[0] * 100 + '%';
     u.style.width = (zone[1] - zone[0]) * 100 + '%';
@@ -144,7 +147,7 @@ pick('mvs', i => {
   view();
 });
 pick('guns', i => {
-  if (mine() && S.T[S.turn].ammo[i] > 0) {
+  if (mine() && S.T[S.turn].ammo[i] > 0 && !(S.T[S.turn].ice && i)) {
     S.T[S.turn].gun = i;
     view();
   }
@@ -241,6 +244,7 @@ const choose = i => {
   }
 };
 pick('dgrid', choose);
+pick('upc', choose3);
 $('dslots').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -462,7 +466,7 @@ document.body.classList.toggle(
 );
 const load = () => {
     if (S.phase === 'roll') {
-      if (!canRide() || menuOpen || soundOpen) return;
+      if (!canRide() || offer || menuOpen || soundOpen) return;
       ready = true;
       ride = 0;
       view();

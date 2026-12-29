@@ -557,7 +557,7 @@ function draw3() {
     }
   if (S.phase === 'aim' || S.phase === 'charge') {
     const t = S.T[S.turn];
-    if ((S.phase === 'charge' || mine()) && zone) {
+    if ((S.phase === 'charge' || mine()) && zone && !t.fog) {
       const q = path()[0],
         t0 = S.T[S.turn],
         gap = GUNS[t.gun].laser ? 1 : 2;
@@ -805,7 +805,7 @@ function draw() {
   jet();
   if (S.phase === 'aim' || S.phase === 'charge') {
     const t = S.T[S.turn];
-    if ((S.phase === 'charge' || mine()) && zone) {
+    if ((S.phase === 'charge' || mine()) && zone && !t.fog) {
       const q = path()[0];
       let was = -99;
       c.fillStyle = AF;

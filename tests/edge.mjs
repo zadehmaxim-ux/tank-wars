@@ -86,7 +86,7 @@ if (part === 'sleep') {
   for (let i = 0; i < 60; i++) {
     (await all(ps)).forEach(q => {
       if (q.ph === 'aim') {
-        const v = JSON.stringify([q.hp, q.H, q.x.filter((_, i) => i !== q.turn), q.am]);
+        const v = JSON.stringify([q.hp, q.H, q.x.filter((_, i) => i !== q.turn), q.am, q.lv]);
         if (seen[q.n] && seen[q.n] !== v) {
           diff++;
           console.log(seen[q.n], v);
@@ -130,6 +130,7 @@ if (part === 'solo') {
           S = g.S;
         if (S.phase === 'deck') document.getElementById('dgo').click();
         else if (!document.getElementById('guide').hidden) document.getElementById('gok').click();
+        else if (!document.getElementById('up2').hidden) document.querySelector('#upc button').click();
         else if (S.phase === 'roll') document.getElementById('fire').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
         else if (S.phase === 'aim') {
           const t = S.T[S.turn],
