@@ -713,6 +713,11 @@ function navView() {
     ],
     ['heroes', 'Heroes', G ? pic(G.portrait(decks.ch[0], 'happy')) : ''],
     [
+      'friends',
+      'Friends',
+      '<svg viewBox="0 0 24 24" fill="#8fd0ff" stroke="#0b1f45" stroke-width="1.200" aria-hidden="true"><circle cx="16.500" cy="8" r="3.600"/><path d="M10.500 20q0-7 6-7t6 7z"/><circle cx="8" cy="7" r="4.300" fill="#ffd23f"/><path d="M1 20.500q0-8 7-8t7 8z" fill="#ffd23f"/></svg><em hidden></em>',
+    ],
+    [
       'sound',
       'Sound',
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" stroke-linejoin="round"/><path class="wv" d="M16 9q2.500 3 0 6M19 6q5 6 0 12"/><path class="no" d="M16 9l6 6M22 9l-6 6"/></svg>',

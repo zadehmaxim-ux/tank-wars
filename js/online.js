@@ -49,7 +49,14 @@ const referee = () => {
   return !!f && f.sameTab;
 };
 
-function online(code) {
+const setHash = h => {
+  for (const w of new Set([window, parent]))
+    try {
+      w.history.replaceState(null, '', h || w.location.pathname + w.location.search);
+    } catch {}
+};
+/* pub: the room is announced to everybody who has the game open */
+function online(code, pub = !code) {
   let host = !code;
   if (code) {
     try {
@@ -62,9 +69,7 @@ function online(code) {
     try {
       localStorage.setItem('tankhost', code);
     } catch {}
-    try {
-      history.replaceState(null, '', '#' + code);
-    } catch {}
+    setHash('#' + code);
   }
   net = {
     code,
@@ -73,7 +78,7 @@ function online(code) {
     k: 0,
     me: -1,
     pl: [],
-    set: { map: S.map, mv: 2, clk: true, teams: false },
+    set: { map: S.map, mv: 2, clk: true, teams: false, pub },
     tm: {},
     score: {},
     out: new Set(),
@@ -110,7 +115,14 @@ let lobbyKey = '';
 function canStart() {
   const c = crew(),
     n = c.length;
-  if (n < 2) return 'Waiting for friends to join';
+  if (n < 2) {
+    const k2 = people().length;
+    return !net.set.pub
+      ? 'Waiting for the other player'
+      : k2
+        ? 'Request sent to ' + k2 + (k2 === 1 ? ' player' : ' players') + '. Waiting for a yes'
+        : 'Nobody else is online yet. Your request stays open';
+  }
   if (net.set.teams && n > 2) {
     const a = c.filter((p, i) => teamOf(p, i) === 0).length;
     if (a < 1 || a > 2 || n - a < 1 || n - a > 2) return 'Each team needs 1 or 2 players';
@@ -322,10 +334,7 @@ function leave() {
   lastTrail = [];
   texts = [];
   say('', 0);
-  try {
-    history.replaceState(null, '', location.pathname + location.search);
-    if (parent !== window) parent.history.replaceState(null, '', parent.location.pathname + parent.location.search);
-  } catch {}
+  setHash('');
   land();
   view();
 }
@@ -523,7 +532,7 @@ function netTick(dt) {
     const o = of(l),
       b = o.lob;
     if (b && typeof b === 'object') {
-      net.set = { map: num(b.map, 0, 5) | 0, mv: num(b.mv, 0, 2) | 0, clk: b.clk !== false, teams: !!b.teams };
+      net.set = { map: num(b.map, 0, 5) | 0, mv: num(b.mv, 0, 2) | 0, clk: b.clk !== false, teams: !!b.teams, pub: !!b.pub };
       net.tm = {};
       if (b.t && typeof b.t === 'object') for (const q of ps) if (q.peer in b.t) net.tm[q.peer] = b.t[q.peer] ? 1 : 0;
       if (b.open && S.phase === 'over') toLobby();
@@ -697,13 +706,14 @@ function netTick(dt) {
   } else if (S.phase === 'sync') netFinish();
 }
 
-$('nick').oninput = () => {
-  nick = $('nick').value.slice(0, 12);
-  try {
-    localStorage.setItem('tankname', nick);
-  } catch {}
-  send({ nm: cleanName(nick) });
-};
+for (const e of [$('nick'), $('nick2')])
+  e.oninput = () => {
+    nick = e.value.slice(0, 12);
+    try {
+      localStorage.setItem('tankname', nick);
+    } catch {}
+    send({ nm: cleanName(nick) });
+  };
 $('seats').onclick = e => {
   const b = e.target.closest('button');
   if (!b || !leading()) return;

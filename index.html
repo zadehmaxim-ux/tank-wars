@@ -45,6 +45,7 @@
 <div id="clk" hidden><b></b></div>
 <div id="msg" role="status"></div>
 <button id="wide" class="round" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="snd" class="round" type="button" aria-label="Pause menu"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="4.500" y="4" width="5.500" height="16" rx="2"/><rect x="14" y="4" width="5.500" height="16" rx="2"/></svg></button><button id="help" class="round" type="button" aria-label="Ammo guide" hidden>?</button><div id="edge" hidden></div><div id="rush" hidden><b>Faster!</b><span></span></div></main>
+<div id="ask" role="alertdialog" hidden><span class="pf" id="askp"></span><span class="who"><b id="askn"></b><small id="askt"></small></span><button class="go" id="askyes" type="button">Accept</button><button id="askno" type="button">No</button><i id="askb"></i></div><div id="toast" role="status" hidden></div>
 <section id="panel">
 <div id="menu" class="sheet"><div class="seg" id="modes" aria-label="Opponent"></div>
 <div class="set"><div class="step"><small>Battlefield</small><div id="maps"></div></div><div class="step"><small>Tanks move</small><div id="mvs"></div></div></div>
@@ -58,7 +59,7 @@
 <div id="guide" class="sheet" hidden><div class="hd"><h1>Try your ammo</h1><small>Near hits do half damage</small></div>
 <div class="guns" id="ggrid"></div><div id="gtxt"></div><div class="bars" id="gbars"></div>
 <div class="two"><button class="go" id="gok" type="button">Start battle</button><button id="gdemo" type="button">Again</button></div></div>
-<div id="lobby" class="sheet" hidden><div class="hd"><h1>Play online</h1><label class="nick">Name <input id="nick" maxlength="12" placeholder="Player" autocomplete="off" spellcheck="false"></label></div>
+<div id="lobby" class="sheet" hidden><div class="hd"><h1>Play online</h1><button id="lppl" type="button"></button><button id="lpub" type="button"></button><label class="nick">Name <input id="nick" maxlength="12" placeholder="Player" autocomplete="off" spellcheck="false"></label></div>
 <div id="net" role="status"></div><div id="seats"></div>
 <div class="seg two2" id="fmt" aria-label="Kind of battle"></div><p id="fmtx"></p>
 <div class="set"><div class="step"><small>Battlefield</small><div id="lmap"></div></div><div class="step"><small>Tanks move</small><div id="lmv"></div></div></div>
@@ -78,6 +79,7 @@
 <div class="grid"><button id="psound" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" stroke-linejoin="round"/><path class="wv" d="M16 9q2.500 3 0 6M19 6q5 6 0 12"/></svg> Sound</button><button id="pagain" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2-5M18 3v5h-5"/></svg>Restart</button>
 <button id="pquit" class="red" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V3" /><path d="M6 4h12l-3 4 3 4H6z" fill="#fff"/></svg>Give up</button><button id="pexit" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M10 12h10M16 8l4 4-4 4"/></svg>Exit to menu</button></div>
 <div class="ask"><button id="pyes" class="red" type="button"></button><button id="pno" type="button">Keep fighting</button></div></div>
+<div id="people" class="sheet" hidden><div class="hd"><h1>Friends</h1><button id="rqt" type="button"></button><label class="nick">Name <input id="nick2" maxlength="12" placeholder="Player" autocomplete="off" spellcheck="false"></label></div><p id="pstat" role="status"></p><div id="plist"></div><button class="go" id="pback" type="button">Back to the room</button></div>
 <div id="nav" hidden></div>
 </section>
 <script src="js/lib/three.min.js"></script>
@@ -89,5 +91,6 @@
 <script src="js/sound.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/online.js"></script>
+<script src="js/hall.js"></script>
 <script src="js/main.js"></script>
 </body></html>

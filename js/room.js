@@ -1,10 +1,12 @@
 /* The live connection of a room. Every phone sends its small game state through two free public message servers at once,
    so one of them being down does not stop a battle. Sent are only the room code, the nickname and the moves. */
+window.tankV = 5; // phones with different numbers cannot play together
+const brokers = () => window.tankServers || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 window.tankRoom = code => {
-  const LIST = window.tankServers || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  const LIST = brokers();
   const FAST = ['aim', 'fl']; // these change many times a second and are sent on their own, without the rest
   const me = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''),
-    topic = 'jang-tank-7f3k/v5/' + code,
+    topic = 'jang-tank-7f3k/v' + window.tankV + '/' + code,
     state = {},
     P = new Map();
   let seq = 0,
@@ -91,6 +93,76 @@ window.tankRoom = code => {
       document.removeEventListener('visibilitychange', back);
       removeEventListener('pagehide', bye);
       setTimeout(() => cs.forEach(c => c.end(true)), 300);
+    },
+  };
+};
+
+/* The meeting place of everybody who has the game open. "hello" goes to all, "tell" to one player and is repeated until it has arrived */
+window.tankHall = (me, onHello, onTell, onBye) => {
+  const base = 'jang-tank-7f3k/hall1',
+    mine = base + '/' + me,
+    ID = /^[0-9a-f]{16}$/,
+    had = new Set(),
+    wait = new Map();
+  let last = null;
+  const cs = brokers().map(u => {
+    const c = mqtt.connect(u, { reconnectPeriod: 3000, connectTimeout: 8000, clean: true, queueQoSZero: false });
+    c.on('connect', () => c.subscribe([base, mine], () => last && hello(last)));
+    c.on('error', () => {});
+    c.on('message', (t, b) => hear(t, b));
+    return c;
+  });
+  const post = (topic, o) => {
+    const m = JSON.stringify(o);
+    for (const c of cs) if (c.connected) c.publish(topic, m);
+  };
+  const once = k => {
+    if (had.has(k)) return false;
+    had.add(k);
+    if (had.size > 600) had.delete(had.values().next().value);
+    return true;
+  };
+  const key = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(36)).join('');
+  function hello(o) {
+    last = o;
+    post(base, { ...o, p: me, v: window.tankV, i: key() });
+  }
+  function hear(t, b) {
+    let m;
+    try {
+      if (b.length > 1500) return;
+      m = JSON.parse(b.toString());
+    } catch {
+      return;
+    }
+    if (!m || typeof m !== 'object' || !ID.test(m.p) || m.p === me || typeof m.i !== 'string' || m.i.length > 24) return;
+    if (t === mine) {
+      if (m.ok) {
+        wait.delete(m.ok);
+        return;
+      }
+      post(base + '/' + m.p, { p: me, i: key(), ok: m.i });
+      if (once(m.p + m.i)) onTell(m.p, m);
+    } else if (once(m.p + m.i)) m.bye ? onBye(m.p) : onHello(m.p, m);
+  }
+  setInterval(() => {
+    for (const [i, w] of wait) {
+      if (w.n++ > 6) wait.delete(i);
+      else post(w.to, w.m);
+    }
+  }, 1500);
+  addEventListener('pagehide', () => post(base, { p: me, bye: 1, i: key() }));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && last) hello(last);
+  });
+  return {
+    ok: () => cs.some(c => c.connected),
+    hello,
+    tell(to, o) {
+      const i = key(),
+        w = { to: base + '/' + to, m: { ...o, p: me, i }, n: 0 };
+      wait.set(i, w);
+      post(w.to, w.m);
     },
   };
 };

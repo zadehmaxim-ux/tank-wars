@@ -26,7 +26,11 @@ function view() {
   tune();
   $('deck').hidden = !dk || ov;
   $('guide').hidden = !gd || ov;
-  $('lobby').hidden = !lob || ov;
+  const ppl = peopleOpen() && !ov;
+  $('lobby').hidden = !lob || ov || ppl;
+  $('people').hidden = !ppl;
+  if (ppl && document.activeElement !== $('nick2')) $('nick2').value = nick;
+  hallView();
   $('help').hidden = home || over || lob || gd || dk || ov || (!!net && mine());
   $('logo').hidden = !menu;
   $('next').textContent = 'Next battle';
@@ -179,7 +183,10 @@ $('back').onclick = () => {
   view();
 };
 $('invite').onclick = () => online();
-$('leave').onclick = leave;
+$('leave').onclick = () => {
+  dropAsked();
+  leave();
+};
 $('copy').onclick = () => {
   const ok = () => {
     $('copy').textContent = 'Copied';
@@ -610,6 +617,7 @@ function boot() {
   };
   requestAnimationFrame(loop);
   byHash();
+  hallStart();
 }
 boot();
 /* for the tests in tests/ */
