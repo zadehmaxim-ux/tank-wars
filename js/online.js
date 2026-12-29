@@ -1,0 +1,661 @@
+/* ===== online: 2 to 4 phones in one room play the same battle =====
+   Every phone runs the whole battle itself. Only decisions travel: angle, power and shell of each shot, and the moment of a
+   laser. After each shot one phone (the referee) sends the official result and the others take it over, so all stay equal.
+   Shots and results are kept as short lists, so a phone that was asleep for a moment can catch up. */
+const LOG = 10,
+  AWAY = 60,
+  PREP = 75; // LOG: how many shots back a phone can catch up, AWAY: seconds until a missing player is out, PREP: seconds to choose a deck
+const send = p => {
+    if (room) room.presence(p);
+  },
+  num = (v, a, b) => clamp(Number(v) || 0, a, b);
+const status = t => {
+  if ($('net').textContent !== t) $('net').textContent = t;
+};
+const cleanName = s =>
+  String(s ?? '')
+    .replace(/[<>&"'`\\]/g, '')
+    .trim()
+    .slice(0, 12) || 'Player';
+let nick = '';
+try {
+  nick = localStorage.getItem('tankname') || '';
+} catch {}
+const of = p => (p && p.presence) || {};
+/* everyone in this room, the one who opened it first. If that one leaves, the next in line takes over */
+const folks = () =>
+  room && net
+    ? room
+        .peers()
+        .filter(p => of(p).g === net.code)
+        .sort(
+          (a, b) => (of(b).h ? 1 : 0) - (of(a).h ? 1 : 0) || num(of(a).j, 0, 1e15) - num(of(b).j, 0, 1e15) || (a.peer < b.peer ? -1 : 1),
+        )
+    : [];
+const leader = () => {
+  const f = folks();
+  return f.length && (net.seen || of(f[0]).h) ? f[0] : null;
+};
+const leading = () => {
+  const l = leader();
+  return !!l && l.sameTab;
+};
+const crew = () => folks().slice(0, 4);
+const teamOf = (p, i) => net.tm[p.peer] ?? i % 2;
+const peerAt = i => (room ? room.peers().find(p => p.peer === net.pl[i] && of(p).g === net.code) : null);
+/* the referee: first in line among those who play this battle */
+const referee = () => {
+  const f = folks().find(p => net.pl.includes(p.peer));
+  return !!f && f.sameTab;
+};
+
+function online(code) {
+  let host = !code;
+  if (code) {
+    try {
+      host = localStorage.getItem('tankhost') === code;
+    } catch {}
+  }
+  if (room && room.close) room.close();
+  if (!code) {
+    code = 'g-' + Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+    try {
+      localStorage.setItem('tankhost', code);
+    } catch {}
+    try {
+      history.replaceState(null, '', '#' + code);
+    } catch {}
+  }
+  net = {
+    code,
+    host,
+    id: 0,
+    k: 0,
+    me: -1,
+    pl: [],
+    set: { map: S.map, mv: Math.min(S.mv, 1), clk: true, teams: false },
+    tm: {},
+    score: {},
+    out: new Set(),
+    miss: [],
+    log: [],
+    airLog: [],
+    sums: [],
+    air: null,
+    df: null,
+    hold: '',
+    seen: host,
+    prep: 0,
+    sent: '',
+    last: 0,
+    look: 0,
+  };
+  S.wins = [0, 0];
+  S.phase = 'lobby';
+  demo = false;
+  shells = [];
+  const url = location.href.split('#')[0] + '#' + code;
+  $('link').textContent = url;
+  $('wa').href = 'https://wa.me/?text=' + encodeURIComponent("Let's play Tank Wars! Open this link:\n" + url);
+  $('nick').value = nick;
+  room = window.tankRoom(code);
+  send({ g: code, h: host ? 1 : 0, j: Date.now(), nm: cleanName(nick), ch: decks.ch[0] });
+  lobbyKey = '';
+  view();
+}
+
+/* ----- the room before a battle ----- */
+let lobbyKey = '';
+function canStart() {
+  const c = crew(),
+    n = c.length;
+  if (n < 2) return 'Waiting for friends to join';
+  if (net.set.teams && n > 2) {
+    const a = c.filter((p, i) => teamOf(p, i) === 0).length;
+    if (a < 1 || a > 2 || n - a < 1 || n - a > 2) return 'Each team needs 1 or 2 players';
+  }
+  return '';
+}
+function lobbyView() {
+  if (!room) return;
+  const c = crew(),
+    lead = leading(),
+    n = c.length,
+    teams = net.set.teams && n > 2,
+    why = canStart(),
+    self = c.some(p => p.sameTab),
+    l = leader(),
+    busy = !lead && l && of(l).lob && !of(l).lob.open,
+    online2 = room.ok();
+  status(
+    !online2
+      ? 'Connecting…'
+      : !self
+        ? 'This room is full (4 players)'
+        : busy
+          ? 'A battle is running. You join the next one'
+          : lead
+            ? why || (n === 2 ? 'Ready! Up to 4 can play' : 'Ready!')
+            : l
+              ? 'Waiting for ' + cleanName(of(l).nm) + ' to start'
+              : 'Waiting for the host…',
+  );
+  const key = JSON.stringify([
+    c.map((p, i) => [p.peer, of(p).nm, of(p).ch, teamOf(p, i), net.score[p.peer]]),
+    lead,
+    teams,
+    net.set,
+    why,
+    online2,
+  ]);
+  if (key === lobbyKey) return;
+  lobbyKey = key;
+  $('seats').innerHTML = [0, 1, 2, 3]
+    .map(i => {
+      const p = c[i];
+      if (!p) return '<div class="seat free">Free place</div>';
+      const t = teamOf(p, i),
+        col = COLS[teams ? t : i],
+        w = net.score[p.peer] | 0;
+      return `<div class="seat" style="--team:${col}"><span class="pf">${face(num(of(p).ch, 0, 4) | 0, 'normal')}</span><span class="who"><b>${cleanName(of(p).nm)}</b><small>${[p.sameTab ? 'You' : '', p.peer === (l && l.peer) ? 'Host' : '', w ? w + (w === 1 ? ' win' : ' wins') : ''].filter(Boolean).join(' · ')}</small></span>${teams ? `<button type="button" data-i="${i}" ${lead ? '' : 'disabled'} aria-label="Change team">Team ${t ? 'B' : 'A'}</button>` : ''}</div>`;
+    })
+    .join('');
+  $('fmt').innerHTML = [
+    ['Free for all', 0],
+    ['Teams', 1],
+  ]
+    .map(
+      ([a, v]) => `<button type="button" data-i="${v}" aria-pressed="${!!net.set.teams === !!v}" ${lead ? '' : 'disabled'}>${a}</button>`,
+    )
+    .join('');
+  $('fmtx').textContent =
+    n < 3
+      ? net.set.teams
+        ? 'Teams need 3 or 4 players. With 2 it is a duel.'
+        : ''
+      : teams
+        ? n === 3
+          ? '2 against 1: the single tank has more health and shoots every second turn.'
+          : '2 against 2. Your shells never hurt your partner.'
+        : 'Last tank standing wins.';
+  const step = (id, list, v, nm) => {
+    const k2 = list.length;
+    $(id).innerHTML =
+      `<button type="button" data-i="${(v + k2 - 1) % k2}" ${lead ? '' : 'disabled'} aria-label="Previous">‹</button><b>${nm(list[v])}</b><button type="button" data-i="${(v + 1) % k2}" ${lead ? '' : 'disabled'} aria-label="Next">›</button>`;
+  };
+  step('lmap', MAPS, net.set.map, m => m.k);
+  step('lmv', ['Every round', 'Every 2 rounds'], net.set.mv, m => m);
+  $('lgo').disabled = !lead || !!why || !online2;
+  $('lgo').textContent = lead ? 'Start' : 'Host starts';
+}
+/* the host's choices, for everyone to see */
+function tellLobby() {
+  if (leading()) send({ lob: { ...net.set, t: net.tm, open: S.phase === 'lobby' } });
+  lobbyKey = '';
+  if (S.phase === 'lobby') lobbyView();
+}
+function toLobby() {
+  endTry();
+  demo = false;
+  shells = [];
+  lastTrail = [];
+  texts = [];
+  say('', 0);
+  S.phase = 'lobby';
+  net.id = 0;
+  tellLobby();
+  view();
+}
+
+/* the host deals out the places: sides alternate, the order is random */
+function match() {
+  if (canStart()) return;
+  const c = crew(),
+    n = c.length,
+    teams = net.set.teams && n > 2,
+    mix = a => {
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = (Math.random() * (i + 1)) | 0;
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+  let seats = c.map((p, i) => ({ p, team: teamOf(p, i), col: teams ? teamOf(p, i) : i }));
+  if (teams) {
+    let a = mix(seats.filter(s => !s.team)),
+      b = mix(seats.filter(s => s.team));
+    if (a.length < b.length) [a, b] = [b, a];
+    seats = [a[0], b[0], a[1], b[1]].filter(Boolean);
+  } else if (n > 2) mix(seats);
+  const cnt = [0, 0],
+    R = seats.map((s, i) => {
+      const side = i % 2;
+      return { team: teams ? i % 2 : i, side, ord: cnt[side]++, col: s.col, max: teams && n === 3 && side === 1 ? 160 : 100 };
+    });
+  enter({
+    id: Math.floor(Math.random() * 1e9) + 1,
+    k: net.k + 1,
+    pl: seats.map(s => s.p.peer),
+    R,
+    nm: seats.map(s => cleanName(of(s.p).nm)),
+    map: net.set.map,
+    mv: net.set.mv,
+    clk: net.set.clk,
+    first: n === 2 ? net.k % 2 : 0,
+    rs: (Math.random() * 4294967296) | 0,
+    wins: seats.map(s => net.score[s.p.peer] | 0),
+  });
+}
+function enter(st) {
+  const n = st.pl.length;
+  endTry();
+  demo = false;
+  shells = [];
+  menuOpen = soundOpen = false;
+  Object.assign(net, {
+    id: st.id,
+    k: st.k,
+    pl: st.pl.map(String),
+    out: new Set(),
+    miss: [],
+    log: [],
+    airLog: [],
+    sums: [],
+    air: null,
+    airSent: false,
+    df: null,
+    hold: '',
+    prep: 0,
+    sent: '',
+  });
+  net.me = net.pl.indexOf(room.peers().find(p => p.sameTab).peer);
+  S.R = st.R.map((r, i) => ({
+    team: num(r.team, 0, n - 1) | 0,
+    side: num(r.side, 0, 1) | 0,
+    ord: num(r.ord, 0, 1) | 0,
+    col: num(r.col, 0, 3) | 0,
+    max: num(r.max, 50, 300) | 0,
+    nm: cleanName(st.nm[i]),
+  }));
+  S.map = num(st.map, 0, 5) | 0;
+  S.mv = num(st.mv, 0, 1) | 0;
+  S.clk = st.clk !== false;
+  S.mode = 3;
+  S.rs = st.rs | 0;
+  S.wins = st.pl.map((_, i) => num(st.wins[i], 0, 999) | 0);
+  S.first = num(st.first, 0, n - 1) | 0;
+  const mine2 = leading();
+  send({
+    st: mine2 ? st : null,
+    log: null,
+    sums: null,
+    aim: null,
+    deck: null,
+    rdy: null,
+    quit: null,
+    fl: null,
+    out: null,
+    lob: mine2 ? { ...net.set, t: net.tm, open: false } : null,
+  });
+  begin();
+}
+function leave() {
+  endTry();
+  if (room && room.close) room.close();
+  room = null;
+  net = null;
+  S.mode = 0;
+  S.clk = true;
+  S.R = DUEL();
+  S.wins = [0, 0];
+  S.phase = 'menu';
+  demo = false;
+  shells = [];
+  lastTrail = [];
+  texts = [];
+  say('', 0);
+  try {
+    history.replaceState(null, '', location.pathname + location.search);
+  } catch {}
+  land();
+  view();
+}
+function netScore() {
+  net.pl.forEach((p, i) => (net.score[p] = S.wins[i] | 0));
+}
+function netQuit() {
+  menuOpen = soundOpen = false;
+  asking = '';
+  net.out.add(net.me);
+  send({ quit: net.id });
+  view();
+}
+
+/* ----- shots, lasers and results ----- */
+function logShot(o) {
+  net.log = [...net.log, { n: S.n, ...o }].slice(-LOG);
+  send({ log: { id: net.id, s: net.log } });
+}
+const logOf = (p, key) => {
+  const o = of(p)[key];
+  return o && o.id === net.id && Array.isArray(o.s) ? o.s : [];
+};
+const others = () => folks().filter(p => !p.sameTab && net.pl.includes(p.peer));
+let told = 0;
+/* only one player defends against a shot; the others wait for that phone, step by step, so the laser hits the same everywhere */
+function tellStep(end) {
+  if (!end && clock - told < 0.07 && !(net.air && !net.airSent)) return;
+  if (end && net.ended === net.id + '/' + S.n) return;
+  if (end) net.ended = net.id + '/' + S.n;
+  told = clock;
+  net.airSent = !!net.air;
+  send({ fl: { id: net.id, n: S.n, st: end ? 1e9 : stepN, aa: net.air, h: net.airLog } });
+}
+function remoteStep() {
+  const p = peerAt(S.def);
+  if (!p || net.out.has(S.def)) return 1e9;
+  const o = of(p).fl;
+  if (!o || o.id !== net.id || o.n < S.n) return 0;
+  let a = o.aa;
+  if (o.n > S.n) {
+    const e = (Array.isArray(o.h) ? o.h : []).find(q => q[0] === S.n);
+    a = e ? [e[1], e[2]] : null;
+  }
+  if (Array.isArray(a) && !net.air) net.air = [num(a[0], 0, 1e6) | 0, num(a[1], -5, 150)];
+  return o.n > S.n ? 1e9 : num(o.st, 0, 1e9);
+}
+function netFinish() {
+  const key = S.n + (S.raid ? 0.5 : 0);
+  for (const p of others()) {
+    const l = logOf(p, 'sums'),
+      m = l.find(q => q.n === key);
+    if (m) {
+      takeResult(m);
+      return;
+    }
+    if (l.length && l[0].n > key) {
+      tooLate();
+      return;
+    }
+  }
+  if (!referee()) {
+    S.phase = 'sync';
+    return;
+  }
+  net.out.forEach(i => (S.T[i].hp = 0));
+  bury();
+  net.sums = [
+    ...net.sums,
+    {
+      n: key,
+      hp: S.T.map(t => t.hp),
+      b: S.B.map(b => Math.round(b.hp)),
+      nt: S.T.map(t => t.net),
+      jm: S.T.map(t => t.jam),
+      c: S.C.map(q => q.hp),
+      ah: S.A.map(q => q.hp),
+      am: S.A.map(q => q.ammo),
+      f: S.F.map(f => [+f.x.toFixed(1), f.n]),
+      x: exl,
+      rs: S.rs,
+    },
+  ].slice(-LOG);
+  send({ sums: { id: net.id, s: net.sums } });
+  close();
+}
+function takeResult(m) {
+  const g = (a, i, lo, hi) => num(Array.isArray(a) ? a[i] : 0, lo, hi);
+  S.A.forEach((q, i) => {
+    q.hp = g(m.ah, i, 0, BASEHP);
+    q.ammo = g(m.am, i, 0, AIRAMMO) | 0;
+  });
+  S.T.forEach((t, i) => {
+    t.hp = g(m.hp, i, 0, t.max);
+    t.net = g(m.nt, i, 0, 2) | 0;
+    t.jam = g(m.jm, i, 0, 1) | 0;
+  });
+  S.C.forEach((q, i) => (q.hp = g(m.c, i, 0, 1)));
+  S.B.forEach((b, i) => (b.hp = g(m.b, i, -2000, 100)));
+  S.F = (m.f || []).slice(0, 40).map(f => ({ x: num(f[0], -EXT, W + EXT), n: num(f[1], 0, 4) }));
+  if (H0) S.H = H0;
+  H0 = null;
+  for (const e of (m.x || []).slice(0, 24)) crater(num(e[0], -EXT, W + EXT), num(e[1], -50, 2000), num(e[2], 0, 100) * 0.66);
+  S.rs = m.rs | 0;
+  net.sums = [...net.sums, m].slice(-LOG);
+  bury();
+  close();
+} // kept as well, in case this phone becomes the referee
+/* asleep for too long: nothing left to catch up with */
+function tooLate() {
+  send({ quit: net.id });
+  toLobby();
+  say('You were away too long', 3);
+}
+/* players left until only one team remains: the battle ends at once */
+function endNow() {
+  endTry();
+  if (demo || S.phase === 'guide') S = JSON.parse(keep);
+  demo = false;
+  shells = [];
+  beamL = 0;
+  plane = null;
+  held = 0;
+  pow = 0;
+  S.raid = 0;
+  net.out.forEach(i => (S.T[i].hp = 0));
+  bury();
+  close();
+}
+
+function netTick(dt) {
+  if (!room) return;
+  const ps = folks(),
+    l = leader();
+  if (l && of(l).h) net.seen = true;
+  const lead = leading();
+  if (l && !lead) {
+    const o = of(l),
+      b = o.lob;
+    if (b && typeof b === 'object') {
+      net.set = { map: num(b.map, 0, 5) | 0, mv: num(b.mv, 0, 1) | 0, clk: b.clk !== false, teams: !!b.teams };
+      net.tm = {};
+      if (b.t && typeof b.t === 'object') for (const q of ps) if (q.peer in b.t) net.tm[q.peer] = b.t[q.peer] ? 1 : 0;
+      if (b.open && S.phase === 'over') toLobby();
+    }
+    const st = o.st,
+      self = ps.find(p => p.sameTab);
+    if (
+      st &&
+      self &&
+      st.k > net.k &&
+      Array.isArray(st.pl) &&
+      Array.isArray(st.R) &&
+      Array.isArray(st.nm) &&
+      Array.isArray(st.wins) &&
+      st.pl.length > 1 &&
+      st.pl.length < 5 &&
+      st.R.length === st.pl.length
+    ) {
+      if (st.pl.includes(self.peer)) {
+        enter(st);
+        return;
+      }
+    }
+  } else if (lead && !of(l).lob) tellLobby();
+  if ((net.look += dt) > 0.3) {
+    net.look = 0;
+    if (S.phase === 'lobby') lobbyView();
+    else if (S.phase === 'over' && lead !== net.was) {
+      net.was = lead;
+      view();
+    }
+  }
+  if (!net.id || S.phase === 'lobby' || S.phase === 'over') return;
+  /* who is still here? */
+  const live = room.ok(),
+    ref = referee();
+  let changed = false;
+  net.pl.forEach((q, i) => {
+    if (i === net.me) return;
+    const p = peerAt(i);
+    net.miss[i] = p || !live ? 0 : (net.miss[i] || 0) + dt;
+    if (!net.out.has(i) && ((p && of(p).quit === net.id) || (ref && net.miss[i] > AWAY))) {
+      net.out.add(i);
+      changed = true;
+    }
+  });
+  for (const p of others()) {
+    const o = of(p).out;
+    if (o && o.id === net.id && Array.isArray(o.l)) for (const i of o.l) if (i >= 0 && i < net.pl.length) net.out.add(i | 0);
+  }
+  if (changed && ref) send({ out: { id: net.id, l: [...net.out] } });
+  if (net.out.size && new Set(S.T.filter((t, i) => t.hp > 0 && !net.out.has(i)).map(t => t.team)).size < 2) {
+    endNow();
+    return;
+  }
+  /* nobody may keep the others waiting on the deck screen for ever */
+  if (dtry != null || S.phase === 'deck') {
+    net.prep += dt;
+    const left = Math.ceil(PREP - net.prep);
+    if (left <= 15) $('dgo').textContent = 'Battle! ' + Math.max(0, left);
+    if (left <= 0) {
+      look = null;
+      endTry();
+      if (!cur().length) decks.d[0][decks.on[0]] = BASE()[0];
+      go();
+    }
+    return;
+  }
+  if (demo || S.phase === 'guide') {
+    net.prep += dt;
+    if (net.prep > PREP + 20) endGuide();
+    return;
+  }
+  net.pl.forEach((q, i) => {
+    if (S.T[i].armed) return;
+    const o = of(peerAt(i)).deck;
+    if (o && o.id === net.id && Array.isArray(o.g)) {
+      arm(i, o.g, num(o.ch, 0, 4));
+      hud();
+      if (S.phase === 'aim') view();
+    }
+  });
+  if (S.phase === 'aim') {
+    net.prep = PREP;
+    /* wait for a phone that is asleep, and at the start for everyone to be ready */
+    const w = net.pl
+      .map((_, i) => i)
+      .filter(
+        i =>
+          i !== net.me &&
+          S.T[i].hp > 0 &&
+          !net.out.has(i) &&
+          (!peerAt(i) || (S.n === 0 && (of(peerAt(i)).rdy !== net.id || !S.T[i].armed))),
+      );
+    net.hold = w.map(name).join(', ');
+    if (!live) {
+      net.hold = 'connection';
+      say('Connecting again…', 0.5);
+    } else if (w.length) say('Waiting for ' + net.hold + '…', 0.5);
+    const t = S.T[S.turn],
+      sub = others()
+        .flatMap(p => logOf(p, 'log'))
+        .find(q => q.n === S.n && q.by === S.turn);
+    if (S.turn === net.me) {
+      if (sub || (net.out.has(net.me) && !net.log.some(q => q.n === S.n))) {
+        skip();
+        return;
+      }
+      const k2 = t.a.toFixed(1) + '/' + t.gun + '/' + t.dir;
+      if (k2 !== net.sent && clock - net.last > 0.12) {
+        net.sent = k2;
+        net.last = clock;
+        send({ aim: { id: net.id, a: +t.a.toFixed(1), g: t.gun, d: t.dir } });
+      }
+      return;
+    }
+    if (sub) {
+      skip();
+      return;
+    }
+    const p = peerAt(S.turn),
+      lg = logOf(p, 'log').filter(q => q.by == null),
+      q = lg.find(e => e.n === S.n);
+    if (q) {
+      if (q.skip) {
+        skip();
+        return;
+      }
+      const g = num(q.g, 0, 14) | 0;
+      t.gun = t.ammo[g] > 0 ? g : 0;
+      t.a = num(q.a, -5, 88);
+      t.dir = q.d < 0 ? -1 : 1;
+      S.pt = num(q.pt, 0, 1e6);
+      net.air = null;
+      net.df = num(q.df, -1, net.pl.length - 1) | 0;
+      t.jam = 0;
+      fire(num(q.p, 0.03, 1));
+      return;
+    }
+    if (lg.length >= LOG && lg[0].n > S.n) {
+      tooLate();
+      return;
+    }
+    if (net.out.has(S.turn)) {
+      if (ref) {
+        logShot({ skip: 1, by: S.turn });
+        skip();
+      }
+      return;
+    }
+    const o = of(p).aim;
+    if (o && o.id === net.id) {
+      t.a += (num(o.a, -5, 88) - t.a) * Math.min(1, dt * 10);
+      const dr = o.d < 0 ? -1 : 1,
+        g = num(o.g, 0, 14) | 0;
+      if (dr !== t.dir) t.dir = dr;
+      if (g !== t.gun && t.ammo[g] > 0) {
+        t.gun = g;
+        view();
+      } else deg();
+    }
+  } else if (S.phase === 'sync') netFinish();
+}
+
+$('nick').oninput = () => {
+  nick = $('nick').value.slice(0, 12);
+  try {
+    localStorage.setItem('tankname', nick);
+  } catch {}
+  send({ nm: cleanName(nick) });
+};
+$('seats').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b || !leading()) return;
+  const c = crew();
+  c.forEach((p, i) => (net.tm[p.peer] = teamOf(p, i)));
+  const p = c[+b.dataset.i];
+  if (p) net.tm[p.peer] = 1 - net.tm[p.peer];
+  tellLobby();
+};
+for (const [id, key] of [
+  ['fmt', 'teams'],
+  ['lmap', 'map'],
+  ['lmv', 'mv'],
+])
+  $(id).onclick = e => {
+    const b = e.target.closest('button');
+    if (!b || !leading()) return;
+    net.set[key] = key === 'teams' ? b.dataset.i === '1' : +b.dataset.i;
+    if (key === 'map') {
+      S.map = net.set.map;
+      land();
+    }
+    tellLobby();
+  };
+$('lgo').onclick = () => {
+  if (leading()) match();
+};
+$('room').onclick = () => {
+  if (net) toLobby();
+};

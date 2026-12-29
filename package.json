@@ -1,0 +1,12 @@
+{
+  "name": "tank-wars",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "http-server . -p 8080 -c-1",
+    "build": "node tools/build.mjs",
+    "test": "node tests/battles.mjs . 2f,3f,4f,3t,4t 31",
+    "test:rooms": "node tests/edge.mjs quit && node tests/edge.mjs sleep && node tests/edge.mjs late && node tests/edge.mjs solo"
+  },
+  "devDependencies": { "aedes": "^2.2.1", "http-server": "^14.1.1", "playwright": "^1.50.0", "ws": "^8.18.0" }
+}

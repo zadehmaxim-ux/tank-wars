@@ -1,0 +1,48 @@
+# Tank Wars
+
+3D-Panzerschlachten im Browser für 2 bis 4 Spieler. Kein Konto, keine Installation: Raum öffnen, Link schicken, spielen.
+
+## Online spielen
+
+1. Im Menü auf **Play online** tippen und einen Namen eintragen.
+2. Den Link per WhatsApp verschicken oder kopieren. Bis zu 4 Spieler passen in einen Raum.
+3. Der Host wählt **Free for all** oder **Teams**, das Schlachtfeld und tippt auf **Start**.
+
+- **Free for all:** 2 bis 4 Spieler, der letzte Panzer gewinnt.
+- **Teams:** 2 gegen 2 oder 2 gegen 1. Der einzelne Panzer hat 160 statt 100 Leben und schießt jede zweite Runde. Eigene Granaten treffen den Partner nicht.
+- **Ziel wechseln:** auf einen Gegner oder seine Karte oben tippen.
+- **Laser:** Es verteidigt immer der Spieler, auf den die Granate zufliegt.
+- Wer 60 Sekunden weg ist, scheidet aus. Geht der Host, übernimmt der Nächste.
+
+## Ins Internet stellen
+
+**GitHub Pages:** Settings → Pages → Deploy from a branch → `main` und `/ (root)` → Save. Bei einem kostenlosen GitHub-Konto muss das Repository dafür öffentlich sein.
+
+**Eine einzelne Datei:** `npm run build` erzeugt `dist/index.html`, zum Beispiel für Cloudflare Drop.
+
+## Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `js/battle.js` | Regeln: Waffen, Gelände, Flugbahn, Züge, Teams, Basen und Laser |
+| `js/online.js` | Räume, Plätze, Abgleich zwischen den Handys |
+| `js/room.js` | Verbindung über zwei öffentliche MQTT-Server |
+| `js/scene3d.js`, `js/render2d.js` | 3D-Bild und die Zeichnungen darüber |
+| `js/ui.js`, `js/main.js` | Anzeigen, Decks, Helden, Menü und Eingaben |
+| `js/sound.js`, `audio/` | Effekte und Musik |
+| `tests/` | Ganze Partien mit 2 bis 4 simulierten Handys |
+
+Übertragen werden nur Raumcode, Name und Spielzüge. Die Server sind öffentlich, also bitte Spitznamen verwenden.
+
+## Entwickeln
+
+```
+npm install
+npx playwright install chromium
+npm start        # http://localhost:8080
+npm test
+```
+
+## Fremde Bausteine
+
+[three.js](https://threejs.org) und [MQTT.js](https://github.com/mqttjs/MQTT.js), beide MIT-Lizenz. Schriften: Lilita One und Nunito von Google Fonts.

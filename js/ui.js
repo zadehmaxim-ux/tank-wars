@@ -1,0 +1,933 @@
+/* ===== screen controls ===== */
+const mine = () => S.phase === 'aim' && (!net || S.turn === net.me);
+function deg() {
+  $('deg').innerHTML = fa(Math.round(S.T[S.turn].a)) + '°<small>angle</small>';
+}
+function power() {
+  $('pow').firstElementChild.style.clipPath = 'inset(0 ' + (100 - pow * 100) + '% 0 0)';
+  $('pow').lastElementChild.textContent = pow ? fa(Math.round(pow * 100)) : '';
+}
+/* one card per player, left side on the left, right side on the right */
+let hudKey = '';
+function hudCards() {
+  const key = S.T.map(t => [t.side, t.col, t.ord].join('.')).join();
+  if (key === hudKey) return;
+  hudKey = key;
+  mood = ['', '', '', ''];
+  moodT = [0, 0, 0, 0];
+  $('hudL').innerHTML = $('hudR').innerHTML = '';
+  document.body.classList.toggle('crowd', crowd());
+  S.T.forEach((t, i) => {
+    const e = document.createElement('div');
+    e.id = 's' + i;
+    e.className = 'side' + (t.side ? ' r' : '');
+    e.style.setProperty('--team', COLS[t.col]);
+    const av = `<div class="av" id="av${i}"></div>`,
+      bd = '<div class="bd"><b><span></span><span></span></b><i><u></u></i></div>';
+    e.innerHTML = (t.side ? bd + av : av + bd) + `<span class="say" id="say${i}" hidden></span>`;
+    e.onclick = () => choose2(i);
+    $(t.side ? 'hudR' : 'hudL').append(e);
+  });
+}
+/* tap an enemy (the card or the tank) to aim at that one */
+function choose2(j) {
+  if (!crowd() || !mine() || !foes(S.turn).includes(j)) return false;
+  face2(S.turn, j);
+  sfx.click();
+  view();
+  return true;
+}
+function hud() {
+  hudCards();
+  S.T.forEach((t, i) => {
+    const e = $('s' + i),
+      b = e.querySelectorAll('.bd span');
+    b[0].textContent = net ? name(i) : CH[t.ch].n;
+    const q = texts.find(q => q.i === i && q.l > 0);
+    b[1].textContent = fa(t.hp);
+    if (q) {
+      const m = document.createElement('em');
+      m.textContent = '−' + fa(q.d);
+      b[1].append(m);
+    }
+    e.querySelector('u').style.width = (t.hp / t.max) * 100 + '%';
+    e.classList.toggle('on', S.turn === i && S.phase !== 'over');
+    e.classList.toggle('dead', t.hp <= 0);
+    e.classList.toggle('aimed', crowd() && mine() && target(S.turn) === i);
+  });
+  $('wind').children[0].textContent = S.wind ? (S.wind < 0 ? '← ' : '') + fa(Math.abs(S.wind / 3)) + (S.wind > 0 ? ' →' : '') : '0';
+}
+function when() {
+  const n = perMove();
+  $('wind').lastElementChild.textContent = 'move in ' + (S.mv === 2 ? Math.max(0, Math.ceil(S.left)) + 's' : n - (S.n % n));
+}
+
+/* ===== five characters, drawn here; the face follows what happens in the battle ===== */
+const CH = [
+  { n: 'Bruno', s: '#d99f68', bg: '#6f8f4a', b: '#1f1a17' },
+  { n: 'Sofia', s: '#f0c199', bg: '#e2574c', b: '#4a2618' },
+  { n: 'Emma', s: '#f8d2b0', bg: '#3fa7c9', b: '#c7541b' },
+  { n: 'Otto', s: '#e8b68f', bg: '#5a6fae', b: '#f4f1ea' },
+  { n: 'Leo', s: '#99623a', bg: '#e0a52b', b: '#2a1710' },
+];
+function face(i, m, bare) {
+  if (G && !bare) return `<img class="p3" style="--b:${CH[i].bg}" alt="${CH[i].n}" src="${G.portrait(i, m)}">`;
+  const C = CH[i],
+    K = '#1c1512',
+    L = (d, w = 3.2, col = K) =>
+      `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,
+    F = (d, col) => `<path d="${d}" fill="${col}"/>`,
+    O = (x, y, rx, ry, col) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${col}"/>`;
+  const back = [
+    '',
+    F('M20 50Q18 18 50 18Q82 18 80 50L85 90H15Z', '#4a2618'),
+    O(15, 50, 11, 17, '#c7541b') + O(85, 50, 11, 17, '#c7541b') + O(24, 42, 5, 5, '#ffd23f') + O(76, 42, 5, 5, '#ffd23f'),
+    '',
+    F('M40 34Q36 2 52 2Q66 4 60 34Z', '#8b3fd1'),
+  ][i];
+  const shirt = F('M14 104Q18 82 50 82Q82 82 86 104Z', ['#3f5a2b', '#8f1f2a', '#ffd23f', '#24336b', '#333a40'][i]);
+  const head =
+    O(24, 56, 5, 7, C.s) +
+    O(76, 56, 5, 7, C.s) +
+    O(50, 55, 26, 29, C.s) +
+    (m === 'angry' || m === 'mad' ? O(50, 55, 26, 29, '#e0201855') : '') +
+    O(34, 66, 5, 3.4, '#e8504044') +
+    O(66, 66, 5, 3.4, '#e8504044');
+  const front = [
+    F('M20 45Q19 12 50 12Q81 12 80 45Q50 36 20 45Z', '#4f6b34') +
+      F('M15 48Q50 34 85 48L83 41Q50 28 17 41Z', '#36491f') +
+      F('M50 17l3 6 7 .6-5.300 4.600 1.700 6.800-6.400-3.600-6.400 3.600 1.700-6.800-5.300-4.600 7-.6z', '#ffd23f'),
+    F('M24 50Q24 28 50 30Q72 30 76 50Q66 38 52 38Q36 38 24 50Z', '#4a2618') +
+      F('M17 32Q22 8 56 11Q86 14 83 30Q52 22 17 32Z', '#d02436') +
+      O(56, 10, 4, 3, '#8f1f2a'),
+    F('M23 48Q22 22 50 22Q78 22 77 48Q68 34 50 35Q32 34 23 48Z', '#c7541b') +
+      `<rect x="25" y="26" width="50" height="15" rx="7.500" fill="#5b3a1c"/>` +
+      O(38, 33.5, 9, 6, '#9fe3ff') +
+      O(62, 33.5, 9, 6, '#9fe3ff') +
+      '<g fill="#b5703f"><circle cx="36" cy="62" r="1.100"/><circle cx="40" cy="64" r="1.100"/><circle cx="60" cy="64" r="1.100"/><circle cx="64" cy="62" r="1.100"/></g>',
+    F('M23 60Q26 92 50 95Q74 92 77 60Q72 70 62 68Q50 62 38 68Q28 70 23 60Z', '#f4f1ea') +
+      F('M19 38Q20 12 50 12Q80 12 81 38Q50 30 19 38Z', '#24336b') +
+      F('M22 41Q50 28 78 41Q50 38 22 41Z', K) +
+      O(50, 23, 6, 5, '#ffd23f'),
+    L('M22 50Q22 20 50 20Q78 20 78 50', 5, '#222') +
+      `<rect x="15" y="45" width="11" height="21" rx="5" fill="#e23b2e"/><rect x="74" y="45" width="11" height="21" rx="5" fill="#e23b2e"/>` +
+      F('M42 34Q38 8 53 6Q64 10 58 34Z', '#b45cff'),
+  ][i];
+  const eye = (x, o = '') => O(x, 53, 5.6, 6.2, '#fff') + O(x, 54, 3, 3.6, K) + O(x + 1.2, 52.5, 1.1, 1.3, '#fff') + o;
+  const lash = i === 1 || i === 2 ? L('M33 49l-4-3M67 49l4-3', 2) : '';
+  const E = {
+    normal: eye(39) + eye(61),
+    happy: L('M33 55Q39 46 45 55') + L('M55 55Q61 46 67 55'),
+    angry: eye(39) + eye(61),
+    hurt: L('M34 48l10 5-10 5') + L('M66 48l-10 5 10 5'),
+    tease: eye(39) + L('M55 54Q61 49 67 54'),
+    sad: eye(39) + eye(61),
+    worried: O(39, 53, 7, 8, '#fff') + O(61, 53, 7, 8, '#fff') + O(39, 54, 2.2, 2.6, K) + O(61, 54, 2.2, 2.6, K),
+    ko: L('M34 48l10 10m0-10l-10 10M56 48l10 10m0-10l-10 10'),
+    mad: L('M33 50l11 5M67 50l-11 5', 4) + L('M36 57h7M57 57h7'),
+    cry: L('M33 53Q39 59 45 53') + L('M55 53Q61 59 67 53'),
+    shock: O(39, 53, 7.5, 8.5, '#fff') + O(61, 53, 7.5, 8.5, '#fff') + O(39, 53, 2, 2.2, K) + O(61, 53, 2, 2.2, K),
+    star: [39, 61]
+      .map(
+        x =>
+          `<path transform="translate(${x} 53) scale(.9)" d="M0-9l2.600 5.800 6.400.6-4.800 4.200 1.400 6.200-5.600-3.300-5.600 3.300 1.400-6.200-4.800-4.200 6.400-.6z" fill="#ffd23f" stroke="#1c1512" stroke-width="1.800"/>`,
+      )
+      .join(''),
+    cool: '<path d="M27 47H73L70 58Q62 62 55 57L52 51H48L45 57Q38 62 30 58Z" fill="#15151c"/><path d="M33 50l6 0-4 5zM57 50l6 0-4 5z" fill="#ffffff66"/>',
+  }[m];
+  const B =
+    {
+      angry: 'M31 42L45 48M69 42L55 48',
+      sad: 'M32 47L44 42M68 47L56 42',
+      worried: 'M31 44L43 39M69 44L57 39',
+      happy: 'M32 42Q39 38 45 42M55 42Q61 38 68 42',
+      tease: 'M32 41Q39 37 45 42M55 46L67 44',
+      mad: 'M30 39L46 47M70 39L54 47',
+      cry: 'M32 47L44 41M68 47L56 41',
+      shock: 'M31 41Q38 35 45 40M55 40Q62 35 69 41',
+      star: 'M31 40Q39 35 46 40M54 40Q61 35 69 40',
+      cool: 'M31 43L45 42M55 38L69 41',
+    }[m] || 'M32 44Q39 41 45 44M55 44Q61 41 68 44';
+  const teeth =
+    '<rect x="38" y="68" width="24" height="10" rx="3" fill="#fff" stroke="#1c1512" stroke-width="2.600"/><path d="M44 68v10M50 68v10M56 68v10" stroke="#1c1512" stroke-width="1.600"/>';
+  const M1 = {
+    normal: L('M42 72Q50 78 58 72'),
+    happy:
+      F('M36 68H64Q62 84 50 84Q38 84 36 68Z', K) +
+      F('M42 78Q50 73 58 78Q56 83 50 83Q44 83 42 78Z', '#f0596a') +
+      F('M39 68H61V71H39Z', '#fff'),
+    angry: teeth,
+    hurt: O(50, 75, 7, 6.5, K) + O(50, 78, 4, 2.6, '#f0596a'),
+    tease: L('M38 70Q50 78 62 70') + F('M48 74H60V81Q54 89 48 81Z', '#f0596a') + L('M54 75V81', 1.6, '#a82c3c'),
+    sad: L('M41 77Q50 68 59 77'),
+    worried: L('M39 74q3.700-5 7.400 0t7.400 0 7.400 0'),
+    ko: L('M41 74H59') + F('M52 74H59V80Q55 85 52 80Z', '#f0596a'),
+    mad: F('M37 67Q50 62 63 67L60 81Q50 86 40 81Z', K) + F('M40 68Q50 65 60 68V71H40Z', '#fff'),
+    cry: F('M38 80Q38 67 50 67Q62 67 62 80Q50 75 38 80Z', K),
+    shock: O(50, 75, 7.5, 9.5, K),
+    star:
+      F('M35 67H65Q63 86 50 86Q37 86 35 67Z', K) +
+      F('M41 80Q50 74 59 80Q56 85 50 85Q44 85 41 80Z', '#f0596a') +
+      F('M38 67H62V71H38Z', '#fff'),
+    cool: L('M40 72Q52 79 62 68', 3.4),
+  }[m];
+  const mus =
+    i === 0
+      ? F('M50 63Q42 58 33 66Q42 71 50 67Q58 71 67 66Q58 58 50 63Z', K)
+      : i === 3
+        ? F('M50 62Q40 59 34 67Q43 70 50 66Q57 70 66 67Q60 59 50 62Z', '#fff')
+        : '';
+  const X =
+    {
+      mad: F('M10 22q-9-3-5-9 1-7 8-5 6-6 9 1 5 5-1 9z', '#fff') + F('M90 22q9-3 5-9-1-7-8-5-6-6-9 1-5 5 1 9z', '#fff'),
+      cry: F('M34 59h8v27q-4 7-8 0zM58 59h8v27q-4 7-8 0z', '#58b9ffd0'),
+      shock: L('M50-2v7M14 14l5 5M86 14l-5 5', 4, '#fff'),
+      cool: F('M84 14l2.500 6 6 2.500-6 2.500-2.500 6-2.500-6-6-2.500 6-2.500z', '#fff'),
+      angry: L('M80 14l8 6-8 6M96 14l-8 6 8 6', 3.4, '#e01d1d'),
+      sad: F('M34 60q-5 8 0 11q5-3 0-11z', '#58b9ff'),
+      worried: F('M80 24q-7 11 0 15q7-4 0-15z', '#58b9ff'),
+      hurt: F('M14 12l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z', '#ffd23f') + F('M86 14l2 6 6 1-4 4 1 6-5-3-5 3 1-6-4-4 6-1z', '#ffd23f'),
+      happy: F('M12 16l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM88 20l2 5 5 2-5 2-2 5-2-5-5-2 5-2z', '#fff3a0'),
+    }[m] || '';
+  if (bare) return back + head + E + lash + front + L(B, 3.6, C.b) + M1 + mus;
+  return `<svg viewBox="0 0 100 100" role="img" aria-label="${C.n}"><rect width="100" height="100" rx="18" fill="${C.bg}"/>${back}${shirt}${head}${E}${lash}${front}${L(B, 3.6, C.b)}${M1}${mus}${X}</svg>`;
+}
+let tab = 'battle',
+  soundOpen = false,
+  menuOpen = false,
+  asking = '',
+  undo = null,
+  hitNow = false,
+  mood = ['', '', '', ''],
+  moodT = [0, 0, 0, 0];
+const calmFace = i => (S.T[i]?.hp <= 0 ? 'ko' : S.T[i]?.hp < 30 ? 'worried' : 'normal');
+function show2(i, m) {
+  moodNow[i] = m;
+  const k2 = m + S.T[i].ch;
+  if (mood[i] === k2) return;
+  mood[i] = k2;
+  const e = $('av' + i);
+  e.innerHTML = face(S.T[i].ch, m);
+}
+/* each character has its own three joys, three upsets, flying bits and victory move: [face, words, movement] */
+const ACT = [
+  {
+    joy: [
+      ['happy', 'Boom! Got you!', 'jump'],
+      ['cool', 'Like a colonel!', 'nod'],
+      ['tease', 'Want some more?', 'wag'],
+    ],
+    bad: [
+      ['mad', 'You rascal!', 'shake'],
+      ['hurt', 'Ouch, my moustache!', 'squash'],
+      ['shock', 'Take cover!', 'tremble'],
+    ],
+    bit: 'M0-9l2.600 5.800 6.400.6-4.800 4.200 1.400 6.200-5.600-3.300-5.600 3.300 1.400-6.200-4.800-4.200 6.400-.6z',
+    col: '#ffd23f',
+    win: 'At ease! Victory is ours!',
+  },
+  {
+    joy: [
+      ['star', 'What a shot!', 'spin'],
+      ['tease', 'Kisses!', 'wag'],
+      ['cool', 'Pretty deadly!', 'nod'],
+    ],
+    bad: [
+      ['cry', 'My hair is ruined!', 'tremble'],
+      ['angry', 'Now you will see!', 'shake'],
+      ['shock', 'Oh nooo!', 'squash'],
+    ],
+    bit: 'M0 8C-14-2-7-11 0-4C7-11 14-2 0 8Z',
+    col: '#ff4f7b',
+    win: 'Queen of the battlefield!',
+  },
+  {
+    joy: [
+      ['star', 'Hoorayyy!', 'jump'],
+      ['happy', 'Did that tickle?', 'spin'],
+      ['tease', 'Na na na na!', 'wag'],
+    ],
+    bad: [
+      ['cry', 'I am telling mum!', 'tremble'],
+      ['mad', 'You are so mean!', 'shake'],
+      ['hurt', 'Ow, my nose!', 'squash'],
+    ],
+    bit: 'M-9-4L-5 0L-9 4ZM9-4L5 0L9 4ZM0-6A6 6 0 1 0 .1-6Z',
+    col: '#ff9ad5',
+    win: 'I won! I won!',
+  },
+  {
+    joy: [
+      ['happy', 'Ho ho ho, kiddo!', 'nod'],
+      ['cool', 'Experience, my boy!', 'wag'],
+      ['star', 'Just like old times!', 'jump'],
+    ],
+    bad: [
+      ['hurt', 'Oof, my back!', 'squash'],
+      ['angry', 'No manners at all!', 'shake'],
+      ['shock', 'Where are my glasses?', 'tremble'],
+    ],
+    bit: 'M-1.500-9h3v3h4v3h-4v8q4-1 5-5l3 3q-3 7-9.500 7t-9.500-7l3-3q1 4 5 5v-8h-4v-3h4z',
+    col: '#bfe3ff',
+    win: 'Time to dance!',
+  },
+  {
+    joy: [
+      ['cool', 'Feel the beat!', 'nod'],
+      ['star', "Rock 'n' roll!", 'shake'],
+      ['happy', 'Did you see that?', 'jump'],
+    ],
+    bad: [
+      ['mad', 'You cut my song!', 'shake'],
+      ['shock', 'No way, man!', 'squash'],
+      ['cry', 'My headphones broke!', 'tremble'],
+    ],
+    bit: 'M-3 6A4 3 0 1 1-3.100 6V-8L7-10V4A4 3 0 1 1 6.900 4V-6L-1-4.500V6Z',
+    col: '#d48bff',
+    win: 'And that is the encore!',
+  },
+];
+const MOVE = {
+  jump: [
+    0,
+    'translateY(9px) scale(1.7,1.35)',
+    'translateY(26px) scale(1.55,1.9)',
+    'translateY(6px) scale(1.7,1.4)',
+    'translateY(20px) scale(1.6)',
+    'scale(1.6)',
+  ],
+  nod: [0, 'scale(1.6) rotate(10deg)', 'scale(1.6) rotate(-4deg)', 'scale(1.6) rotate(10deg)', 'scale(1.6)'],
+  wag: [0, 'scale(1.6) rotate(14deg)', 'scale(1.6) rotate(-10deg)', 'scale(1.6) rotate(14deg)', 'scale(1.6) rotate(-10deg)', 'scale(1.6)'],
+  spin: [0, 'scale(1.5) rotateY(180deg)', 'scale(1.6) rotateY(360deg)', 'scale(1.6) rotateY(540deg)', 'scale(1.6) rotateY(720deg)'],
+  shake: [0, ...Array.from({ length: 10 }, (_, i) => `scale(1.7) translateX(${i % 2 ? 4 : 0}px)`)],
+  tremble: [0, ...Array.from({ length: 14 }, (_, i) => `scale(1.5) translate(${i % 2 ? 2 : 0}px,${i % 3}px)`)],
+  squash: [0, 'scale(1.9,.8)', 'scale(1.3,1.8)', 'scale(1.8,1.2)', 'scale(1.6)'],
+};
+let last = [-1, -1];
+function react(i, joy) {
+  const A = ACT[S.T[i].ch],
+    L = joy ? A.joy : A.bad;
+  let n = (Math.random() * 3) | 0;
+  if (n === last[i]) n = (n + 1) % 3;
+  last[i] = n;
+  const [m, say2, mv] = L[n];
+  show2(i, m);
+  moodT[i] = 2.7;
+  const e = $('av' + i),
+    b = $('say' + i);
+  b.textContent = say2;
+  b.hidden = false;
+  clearTimeout(b.t);
+  b.t = setTimeout(() => (b.hidden = true), 2600);
+  if (calm || !e.animate) return;
+  e.animate(
+    [...MOVE[mv].map(x => ({ transform: x || 'scale(1)' })), { transform: 'scale(1.6)', offset: 0.85 }, { transform: 'scale(1)' }],
+    { duration: 1900 },
+  );
+  for (let k2 = 0; k2 < 7; k2++) {
+    const d = document.createElement('div');
+    d.className = 'bit';
+    d.innerHTML = `<svg viewBox="-12 -12 24 24"><path d="${joy ? A.bit : 'M-2-10L6-10L1-2L7-2L-5 11L-1 1L-7 1Z'}" fill="${joy ? A.col : '#ff4b33'}" stroke="#1c1512" stroke-width="1.500"/></svg>`;
+    e.parentElement.append(d);
+    d.style[S.T[i].side ? 'right' : 'left'] = '20px';
+    const x = sideDir(i) * rnd(10, 125),
+      y = rnd(20, 120);
+    d.animate(
+      [
+        { transform: 'scale(.3)', opacity: 1 },
+        { transform: `translate(${x}px,${y}px) scale(1.2) rotate(${rnd(-200, 200)}deg)`, opacity: 1, offset: 0.7 },
+        { transform: `translate(${x * 1.1}px,${y + 35}px) scale(.6)`, opacity: 0 },
+      ],
+      { duration: rnd(900, 1600), easing: 'ease-out' },
+    ).onfinish = () => d.remove();
+  }
+}
+/* the winner's own show, whole body: salute, kisses, cartwheel, cane dance, guitar */
+function figure(i) {
+  const C = CH[i],
+    cl = ['#3f5a2b', '#8f1f2a', '#ffd23f', '#24336b', '#333a40'][i],
+    p = ['#2c401e', '#2b2b33', '#3f7fc9', '#e8e3d6', '#5a3b8f'][i],
+    arm = (x, id, extra = '') =>
+      `<g id="${id}" style="transform-origin:${x}px 122px"><path d="M${x} 122V158" stroke="${cl}" stroke-width="15" stroke-linecap="round"/><circle cx="${x}" cy="165" r="8" fill="${C.s}"/>${extra}</g>`;
+  const cane =
+    i === 3 ? '<path d="M112 158V208M112 158q0-10 9-10" stroke="#7a4a20" stroke-width="5" fill="none" stroke-linecap="round"/>' : '';
+  const gtr =
+    i === 4
+      ? '<g id="gtr" style="transform-origin:80px 150px"><path d="M88 142L138 112" stroke="#6b3b17" stroke-width="7" stroke-linecap="round"/><path d="M50 150q-6-16 10-18 12-1 16 6 12-4 16 6 2 14-14 18-6 12-18 8-12-6-10-20z" fill="#e23b2e" stroke="#1c1512" stroke-width="3"/><circle cx="72" cy="150" r="6" fill="#1c1512"/></g>'
+      : '';
+  return `<svg viewBox="0 0 160 218" class="fig"><ellipse cx="80" cy="211" rx="44" ry="6" fill="#0005"/><g id="fg" style="transform-origin:80px 140px"><g id="lgL" style="transform-origin:68px 168px"><path d="M68 166V200" stroke="${p}" stroke-width="16" stroke-linecap="round"/><path d="M58 206h18" stroke="#1c1512" stroke-width="9" stroke-linecap="round"/></g><g id="lgR" style="transform-origin:92px 168px"><path d="M92 166V200" stroke="${p}" stroke-width="16" stroke-linecap="round"/><path d="M84 206h18" stroke="#1c1512" stroke-width="9" stroke-linecap="round"/></g><rect x="54" y="108" width="52" height="64" rx="16" fill="${cl}"/>${i === 0 ? '<g fill="#ffd23f"><circle cx="68" cy="128" r="4"/><circle cx="68" cy="140" r="4"/></g>' : i === 1 ? '<path d="M54 146h52" stroke="#1c1512" stroke-width="6"/>' : ''}${arm(50, 'aL')}<g id="hd" style="transform-origin:80px 112px"><svg x="30" y="10" width="100" height="104" viewBox="0 0 100 104">${face(i, 'star', true)}</svg></g>${gtr}${arm(110, 'aR', cane)}</g></svg>`;
+}
+let show3 = [];
+function party(i) {
+  show3.forEach(a => a.cancel());
+  show3 = [];
+  if (calm) return;
+  const go2 = (id, fr, d) => {
+    const e = $(id);
+    if (e)
+      show3.push(
+        e.animate(
+          fr.map(x => (typeof x === 'string' ? { transform: x } : x)),
+          { duration: d, iterations: Infinity, easing: 'ease-in-out' },
+        ),
+      );
+  };
+  if (i === 0) {
+    go2(
+      'aR',
+      ['rotate(0)', { transform: 'rotate(-152deg)', offset: 0.25 }, { transform: 'rotate(-152deg)', offset: 0.75 }, 'rotate(0)'],
+      2200,
+    );
+    go2('lgL', ['rotate(0)', 'rotate(28deg)', 'rotate(0)', 'rotate(0)'], 1100);
+    go2('lgR', ['rotate(0)', 'rotate(0)', 'rotate(-28deg)', 'rotate(0)'], 1100);
+  }
+  if (i === 1) {
+    go2('aR', ['rotate(0)', 'rotate(-165deg)', 'rotate(-95deg)', 'rotate(0)'], 1500);
+    go2('aL', ['rotate(35deg)', 'rotate(60deg)', 'rotate(35deg)'], 1500);
+    go2('fg', ['rotate(-5deg)', 'rotate(5deg)', 'rotate(-5deg)'], 1500);
+    go2('hd', ['rotate(8deg)', 'rotate(-8deg)', 'rotate(8deg)'], 750);
+  }
+  if (i === 2) {
+    go2(
+      'fg',
+      [
+        'translateY(0) rotate(0)',
+        'translateY(-20px) rotate(180deg) scale(.85)',
+        'translateY(0) rotate(360deg)',
+        'translateY(-16px) rotate(360deg)',
+        'translateY(0) rotate(360deg)',
+      ],
+      1900,
+    );
+    go2('aL', ['rotate(150deg)', 'rotate(120deg)', 'rotate(150deg)'], 500);
+    go2('aR', ['rotate(-150deg)', 'rotate(-120deg)', 'rotate(-150deg)'], 500);
+  }
+  if (i === 3) {
+    go2('fg', ['translateX(-14px) rotate(-7deg)', 'translateX(14px) rotate(7deg)', 'translateX(-14px) rotate(-7deg)'], 1100);
+    go2('aL', ['rotate(120deg)', 'rotate(75deg)', 'rotate(120deg)'], 550);
+    go2('aR', ['rotate(-12deg)', 'rotate(12deg)', 'rotate(-12deg)'], 1100);
+    go2('hd', ['rotate(10deg)', 'rotate(-10deg)', 'rotate(10deg)'], 550);
+  }
+  if (i === 4) {
+    go2('hd', ['rotate(-8deg)', 'rotate(24deg)', 'rotate(-8deg)'], 420);
+    go2('aR', ['rotate(48deg)', 'rotate(72deg)', 'rotate(48deg)'], 210);
+    go2('aL', ['rotate(-28deg)', 'rotate(-40deg)', 'rotate(-28deg)'], 420);
+    go2('fg', ['translateY(0)', 'translateY(-9px) rotate(-6deg)', 'translateY(0)'], 840);
+  }
+  const A = ACT[i],
+    box = $('faces');
+  for (let k2 = 0; k2 < 14; k2++) {
+    const d = document.createElement('div');
+    d.className = 'bit';
+    d.style.left = rnd(4, 94) + '%';
+    d.style.top = '100%';
+    d.innerHTML = `<svg viewBox="-12 -12 24 24"><path d="${A.bit}" fill="${A.col}"/></svg>`;
+    box.append(d);
+    show3.push(
+      d.animate(
+        [
+          { transform: 'translateY(0) scale(.6)', opacity: 0 },
+          { opacity: 1, offset: 0.2 },
+          { transform: `translateY(-210px) rotate(${rnd(-300, 300)}deg) scale(1.3)`, opacity: 0 },
+        ],
+        { duration: rnd(1500, 2900), delay: -rnd(0, 2500), iterations: Infinity },
+      ),
+    );
+  }
+}
+function ending(w) {
+  soundOpen = menuOpen = false;
+  const won = w >= 0 && (net ? ally(w, net.me) : two() || !w);
+  sting(won ? 'win' : 'lose');
+  const sad = t => `<div class="lose">${face(t.ch, ['mad', 'shock', 'cry', 'angry', 'cry'][t.ch])}</div>`,
+    losers = w < 0 ? [] : S.T.filter((_, i) => !ally(i, w));
+  if (w < 0) {
+    $('faces').innerHTML = S.T.map(t => `<div class="lose">${face(t.ch, 'ko')}</div>`).join('');
+    return;
+  }
+  const q = S.T[w];
+  $('faces').innerHTML =
+    (G ? '' : `<div>${figure(q.ch)}</div>`) + `<div class="end"><q>${ACT[q.ch].win}</q>${losers.map(sad).join('')}</div>`;
+  party(q.ch);
+  const id = landId;
+  for (let j = 0; j < 9; j++)
+    setTimeout(
+      () => {
+        if (S.phase === 'over' && id === landId) {
+          burst(q.x + rnd(-95, 95), q.y + rnd(95, 150), 26);
+          sfx.boom(22);
+        }
+      },
+      700 + j * 480,
+    );
+}
+
+/* ===== loadouts: three saved sets of six shells for each player, picked while looking at the battlefield ===== */
+const MAX = 6,
+  LET = ['A', 'B', 'C'],
+  BASE = () => [[4, 12, 11, 2, 9, 3], [7, 2, 5, 13, 14, 8], []];
+let decks = { ch: [(Math.random() * 5) | 0, 1], on: [0, 0], d: [BASE(), BASE()] },
+  seat = 0,
+  look = null,
+  full = false;
+try {
+  const o = JSON.parse(localStorage.getItem('tankdecks') || 'null');
+  if (o && o.d && o.d.length === 2)
+    decks = {
+      ch: [0, 1].map(i => clamp((o.ch || [0, 1])[i] | 0, 0, 4)),
+      on: [0, 1].map(i => clamp(o.on[i] | 0, 0, 2)),
+      d: o.d.map(p => [0, 1, 2].map(j => [...new Set((p[j] || []).filter(k => k > 0 && k < 15))].slice(0, MAX))),
+    };
+} catch {}
+const keepDecks = () => {
+  try {
+    localStorage.setItem('tankdecks', JSON.stringify(decks));
+  } catch {}
+};
+const cur = () => decks.d[seat][decks.on[seat]];
+function arm(i, list, ch) {
+  const t = S.T[i];
+  t.ch = clamp(ch | 0, 0, 4);
+  list = list.filter(k => Number.isInteger(k) && k > 0 && k < 15).slice(0, MAX);
+  t.deck = [0, ...list];
+  t.ammo = GUNS.map((g, k) => (k === 0 ? 99 : list.includes(k) ? g.n : 0));
+  t.armed = true;
+}
+function pickDeck(i) {
+  seat = i;
+  look = null;
+  full = false;
+  undo = null;
+  soundOpen = menuOpen = false;
+  S.phase = 'deck';
+  view();
+}
+function deckView() {
+  const d = cur(),
+    home = dtry != null ? dhome : S.phase === 'menu',
+    solo = home || (!two() && !net);
+  $('deck').className = 'sheet' + (solo ? ' solo' : '') + (home ? ' home' : '');
+  if (!solo)
+    $('dpics').innerHTML = CH.map(
+      (q, i) =>
+        `<button type="button" data-i="${i}" aria-pressed="${i === decks.ch[seat]}">${face(i, i === decks.ch[seat] ? 'happy' : 'normal')}${q.n}</button>`,
+    ).join('');
+  $('dname').textContent = home ? 'Deck builder' : two() && !net ? name(seat) + ': your deck' : 'Your deck';
+  $('dcount').textContent = d.length + ' / ' + MAX;
+  $('dc2').textContent = home ? d.length + ' / ' + MAX + ' in deck' : '';
+  $('dtabs').innerHTML = decks.d[seat]
+    .map(
+      (q, j) =>
+        `<button type="button" data-i="${j}" class="${q.length ? '' : 'empty'}" aria-pressed="${j === decks.on[seat]}">${q.length ? 'Deck ' + LET[j] + (home ? `<small>${q.length} / ${MAX}</small>` : '') : '+ New deck'}</button>`,
+    )
+    .join('');
+  const put = (id, h) => {
+      if ($(id).last !== h) {
+        $(id).last = h;
+        $(id).innerHTML = h;
+      }
+    },
+    bin =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
+  put(
+    'dslots',
+    gunBtn(GUNS[0], 0, look === 0, true, 99).replace('class="card"', 'class="card lock"') +
+      Array.from({ length: MAX }, (_, j) =>
+        d[j] ? gunBtn(GUNS[d[j]], d[j], look === d[j], true, GUNS[d[j]].n) : '<div class="slot" aria-hidden="true">+</div>',
+      ).join('') +
+      `<button type="button" class="red" data-del="1" ${d.length ? '' : 'disabled'}>${bin}Delete</button>`,
+  );
+  put(
+    'dgrid',
+    [...GUNS.keys()]
+      .filter(i => i && i < 15 && !d.includes(i))
+      .map(i => gunBtn(GUNS[i], i, look === i, true, GUNS[i].n))
+      .join(''),
+  );
+  $('dinfo').innerHTML = undo
+    ? `Deck ${LET[undo.j]} deleted. <button type="button" class="mini" id="undo">Undo</button>`
+    : look != null
+      ? `<span><b>${GUNS[look].k}</b> ${GUNS[look].t.replace(/^./, q => q.toUpperCase())}.<small>${'Damage ' + GUNS[look].d + (COUNT[look] ? ' × ' + COUNT[look] : '')} · ${GUNS[look].n >= 99 ? 'endless' : GUNS[look].n + ' per battle'}</small></span>` +
+        (look
+          ? d.includes(look)
+            ? '<button type="button" class="red" id="put">Take out</button>'
+            : d.length < MAX
+              ? '<button type="button" id="put">Add</button>'
+              : '<button type="button" id="put" disabled>Deck full</button>'
+          : '<button type="button" id="put" disabled>Always in</button>')
+      : d.length
+        ? 'Tap any card to see how it works. Tap it again to add it or take it out. Decks save by themselves.'
+        : '<b>New deck.</b> Tap a card to see it, then add up to 6.';
+  $('dgo').disabled = !d.length;
+}
+const BIO = [
+  'The Colonel. Loud voice, louder moustache.',
+  'The Ace. Never misses, never ruins her hair.',
+  'The Rookie. Small pilot, huge cannon.',
+  'The Captain. Older than the tank he drives.',
+  'The Rocker. Fights to his own beat.',
+];
+const gdeg = () => {
+  const g = guard();
+  if (g >= 0) $('gdeg').innerHTML = Math.round(S.A[g].ang) + '°<small>angle</small>';
+};
+function guardView() {
+  const g = guard(),
+    q = S.A[g],
+    hot = S.phase === 'fly' && !airUsed && shells.some(s => s.by !== g && !GUNS[s.g].laser),
+    las = S.phase === 'fly' && shells.some(s => GUNS[s.g].laser);
+  const n = q.ammo;
+  $('ginf').textContent =
+    (two() && !net ? CH[S.T[g].ch].n + ', defend! ' : '') +
+    (las
+      ? 'Lasers cannot be stopped!'
+      : hot
+        ? 'Green ring? Tap!'
+        : airUsed && S.phase === 'fly'
+          ? 'Defence used'
+          : 'Get ready: aim your laser');
+  $('flak').disabled = !hot;
+  $('flak').classList.toggle('hot', hot);
+  $('flak').firstChild.textContent = 'Laser';
+  $('flak').lastElementChild.textContent = n + (n === 1 ? ' left' : ' left');
+  gdeg();
+}
+function pauseView() {
+  const play = ['aim', 'charge', 'ai', 'fly', 'settle', 'move', 'sync', 'raid'].includes(S.phase),
+    ask = asking;
+  $('ptitle').textContent = ask === 'quit' ? 'Give up?' : ask === 'exit' ? 'Leave the battle?' : net ? 'Menu' : 'Paused';
+  $('ptext').textContent = ask
+    ? net
+      ? crowd()
+        ? 'Your tank is destroyed. The others play on.'
+        : 'Your friend wins this battle.'
+      : ask === 'exit'
+        ? 'This battle will not be saved.'
+        : two()
+          ? CH[S.T[1 - S.turn].ch].n + ' wins this battle.'
+          : 'The enemy wins this battle.'
+    : net
+      ? 'The battle keeps running online.'
+      : '';
+  $('ptext').hidden = !$('ptext').textContent;
+  $('presume').hidden = !!ask;
+  document.querySelector('#pause .grid').hidden = !!ask;
+  document.querySelector('#pause .ask').hidden = !ask;
+  $('pyes').textContent = ask === 'exit' ? 'Leave' : 'Give up';
+  $('pquit').hidden = !play || (!!net && (net.out.has(net.me) || S.T[net.me].hp <= 0));
+  $('pagain').hidden = !!net || !play;
+}
+function giveUp() {
+  if (net) {
+    netQuit();
+    return;
+  }
+  lost(two() ? S.turn : 0);
+}
+function lost(i) {
+  endTry();
+  if (S.phase === 'guide' || demo) S = JSON.parse(keep);
+  demo = false;
+  shells = [];
+  beamL = 0;
+  plane = null;
+  held = 0;
+  pow = 0;
+  menuOpen = soundOpen = false;
+  S.T[i].hp = 0;
+  S.T[i].net = 0;
+  feelNow(i);
+  burst(S.T[i].x, S.T[i].y + 12, 95);
+  sfx.boom(128);
+  close();
+}
+const feelNow = i => {
+  show2(i, 'ko');
+  moodT[i] = 9;
+};
+function exitNow() {
+  endTry();
+  menuOpen = soundOpen = false;
+  asking = '';
+  if (net) {
+    netQuit();
+    setTimeout(() => {
+      if (net) leave();
+    }, 500);
+    return;
+  }
+  demo = false;
+  shells = [];
+  texts = [];
+  parts = [];
+  ai = null;
+  held = 0;
+  pow = 0;
+  beamL = 0;
+  plane = null;
+  say('', 0);
+  S.phase = 'menu';
+  tab = 'battle';
+  lastTrail = [];
+  land();
+  view();
+}
+function heroView() {
+  const i = decks.ch[0];
+  $('hname').textContent = CH[i].n;
+  $('hbio').textContent = BIO[i];
+  $('hpics').innerHTML = CH.map(
+    (q, j) => `<button type="button" data-i="${j}" aria-pressed="${j === i}">${face(j, j === i ? 'happy' : 'normal')}${q.n}</button>`,
+  ).join('');
+}
+function audioView() {
+  for (const q of ['menu', 'battle', 'fx']) {
+    const e = $('v_' + q),
+      v = Math.round(AU[q] * 100);
+    e.value = v;
+    e.style.setProperty('--v', v + '%');
+    e.nextElementSibling.textContent = AU.on[q] ? v : 'off';
+    document.querySelector('.tg[data-k=' + q + ']').setAttribute('aria-pressed', AU.on[q]);
+  }
+  const any = AU.on.menu || AU.on.battle || AU.on.fx;
+  $('mute').textContent = any ? 'Mute all' : 'Turn all on';
+  $('aclose').hidden = !soundOpen;
+}
+function navView() {
+  const pic = (s, a) => (s ? `<img alt="" src="${s}">` : a),
+    d = decks.d[0][decks.on[0]],
+    three = [0, 1, 2].map(j => d[j] ?? [2, 9, 4][j]);
+  $('nav').innerHTML = [
+    ['battle', 'Battle', pic(G && G.tank(), '')],
+    [
+      'deck',
+      'Deck',
+      `<span class="fan">${three.map(g => `<i style="--c:${GUNS[g].col};${G ? `background-image:url(${G.icon(g)})` : ''}"></i>`).join('')}</span>`,
+    ],
+    ['heroes', 'Heroes', G ? pic(G.portrait(decks.ch[0], 'happy')) : ''],
+    [
+      'sound',
+      'Sound',
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" stroke-linejoin="round"/><path class="wv" d="M16 9q2.500 3 0 6M19 6q5 6 0 12"/><path class="no" d="M16 9l6 6M22 9l-6 6"/></svg>',
+    ],
+  ]
+    .map(([k2, n, h]) => `<button type="button" data-t="${k2}" aria-pressed="${tab === k2}"><span class="ic">${h}</span>${n}</button>`)
+    .join('');
+}
+function go() {
+  const d = [...cur()];
+  if (!d.length) return;
+  const i = net ? net.me : seat;
+  arm(i, d, decks.ch[seat]);
+  if (net) send({ deck: { id: net.id, g: d, ch: decks.ch[seat] } });
+  else if (two()) {
+    if (!seat) {
+      pickDeck(1);
+      return;
+    }
+  } else
+    arm(
+      1,
+      GUNS.map((_, k) => [Math.random(), k])
+        .slice(1, 15)
+        .sort((a, b) => a[0] - b[0])
+        .slice(0, MAX)
+        .map(q => q[1]),
+      (decks.ch[0] + 1 + ((Math.random() * 4) | 0)) % 5,
+    );
+  S.phase = 'x';
+  guide();
+}
+
+/* ===== guide before each battle: every shell is really fired on this battlefield ===== */
+const TIPS = [
+  'Use it when you are not sure.',
+  'Good in strong wind, needs less power.',
+  'Save it for when you have found the range.',
+  'Shoot high so the pieces fall around the enemy.',
+  'Enemy behind a hill? Lower the barrel and shoot straight.',
+  'Close is enough, and it keeps burning if they stay put.',
+  'Aim a little short so it bounces into them.',
+  'Enemy behind a wall? Lower the barrel.',
+  'Best up close, where all four hit.',
+  'Shoot high and it finds the way.',
+  'Needs no power. With a hill in the way, bounce it off the plate above.',
+  'Needs no power. Point the barrel right at the enemy.',
+  'Great for an enemy in a deep pit.',
+  'After it, the angle stays the same, so shoot again.',
+  'Low on health? Spoil their next shot.',
+];
+const ANG = { 4: [25, 35, 15, 45], 7: [20, 30, 12, 40, 50], 6: [35, 45, 25, 55], 3: [62, 70, 55, 78], 9: [62, 70, 55] };
+const aimLaser = (i, g) => {
+  let b = [1e9, 45, 1];
+  for (let a = -5; a <= 80; a += 0.5) {
+    const d = trial(i, a, 1, g);
+    if (d < b[0]) b = [d, a, 1];
+  }
+  return b;
+};
+function plan(i, g) {
+  if (GUNS[g].laser) return aimLaser(i, g);
+  noPl = true;
+  try {
+    return plan2(i, g);
+  } finally {
+    noPl = false;
+  }
+}
+function plan2(i, g) {
+  let b = [1e9, 55, 0.6];
+  for (const a of ANG[g] || [55, 65, 45, 75, 35, 82]) {
+    for (let p = 0.05; p <= 1; p += 0.01) {
+      const d = trial(i, a, p, g);
+      if (d < b[0]) b = [d, a, p];
+    }
+    if (b[0] < 18) break;
+  }
+  return b;
+}
+// green zone: the powers that reach the enemy with this shell from here, once the angle is right
+let zone = null,
+  zkey = '';
+function findZone() {
+  const t = S.T[S.turn],
+    key = [S.n, S.turn, target(S.turn), t.dir, t.gun, Math.round(t.x), S.wind, S.rs].join();
+  if (key === zkey) return;
+  zkey = key;
+  const [, a, p] = plan(S.turn, t.gun);
+  let lo = p,
+    hi = p;
+  noPl = true;
+  while (lo > 0.04 && trial(S.turn, a, lo - 0.005, t.gun) < 30) lo -= 0.005;
+  while (hi < 1 && trial(S.turn, a, hi + 0.005, t.gun) < 30) hi += 0.005;
+  noPl = false;
+  const m = (lo + hi) / 2,
+    w = Math.max(0.025, Math.min(0.06, (hi - lo) / 2));
+  zone = GUNS[t.gun].laser ? [0, 1, 0.2] : [Math.max(0, m - w), Math.min(1, m + w), m];
+}
+// how much of the path is drawn, by level: easy, medium, hard, two players and online
+const SEE = [1, 0.7, 0.4, 1];
+function path() {
+  const t = S.T[S.turn],
+    s = launch(S.turn, t.a + wob(t), S.phase === 'charge' ? Math.max(0.03, pow) : zone[2], t.gun),
+    q = [];
+  let r;
+  while (!(r = advance(s))) q.push([s.x, s.y]);
+  return [q, s.x, s.y, r];
+}
+function calmDown() {
+  moodT = [0, 0, 0, 0];
+  S.T.forEach((_, i) => {
+    const e = $('say' + i);
+    if (e) e.hidden = true;
+  });
+}
+function guide() {
+  keep = JSON.stringify(S);
+  S.phase = 'guide';
+  gsel = 0;
+  show();
+}
+let dtry = null,
+  dhome = false,
+  runs = 0,
+  hush = false;
+/* deck screen: play the chosen card for real in the strip above the deck, again and again */
+function tryCard(i) {
+  if (dtry == null) {
+    keep = JSON.stringify(S);
+    dhome = S.phase === 'menu';
+  }
+  dtry = i;
+  runs = 0;
+  document.body.classList.add('try');
+  again();
+}
+function again() {
+  gsel = dtry;
+  show();
+}
+function endTry() {
+  document.body.classList.remove('try');
+  if (dtry == null) return;
+  dtry = null;
+  demo = false;
+  hush = false;
+  S = JSON.parse(keep);
+  shells = [];
+  lastTrail = [];
+  rings = [];
+  texts = [];
+  plane = null;
+  beamL = 0;
+  calmDown();
+  say('', 0);
+}
+/* for the deck: pick a moment and a clear way, so the plates do not spoil the demonstration */
+function clearWay(i, g) {
+  if (GUNS[g].laser) {
+    for (let j = 0; j < 9; j++) {
+      S.pt = j * 1.7;
+      gplan = plan(i, g);
+      if (gplan[0] < 30) return;
+    }
+    return;
+  }
+  if (g !== 2 && g !== 7 && trial(i, gplan[1], gplan[2], g) > 30) S.C.forEach(q => (q.hp = 0));
+}
+function show() {
+  S = JSON.parse(keep);
+  shells = [];
+  lastTrail = [];
+  rings = [];
+  texts = [];
+  demo = true;
+  const i = net ? net.me : 0,
+    t = S.T[i];
+  S.turn = i;
+
+  gplan = plan(i, gsel);
+  if (dtry != null) clearWay(i, gsel);
+  t.gun = gsel;
+  t.a = gplan[1];
+  t.ammo[gsel] = 9;
+  view();
+  fire(gplan[2]);
+  say(gplan[1] + '°' + (GUNS[gsel].laser ? '' : ', power ' + Math.round(gplan[2] * 100)), 2.5);
+}
+function endGuide() {
+  calmDown();
+  demo = false;
+  S = JSON.parse(keep);
+  shells = [];
+  lastTrail = [];
+  texts = [];
+  say('', 0);
+  if (S.phase === 'x') {
+    if (net) send({ rdy: net.id });
+    turn(true);
+  } else view();
+}
+const gunBtn = (g, i, sel, on, n) =>
+  G
+    ? `<button type="button" class="card" style="--c:${g.col}" data-i="${i}" aria-pressed="${sel}" ${on ? '' : 'disabled'}><img alt="" src="${G.icon(i)}"><em>${hurtText(i)}</em><span class="nm"><span>${g.k} </span><b>${n >= 99 ? '∞' : fa(n)}</b></span></button>`
+    : `<button type="button" data-i="${i}" aria-pressed="${sel}" ${on ? '' : 'disabled'}><span class="top"><svg viewBox="0 0 36 18" aria-hidden="true"><path d="M${18 - g.r / 7} ${9 - g.r / 14}h${g.r / 7}q${g.r / 8} 0 ${g.r / 5} ${g.r / 14}q-${g.r / 13} ${g.r / 14}-${g.r / 5} ${g.r / 14}h-${g.r / 7}z" fill="${g.col}" stroke="#1b1f10" stroke-width="1.5"/></svg><em>${hurtText(i)}</em></span><span class="nm"><span>${g.k} </span><b>${n >= 99 ? '∞' : fa(n)}</b></span></button>`;
+function guideView() {
+  const g = GUNS[gsel];
+  const T = JSON.parse(keep).T,
+    own = t => t.deck,
+    mineD = net ? own(T[net.me]) : two() ? [...new Set([...own(T[0]), ...own(T[1])])].sort((a, b) => a - b) : own(T[0]);
+  $('ggrid').style.gridTemplateColumns = mineD.length > 8 ? '' : `repeat(${Math.max(5, mineD.length)},minmax(0,1fr))`;
+  $('ggrid').className = mineD.length > 8 ? 'guns' : 'guns hand';
+  $('ggrid').innerHTML = mineD.map(i => gunBtn(GUNS[i], i, i === gsel, true, GUNS[i].n)).join('');
+  $('gtxt').innerHTML =
+    `<b>${g.k}</b> ${g.t}. ${TIPS[gsel]}<br><b>${gplan[0] > 45 ? 'No way through from here. Try after the next move.' : 'From here: ' + gplan[1] + '°' + (g.laser ? '' : ', power about ' + Math.round(gplan[2] * 100))}</b>`;
+  $('gbars').innerHTML = [
+    ['Damage ' + g.d + (COUNT[gsel] ? ' × ' + COUNT[gsel] : ''), g.d / 14],
+    ['Blast', g.r / 92],
+    ['Speed', (g.v * (g.tempo || 1)) / 4.16],
+  ]
+    .map(([a, b]) => `<div>${a}<i><u style="width:${Math.round(b * 100)}%"></u></i></div>`)
+    .join('');
+  $('gok').textContent = JSON.parse(keep).phase === 'x' ? 'Start battle' : 'Back to battle';
+}
