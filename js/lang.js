@@ -48,6 +48,8 @@ const WORDS = [
   ['Menu music', 'Musik im Menü', 'موسیقی منو'],
   ['Battle music', 'Musik im Kampf', 'موسیقی هنگام بازی'],
   ['Effects', 'Effekte', 'صدای افکت‌ها'],
+  ['Menu background', 'Menü-Hintergrund', 'پررنگی منو'],
+  ['Menu see-through or solid', 'Menü durchsichtig oder voll', 'منو شیشه‌ای یا کامل'],
   ['off', 'aus', 'خاموش'],
   ['on', 'an', 'روشن'],
   ['Mute all', 'Alles stumm', 'بی‌صدا'],

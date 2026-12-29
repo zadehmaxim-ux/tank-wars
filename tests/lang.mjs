@@ -50,7 +50,7 @@ const look = async (p, name) => {
       const c = g.getBoundingClientRect(),
         o = getComputedStyle(e);
       if (!c.width || o.visibility === 'hidden' || !e.checkVisibility({ opacityProperty: true })) continue;
-      const box = e.closest('button,.btn,.pp,.seat,.set,.hd,p,h1,h2,.sheet') || document.body,
+      const box = e.closest('button,.btn,.pp,.seat,.step,.hd,p,h1,h2,.sheet') || document.body,
         q = box.getBoundingClientRect();
       if (c.left < q.left - 2 || c.right > q.right + 2 || c.top < q.top - 5 || c.bottom > q.bottom + 5)
         out.push([
@@ -176,8 +176,7 @@ if (part === 'battle') {
       await p.evaluate(() => (window.halt = false));
     }
     if (s === 'upgrade') await p.evaluate(() => document.querySelector('#upc button')?.click());
-    if (seen.upgrade && seen.guard)
-      await p.evaluate(() => tankGame.S.phase === 'aim' && (tankGame.S.T[1].hp = Math.min(8, tankGame.S.T[1].hp))); // no need to wait for the whole battle
+    if (seen.upgrade && seen.guard) await p.evaluate(() => (tankGame.S.T[1].hp = Math.min(8, tankGame.S.T[1].hp))); // no need to wait for the whole battle
     await p.waitForTimeout(70);
   }
   console.log('seen', Object.keys(seen).join(' '));

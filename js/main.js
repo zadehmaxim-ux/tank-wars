@@ -299,7 +299,7 @@ $('dgo').onclick = () => {
   sfx.go();
   go();
 };
-document.querySelectorAll('.tg').forEach(
+document.querySelectorAll('.tg[data-k]').forEach(
   b =>
     (b.onclick = () => {
       const q = b.dataset.k;
@@ -310,7 +310,7 @@ document.querySelectorAll('.tg').forEach(
       hear3(q);
     }),
 );
-document.querySelectorAll('.vol input').forEach(e => {
+document.querySelectorAll('.vol input[data-k]').forEach(e => {
   e.oninput = () => {
     const q = e.dataset.k;
     AU[q] = e.value / 100;
@@ -342,6 +342,26 @@ $('mute').onclick = () => {
   setVol();
   audioView();
 };
+/* how solid the menus are: 0 shows the battlefield behind them, 100 hides it */
+let glass = 30;
+try {
+  const v = localStorage.getItem('tankglass');
+  if (v !== null) glass = clamp(Math.round(+v) || 0, 0, 100);
+} catch {}
+function setGlass(v) {
+  glass = v;
+  document.documentElement.style.setProperty('--sol', v / 100);
+  $('v_glass').value = v;
+  $('v_glass').style.setProperty('--v', v + '%');
+  $('v_glass').nextElementSibling.textContent = v;
+  $('gbtn').setAttribute('aria-pressed', v > 50);
+  try {
+    localStorage.setItem('tankglass', v);
+  } catch {}
+}
+$('v_glass').oninput = e => setGlass(+e.target.value);
+$('gbtn').onclick = () => setGlass(glass > 50 ? 30 : 100);
+setGlass(glass);
 $('langs').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
