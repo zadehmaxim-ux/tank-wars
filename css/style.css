@@ -2477,3 +2477,34 @@ html[lang='fa'] #hud * {
 #faces * {
   text-shadow: none;
 }
+
+/* a new version is waiting */
+#newv {
+  position: absolute;
+  z-index: 9;
+  top: max(8px, var(--st));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 130px);
+  padding: 7px 8px 7px 16px;
+  border-radius: 18px;
+  background: #0f2a57f2;
+  box-shadow:
+    0 0 0 3px var(--sun),
+    0 8px 20px #0008;
+  font: 400 17px/1.15 var(--big);
+}
+#newv[hidden],
+#ask:not([hidden]) ~ #newv {
+  display: none;
+}
+#newv .go {
+  width: auto;
+  min-height: 44px;
+  font-size: 19px;
+  padding: 4px 18px;
+  white-space: nowrap;
+}

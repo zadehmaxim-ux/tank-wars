@@ -107,24 +107,37 @@ function onHello(id, m) {
   bans = bans.filter(b => b.k !== 'open' || b.id !== id || b.c === p.rq);
   hallView();
 }
-/* somebody has a newer version than this page: load it, but never in the middle of a game */
+/* somebody has a newer version than this page: offer it with a button, but never in the middle of a game */
+let newest = '';
 function renew(v) {
-  if (net || S.phase !== 'menu') return;
-  try {
-    if (sessionStorage.getItem('tanknew') === String(v)) return;
-    sessionStorage.setItem('tanknew', v);
-    (parent === window ? window : parent).location.reload();
-  } catch {}
+  newest = v;
+  updateView();
 }
+function updateView() {
+  $('newv').hidden = !newest || !!net || S.phase !== 'menu';
+}
+$('newgo').onclick = () => {
+  $('newgo').disabled = true;
+  $('newgo').textContent = 'Updating…';
+  setTimeout(() => {
+    $('newgo').disabled = false;
+    $('newgo').textContent = 'Update';
+  }, 8000); // no connection: let them try again
+  try {
+    (parent === window ? window : parent).location.reload();
+  } catch {
+    location.reload();
+  }
+};
 /* the same for a page that stayed open, or came from the phone's memory, while a newer version went online */
 const EDITION = +((document.querySelector('script[src*="js/room.js?v="]') || {}).src || '').split('?v=')[1] || 0;
 let askedNew = 0;
 async function newer() {
-  if (!EDITION || net || S.phase !== 'menu' || document.hidden || Date.now() - askedNew < 60000) return;
+  if (!EDITION || newest || net || S.phase !== 'menu' || document.hidden || Date.now() - askedNew < 60000) return;
   askedNew = Date.now();
   try {
     const m = /js\/room\.js\?v=(\d+)/.exec(await (await fetch(location.pathname + '?new=' + askedNew, { cache: 'no-store' })).text());
-    if (m && +m[1] > EDITION) renew('e' + m[1]);
+    if (m && +m[1] > EDITION) renew(+m[1]);
   } catch {}
 }
 newer();

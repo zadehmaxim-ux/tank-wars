@@ -101,6 +101,9 @@ if (part === 'menu') {
     await tap(p, `#tclk`);
     await look(p, 'menu');
   }
+  await p.evaluate(() => renew(99));
+  await look(p, 'update');
+  await p.evaluate(() => renew(''));
   for (const t of ['deck', 'heroes', 'friends']) {
     await tap(p, `#nav [data-t="${t}"]`);
     await look(p, t);

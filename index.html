@@ -27,7 +27,7 @@
     } catch (e) {}
   }
   f.onload = function () { fit(); f.focus(); };
-  f.src = location.pathname + '?in' + location.hash;
+  f.src = location.pathname + '?t=' + Date.now() + '&in' + location.hash; // a new address each time, so the phone never shows a stored old version
   fit();
   addEventListener('resize', fit);
   addEventListener('orientationchange', function () { setTimeout(fit, 300); });
@@ -35,7 +35,7 @@
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Lilita+One&family=Nunito:wght@700;800;900&family=Vazirmatn:wght@700;800;900&display=swap">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head><body>
 <main id="stage"><canvas id="gl" aria-hidden="true"></canvas><canvas id="cv" aria-label="Battlefield"></canvas>
 <div id="logo" translate="no"><span>Tank</span>Wars</div>
@@ -47,6 +47,7 @@
 <div id="msg" role="status"></div>
 <button id="wide" class="round" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="snd" class="round" type="button" aria-label="Pause menu"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="4.500" y="4" width="5.500" height="16" rx="2"/><rect x="14" y="4" width="5.500" height="16" rx="2"/></svg></button><button id="help" class="round" type="button" aria-label="Ammo guide" hidden>?</button><div id="eyes" hidden></div><div id="seeing" hidden><span>👁 Watching live</span><button id="unsee" type="button">Stop</button></div><div id="edge" hidden></div><div id="rush" hidden><b>Faster!</b><span></span></div></main>
 <div id="ask" role="alertdialog" hidden><span class="pf" id="askp"></span><span class="who"><b id="askn" translate="no"></b><small id="askt"></small></span><button class="go" id="askyes" type="button">Accept</button><button id="askno" type="button">No</button><i id="askb"></i></div><div id="toast" role="status" hidden></div>
+<div id="newv" role="alertdialog" hidden><b>A new version is ready</b><button class="go" id="newgo" type="button">Update</button></div>
 <div id="up2" hidden><b id="upt"></b><div id="upc"></div><i id="upb"></i></div>
 <section id="panel">
 <div id="menu" class="sheet"><div class="seg" id="modes" aria-label="Opponent"></div>
@@ -86,14 +87,14 @@
 </section>
 <script src="js/lib/three.min.js"></script>
 <script src="js/lib/mqtt.min.js"></script>
-<script src="js/lang.js?v=10"></script>
-<script src="js/room.js?v=10"></script>
-<script src="js/scene3d.js?v=10"></script>
-<script src="js/battle.js?v=10"></script>
-<script src="js/render2d.js?v=10"></script>
-<script src="js/sound.js?v=10"></script>
-<script src="js/ui.js?v=10"></script>
-<script src="js/online.js?v=10"></script>
-<script src="js/hall.js?v=10"></script>
-<script src="js/main.js?v=10"></script>
+<script src="js/lang.js?v=11"></script>
+<script src="js/room.js?v=11"></script>
+<script src="js/scene3d.js?v=11"></script>
+<script src="js/battle.js?v=11"></script>
+<script src="js/render2d.js?v=11"></script>
+<script src="js/sound.js?v=11"></script>
+<script src="js/ui.js?v=11"></script>
+<script src="js/online.js?v=11"></script>
+<script src="js/hall.js?v=11"></script>
+<script src="js/main.js?v=11"></script>
 </body></html>

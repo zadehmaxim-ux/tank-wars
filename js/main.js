@@ -32,6 +32,7 @@ function view() {
   $('people').hidden = !ppl;
   if (ppl && document.activeElement !== $('nick2')) $('nick2').value = nick;
   hallView();
+  updateView();
   $('help').hidden = home || over || lob || gd || dk || ov || (!!net && (mine() || net.watch));
   $('logo').hidden = !menu;
   $('next').textContent = 'Next battle';

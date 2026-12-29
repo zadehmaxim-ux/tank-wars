@@ -119,7 +119,7 @@ function online(code, pub = !code, watch = false) {
   S.phase = 'lobby';
   demo = false;
   shells = [];
-  const url = location.href.split('#')[0].replace(/\?in$/, '') + '#' + code;
+  const url = location.href.split(/[?#]/)[0] + '#' + code;
   $('link').textContent = url;
   $('wa').href =
     'https://wa.me/?text=' + encodeURIComponent(tr("Let's play Tank Wars! Open this link:").replace('\u200f', '') + '\n' + url);
