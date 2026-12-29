@@ -2405,7 +2405,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
   let shellsNow = [];
   function aimCamera(S, texts, dt, shake, calm, pad, show) {
     const many = S.T.length > 2,
-      wide = many ? S.T.length * 310 + 20 - 555 : 240, // how much longer the battlefield is on each side
+      wide = many ? S.T.length * 310 + 20 - 555 : 340, // how much longer the battlefield is on each side
       asp = vw / vh,
       flatView = vw > vh * 1.2,
       top = strip ? 8 : S.phase === 'menu' ? 40 : flatView ? 62 : 96,

@@ -42,13 +42,16 @@ let bans = [], // requests to show, one after the other
   sure = '',
   wish = '', // the player whose room I would like to join
   wishAt = 0,
+  spy = '', // the player whose battle I would like to watch
+  spyAt = 0,
   myRoom = '',
   born = Date.now();
 
 /* what the others may know about me */
-const inBattle = () => !!net && !!net.id && !['lobby', 'over'].includes(S.phase);
-const company = () => !!net && crew().length > 1;
-const myState = () => (inBattle() ? 'battle' : company() ? 'room' : net || ['menu', 'deck'].includes(S.phase) ? 'free' : 'solo');
+const inBattle = () => !!net && !!net.id && !net.watch && !['lobby', 'over'].includes(S.phase);
+const company = () => !!net && !net.watch && crew().length > 1;
+const myState = () =>
+  net && net.watch ? 'watch' : inBattle() ? 'battle' : company() ? 'room' : net || ['menu', 'deck'].includes(S.phase) ? 'free' : 'solo';
 const openRoom = () => (net && net.set.pub && S.phase === 'lobby' && leading() && crew().length < 4 ? net.code : 0);
 const card = () => ({ nm: cleanName(nick), ch: decks.ch[0] });
 const hello = () => line && line.hello({ ...card(), st: myState(), rq: openRoom(), n: net ? crew().length : 0 });
@@ -72,7 +75,7 @@ function onHello(id, m) {
     p = {
       nm: cleanName(m.nm),
       ch: num(m.ch, 0, 4) | 0,
-      st: ['free', 'solo', 'room', 'battle'].includes(m.st) ? m.st : 'free',
+      st: ['free', 'solo', 'room', 'battle', 'watch'].includes(m.st) ? m.st : 'free',
       rq: CODE.test(m.rq) ? m.rq : 0,
       n: num(m.n, 0, 4) | 0,
       old: m.v !== window.tankV,
@@ -125,6 +128,8 @@ function befriend(id, m) {
 function onTell(id, m) {
   const nm = cleanName(m.nm),
     who = { nm, ch: num(m.ch, 0, 4) | 0 };
+  /* whoever writes to me is here, even if this phone has just woken up and not heard a greeting yet */
+  if (!online2(id) && seen.size < 300) seen.set(id, { ...who, st: 'free', rq: 0, n: 0, old: false, at: Date.now() });
   if (m.t === 'friend') {
     if (hall.fr[id]) tell(id, 'friendyes');
     else if (hall.out[id]) {
@@ -174,7 +179,29 @@ function onTell(id, m) {
     if (net && S.phase === 'lobby' && crew().length < 4) {
       bans = bans.filter(b => b.id !== id || b.k === 'friend');
       bans.unshift({ k: 'want', id, c: net.code, nm, ch: who.ch });
-    } else if (!document.hidden) tell(id, 'busy');
+    } else if (!net || net.watch) tell(id, 'alone');
+    else if (!document.hidden) tell(id, 'busy');
+  } else if (m.t === 'alone') {
+    /* that one is in no room any more: then it is an ordinary challenge */
+    if (wish === id && !company()) {
+      wish = '';
+      challenge(id);
+    }
+  } else if (m.t === 'look') {
+    if (inBattle() && (hall.fr[id] || hall.all)) tell(id, 'see', net.code);
+    else if (!document.hidden) tell(id, 'nosee');
+  } else if (m.t === 'see' && CODE.test(m.c)) {
+    if (spy === id && !inBattle() && !company()) {
+      dropAsked();
+      menuOpen = soundOpen = false;
+      endTry();
+      online(m.c, false, true);
+      hello();
+    }
+    spy = '';
+  } else if (m.t === 'nosee') {
+    if (spy === id) toast('This battle cannot be watched right now');
+    spy = '';
   } else if (m.t === 'here' && CODE.test(m.c)) {
     if (wish === id && !inBattle() && !company()) {
       wish = '';
@@ -245,6 +272,14 @@ function wantIn(id) {
   wishAt = Date.now();
   tell(id, 'want');
   toast('Asked ' + p.nm + ' to let you in');
+}
+function spyOn(id) {
+  const p = online2(id);
+  if (!p || (net && company())) return;
+  spy = id;
+  spyAt = Date.now();
+  tell(id, 'look');
+  toast('Opening the battle of ' + p.nm);
 }
 function addFriend(id) {
   const p = online2(id);
@@ -383,26 +418,28 @@ function hallView() {
       `<button type="button" data-a="${a}" data-p="${id}" class="${c}" ${dis ? 'disabled' : ''}>${t}</button>`,
     row = (id, q, kind) => {
       const p = online2(id),
-        free = p && !p.old && (p.st === 'free' || p.st === 'solo'),
+        free = p && !p.old && ['free', 'solo', 'watch'].includes(p.st),
         st = !p
           ? 'Offline'
           : p.old
             ? 'Has to reload the page'
-            : { free: 'Online', solo: 'Online, playing alone', room: 'In a room', battle: 'In a battle' }[p.st],
+            : { free: 'Online', solo: 'Online, playing alone', room: 'In a room', battle: 'In a battle', watch: 'Watching a battle' }[p.st],
         join = p && !p.old && p.rq && !(net && net.code === p.rq),
         play =
           kind === 'inn'
             ? btn('yes', id, 'Accept', 'go') + btn('no', id, 'No')
             : join
               ? btn('join', id, 'Join', 'go')
-              : p
-                ? btn(
-                    'play',
-                    id,
-                    asked[id] || wish === id ? 'Asked' : p.st === 'room' && !p.old ? 'Join' : 'Play',
-                    free || (p.st === 'room' && !p.old) ? 'go' : 'dim',
-                  )
-                : '',
+              : p && p.st === 'battle' && !p.old
+                ? btn('look', id, 'Watch', 'go')
+                : p
+                  ? btn(
+                      'play',
+                      id,
+                      asked[id] || wish === id ? 'Asked' : p.st === 'room' && !p.old ? 'Join' : 'Play',
+                      free || (p.st === 'room' && !p.old) ? 'go' : 'dim',
+                    )
+                  : '',
         more =
           kind === 'fr'
             ? btn('del', id, sure === id ? 'Remove?' : '✕', sure === id ? 'red' : 'x')
@@ -427,6 +464,7 @@ $('plist').onclick = e => {
   if (a !== 'del') sure = '';
   if (a === 'yes' || a === 'no') answer({ k: 'friend', id }, a === 'yes');
   if (a === 'add') addFriend(id);
+  if (a === 'look' && p) spyOn(id);
   if (a === 'play' && p) {
     if (p.old) toast(p.nm + ' has an old version and must open the page again');
     else if (p.st === 'battle') toast(p.nm + ' is in a battle right now');
@@ -484,6 +522,10 @@ function hallTick() {
       toast((p ? p.nm : 'The player') + ' did not answer');
       delete asked[id];
     }
+  if (spy && now - spyAt > 9000) {
+    toast('No answer');
+    spy = '';
+  }
   if (wish && now - wishAt > ASKT * 1000) {
     toast('No answer');
     wish = '';
@@ -505,9 +547,17 @@ function hallTick() {
   hallView();
 }
 function hallStart() {
-  line = window.tankHall(hall.id, onHello, onTell, id => {
-    seen.delete(id);
-    hallView();
-  });
+  line = window.tankHall(
+    hall.id,
+    onHello,
+    onTell,
+    id => {
+      seen.delete(id);
+      hallView();
+    },
+    hello,
+  );
+  /* always greet with what is true now, not with what was true before the phone slept */
+  document.addEventListener('visibilitychange', () => !document.hidden && hello());
   setInterval(hallTick, 400);
 }

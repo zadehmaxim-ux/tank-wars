@@ -21,7 +21,8 @@
 - **Nachwirkungen:** Inferno brennt weiter, Swift friert ein (nur Standardgranaten), Heavy nimmt die Zielhilfe, Laser und Megaray schalten die Laserabwehr einmal ab.
 - **Verteidigung:** Energy Shield, Steel Armour, Mirror, Repair und Laser Pack.
 - **Laser:** Es verteidigt immer der Spieler, auf den die Granate zufliegt.
-- Wer 60 Sekunden weg ist, scheidet aus. Geht der Host, übernimmt der Nächste.
+- **Weg oder eingeschlafen:** Wer eine andere App öffnet, hält niemanden auf. Nach 4 Sekunden geht es ohne ihn weiter, kommt er zurück, holt er auf. Nach 60 Sekunden scheidet er aus, wer die Seite schließt sofort. Geht der Host, übernimmt der Nächste.
+- **Zuschauen:** Neben Spielern „In a battle“ steht „Watch“. Zuschauer sehen die Partie live und bleiben auch für die nächste dabei.
 
 ## Ins Internet stellen
 

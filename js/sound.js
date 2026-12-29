@@ -1,11 +1,12 @@
 /* ===== sound: two pieces of music, two short tunes and drawn-in-code effects, each group with its own volume ===== */
-const AU = { menu: 0.7, battle: 0.5, fx: 0.85, on: { menu: true, battle: true, fx: true } };
+const AU = { menu: 0.7, battle: 0.5, fx: 0.85, on: { menu: true, battle: false, fx: true }, v: 2 }; // music in battle only for those who switch it on
 try {
   const o = JSON.parse(localStorage.getItem('tankaudio') || 'null');
   if (o)
     for (const q of ['menu', 'battle', 'fx']) {
       AU[q] = clamp(Number(o[q]) || 0, 0, 1);
       AU.on[q] = !o.on || o.on[q] !== false;
+      if (q === 'battle' && o.v !== 2) AU.on[q] = false; // saved before that became the rule
     }
 } catch {}
 const LOOP = { menu: 80, battle: 57.6, rush: (96 * 60) / 132 };
@@ -98,7 +99,7 @@ function sting(n) {
       if (!b || S.phase !== 'over') return;
       const s = AC.createBufferSource();
       s.buffer = b;
-      s.connect(bus.battle);
+      s.connect(bus.fx); // the short tune at the end counts as an effect
       s.start();
     });
 }

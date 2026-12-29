@@ -2300,3 +2300,45 @@ body.canfull #wide {
 .upg.def em {
   background: #12813a;
 }
+
+/* ===== watching a battle ===== */
+#eyes[hidden],
+#seeing[hidden] {
+  display: none;
+}
+#eyes {
+  position: absolute;
+  z-index: 5;
+  top: calc(max(8px, var(--st)) + 60px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 12px;
+  border-radius: 12px;
+  background: #0b1f45cc;
+  color: #fff;
+  font-size: 15px;
+}
+#seeing {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 8px 6px 18px;
+  border-radius: 18px;
+  background: #0b1f45dd;
+  color: #fff;
+  font-size: 18px;
+}
+#seeing button {
+  min-height: 44px;
+  padding: 4px 18px;
+}
+body.watch #lobby > :not(.hd):not(#net):not(#seats):not(.two),
+body.watch #lppl,
+body.watch #lpub {
+  display: none;
+}

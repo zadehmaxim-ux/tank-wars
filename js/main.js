@@ -32,7 +32,7 @@ function view() {
   $('people').hidden = !ppl;
   if (ppl && document.activeElement !== $('nick2')) $('nick2').value = nick;
   hallView();
-  $('help').hidden = home || over || lob || gd || dk || ov || (!!net && mine());
+  $('help').hidden = home || over || lob || gd || dk || ov || (!!net && (mine() || net.watch));
   $('logo').hidden = !menu;
   $('next').textContent = 'Next battle';
   $('next').disabled = false;
@@ -46,7 +46,11 @@ function view() {
   const gu = !home && !over && !lob && !gd && !dk && !ov && guard() >= 0;
   $('guard').hidden = !gu;
   if (gu) guardView();
-  $('play').hidden = home || over || lob || gd || dk || ov || gu;
+  const see = !!net && !!net.watch;
+  document.body.classList.toggle('watch', see);
+  $('seeing').hidden = !see || home || over || lob || ov;
+  if (!net || see) $('eyes').hidden = true;
+  $('play').hidden = home || over || lob || gd || dk || ov || gu || see;
   $('hud').hidden = home || lob || dk;
   if (lob) {
     lobbyView();
@@ -202,8 +206,9 @@ $('copy').onclick = () => {
   }
 };
 $('help').onclick = () => {
-  if (S.phase === 'aim' && !(net && mine())) guide();
+  if (S.phase === 'aim' && !(net && (mine() || net.watch))) guide();
 };
+$('unsee').onclick = () => net && leave();
 $('gok').onclick = endGuide;
 $('gdemo').onclick = show;
 pick('dpics', i => {
@@ -332,7 +337,8 @@ const hear3 = q => {
 };
 $('mute').onclick = () => {
   const v = !(AU.on.menu || AU.on.battle || AU.on.fx);
-  for (const q in AU.on) AU.on[q] = v;
+  if (!v) AU.was = { ...AU.on };
+  AU.on = v ? { menu: true, battle: false, fx: true, ...AU.was } : { menu: false, battle: false, fx: false };
   setVol();
   audioView();
 };

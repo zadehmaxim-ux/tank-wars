@@ -456,7 +456,7 @@ function party(i) {
 }
 function ending(w) {
   soundOpen = menuOpen = false;
-  const won = w >= 0 && (net ? ally(w, net.me) : two() || !w);
+  const won = w >= 0 && (net ? net.watch || ally(w, net.me) : two() || !w);
   sting(won ? 'win' : 'lose');
   const sad = t => `<div class="lose">${face(t.ch, ['mad', 'shock', 'cry', 'angry', 'cry'][t.ch])}</div>`,
     losers = w < 0 ? [] : S.T.filter((_, i) => !ally(i, w));
@@ -633,15 +633,17 @@ function pauseView() {
     ask = asking;
   $('ptitle').textContent = ask === 'quit' ? 'Give up?' : ask === 'exit' ? 'Leave the battle?' : net ? 'Menu' : 'Paused';
   $('ptext').textContent = ask
-    ? net
-      ? crowd()
-        ? 'Your tank is destroyed. The others play on.'
-        : 'Your friend wins this battle.'
-      : ask === 'exit'
-        ? 'This battle will not be saved.'
-        : two()
-          ? CH[S.T[1 - S.turn].ch].n + ' wins this battle.'
-          : 'The enemy wins this battle.'
+    ? net && net.watch
+      ? 'You only watch. The battle goes on without you.'
+      : net
+        ? crowd()
+          ? 'Your tank is destroyed. The others play on.'
+          : 'Your friend wins this battle.'
+        : ask === 'exit'
+          ? 'This battle will not be saved.'
+          : two()
+            ? CH[S.T[1 - S.turn].ch].n + ' wins this battle.'
+            : 'The enemy wins this battle.'
     : net
       ? 'The battle keeps running online.'
       : '';
@@ -650,7 +652,7 @@ function pauseView() {
   document.querySelector('#pause .grid').hidden = !!ask;
   document.querySelector('#pause .ask').hidden = !ask;
   $('pyes').textContent = ask === 'exit' ? 'Leave' : 'Give up';
-  $('pquit').hidden = !play || (!!net && (net.out.has(net.me) || S.T[net.me].hp <= 0));
+  $('pquit').hidden = !play || (!!net && (net.watch || net.out.has(net.me) || S.T[net.me].hp <= 0));
   $('pagain').hidden = !!net || !play;
 }
 function giveUp() {
@@ -685,6 +687,10 @@ function exitNow() {
   endTry();
   menuOpen = soundOpen = false;
   asking = '';
+  if (net && net.watch) {
+    leave();
+    return;
+  }
   if (net) {
     netQuit();
     setTimeout(() => {
@@ -726,7 +732,7 @@ function audioView() {
     document.querySelector('.tg[data-k=' + q + ']').setAttribute('aria-pressed', AU.on[q]);
   }
   const any = AU.on.menu || AU.on.battle || AU.on.fx;
-  $('mute').textContent = any ? 'Mute all' : 'Turn all on';
+  $('mute').textContent = any ? 'Mute all' : 'Sound on';
   $('aclose').hidden = !soundOpen;
 }
 function navView() {

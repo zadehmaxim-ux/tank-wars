@@ -2,9 +2,10 @@
    Every phone runs the whole battle itself. Only decisions travel: angle, power and shell of each shot, and the moment of a
    laser. After each shot one phone (the referee) sends the official result and the others take it over, so all stay equal.
    Shots and results are kept as short lists, so a phone that was asleep for a moment can catch up. */
-const LOG = 10,
+const LOG = 14,
   AWAY = 60,
-  PREP = 75; // LOG: how many shots back a phone can catch up, AWAY: seconds until a missing player is out, PREP: seconds to choose a deck
+  GRACE = 4, // seconds the others wait for a phone that has dropped out before they play on
+  PREP = 75; // LOG: how many shots back a phone can catch up, AWAY: seconds until a missing player is out for good, PREP: seconds to choose a deck
 const send = p => {
     if (room) room.presence(p);
   },
@@ -27,7 +28,7 @@ const folks = () =>
   room && net
     ? room
         .peers()
-        .filter(p => of(p).g === net.code)
+        .filter(p => of(p).g === net.code && !of(p).w)
         .sort(
           (a, b) => (of(b).h ? 1 : 0) - (of(a).h ? 1 : 0) || num(of(a).j, 0, 1e15) - num(of(b).j, 0, 1e15) || (a.peer < b.peer ? -1 : 1),
         )
@@ -43,9 +44,18 @@ const leading = () => {
 const crew = () => folks().slice(0, 4);
 const teamOf = (p, i) => net.tm[p.peer] ?? i % 2;
 const peerAt = i => (room ? room.peers().find(p => p.peer === net.pl[i] && of(p).g === net.code) : null);
-/* the referee: first in line among those who play this battle */
+/* in the room and awake */
+const here = i => {
+  const p = peerAt(i);
+  return p && (p.sameTab || !of(p).zz) ? p : null;
+};
+const fighting = () => !!net && !!net.id && !net.watch && !['lobby', 'over', 'menu'].includes(S.phase);
+window.tankStill = () => fighting() && (document.hidden || Date.now() - (net.at || Date.now()) > 2500);
+/* the people who only look on */
+const viewers = () => (room && net ? room.peers().filter(p => of(p).g === net.code && of(p).w) : []);
+/* the referee: first in line among those who play this battle and are awake. A phone that has just woken up catches up first */
 const referee = () => {
-  const f = folks().find(p => net.pl.includes(p.peer));
+  const f = folks().find(p => net.pl.includes(p.peer) && (p.sameTab ? !(net.back > 0) : !of(p).zz));
   return !!f && f.sameTab;
 };
 
@@ -56,7 +66,7 @@ const setHash = h => {
     } catch {}
 };
 /* pub: the room is announced to everybody who has the game open */
-function online(code, pub = !code) {
+function online(code, pub = !code, watch = false) {
   let host = !code;
   if (code) {
     try {
@@ -95,6 +105,15 @@ function online(code, pub = !code) {
     sent: '',
     last: 0,
     look: 0,
+    watch, // only looking on
+    wq: 1, // which picture of the battle this phone is waiting for
+    ws: 0, // seconds without a battle to look at
+    fresh: false, // has seen the room before the battle began
+    holes: [],
+    met: new Set(),
+    late: 0,
+    back: 0,
+    at: 0,
   };
   S.wins = [0, 0];
   S.phase = 'lobby';
@@ -105,7 +124,7 @@ function online(code, pub = !code) {
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent("Let's play Tank Wars! Open this link:\n" + url);
   $('nick').value = nick;
   room = window.tankRoom(code);
-  send({ g: code, h: host ? 1 : 0, j: Date.now(), nm: cleanName(nick), ch: decks.ch[0] });
+  send({ g: code, w: watch ? net.wq : null, h: host ? 1 : 0, j: Date.now(), nm: cleanName(nick), ch: decks.ch[0] });
   lobbyKey = '';
   view();
 }
@@ -143,15 +162,19 @@ function lobbyView() {
   status(
     !online2
       ? 'Connecting…'
-      : !self
-        ? 'This room is full (4 players)'
-        : busy
-          ? 'A battle is running. You join the next one'
-          : lead
-            ? why || (n === 2 ? 'Ready! Up to 4 can play' : 'Ready!')
-            : l
-              ? 'Waiting for ' + cleanName(of(l).nm) + ' to start'
-              : 'Waiting for the host…',
+      : net.watch
+        ? net.fresh
+          ? 'You are watching. The next battle starts soon'
+          : 'Loading the battle…'
+        : !self
+          ? 'This room is full (4 players)'
+          : busy
+            ? 'A battle is running. You join the next one'
+            : lead
+              ? why || (n === 2 ? 'Ready! Up to 4 can play' : 'Ready!')
+              : l
+                ? 'Waiting for ' + cleanName(of(l).nm) + ' to start'
+                : 'Waiting for the host…',
   );
   const key = JSON.stringify([
     c.map((p, i) => [p.peer, of(p).nm, of(p).ch, teamOf(p, i), net.score[p.peer]]),
@@ -284,8 +307,12 @@ function enter(st) {
     hold: '',
     prep: 0,
     sent: '',
+    holes: [],
+    late: 0,
+    slow: -1,
+    st, // so that people who come to watch can be told how it began
   });
-  net.me = net.pl.indexOf(room.peers().find(p => p.sameTab).peer);
+  net.me = net.watch ? -1 : net.pl.indexOf(room.peers().find(p => p.sameTab).peer);
   S.R = st.R.map((r, i) => ({
     team: num(r.team, 0, n - 1) | 0,
     z: num(r.z, 0, n - 1) | 0,
@@ -370,8 +397,8 @@ function tellStep(end) {
   send({ fl: { id: net.id, n: S.n, st: end ? 1e9 : stepN, aa: net.air, h: net.airLog } });
 }
 function remoteStep() {
-  const p = peerAt(S.def);
-  if (!p || net.out.has(S.def)) return 1e9;
+  const p = here(S.def);
+  if (!p || net.out.has(S.def) || net.slow === S.n) return 1e9;
   const o = of(p).fl;
   if (!o || o.id !== net.id || o.n < S.n) return 0;
   let a = o.aa;
@@ -421,6 +448,7 @@ function netFinish() {
     },
   ].slice(-LOG);
   send({ sums: { id: net.id, s: net.sums } });
+  net.holes.push(...exl.slice(0, 24));
   close();
 }
 function takeResult(m) {
@@ -442,6 +470,7 @@ function takeResult(m) {
   S.F = (m.f || []).slice(0, 40).map(f => ({ x: num(f[0], -EXT, W + EXT), n: num(f[1], 0, 6), d: num(f[2], 1, 10) }));
   if (H0) S.H = H0;
   H0 = null;
+  net.holes.push(...(Array.isArray(m.x) ? m.x : []).slice(0, 24));
   for (const e of (m.x || []).slice(0, 24)) crater(num(e[0], -EXT, W + EXT), num(e[1], -50, 2000), num(e[2], 0, 200) * DIG);
   S.rs = m.rs | 0;
   net.sums = [...net.sums, m].slice(-LOG);
@@ -466,13 +495,13 @@ function netRoll() {
       return;
     }
   }
-  const me = S.T[net.me],
+  const me = S.T[net.me] || S.T[S.turn],
     said = net.pl.map((_, i) => {
       const o = i === net.me ? null : of(peerAt(i)).roll;
       return o && o.id === net.id && o.n === key ? o : null;
     }),
     k2 = key + '/' + me.x.toFixed(0) + '/' + ready + chosen;
-  if (k2 !== net.sent && (ready || clock - net.last > 0.12)) {
+  if (!net.watch && k2 !== net.sent && (ready || clock - net.last > 0.12)) {
     net.sent = k2;
     net.last = clock;
     send({ roll: { id: net.id, n: key, x: +me.x.toFixed(1), k: crushed, u: chosen, e: ready ? 1 : 0 } });
@@ -486,7 +515,7 @@ function netRoll() {
     squash(o.k);
   });
   if (!referee() || !ready) return;
-  const open = net.pl.some((_, i) => i !== net.me && S.T[i].hp > 0 && !net.out.has(i) && peerAt(i) && !(said[i] && said[i].e));
+  const open = net.pl.some((_, i) => i !== net.me && S.T[i].hp > 0 && !net.out.has(i) && here(i) && !(said[i] && said[i].e));
   if (open && S.rl > -4 - (pickNow() ? PICKT : 0)) return;
   const m = {
     n: key,
@@ -514,6 +543,10 @@ function takeRoll(m) {
 }
 /* asleep for too long: nothing left to catch up with */
 function tooLate() {
+  if (net.watch) {
+    ask4();
+    return;
+  }
   send({ quit: net.id });
   toLobby();
   say('You were away too long', 3);
@@ -534,8 +567,158 @@ function endNow() {
   close();
 }
 
+/* ----- watching ----- */
+const LIFE = ['net', 'jam', 'burn', 'ice', 'zap', 'fog', 'sh', 'arm', 'mir', 'shots', 'fired'];
+/* the referee hands somebody who comes in later a picture of the battle, always from the start of a turn */
+function picture() {
+  const r1 = v => +(+v).toFixed(1);
+  return {
+    st: net.st,
+    ph: S.phase === 'roll' ? 1 : 0,
+    n: S.n,
+    t: S.turn,
+    w: S.wind,
+    pt: +S.pt.toFixed(3),
+    tl: r1(S.tl || 0),
+    rl: r1(S.rl || 0),
+    ru: S.rush ? 1 : 0,
+    f: S.first | 0,
+    lt: S.lt,
+    rs: S.rs,
+    T: S.T.map(t => [r1(t.x), r1(t.a), t.dir, t.gun, t.hp, t.tg, t.ch, t.deck, t.ammo, t.lv, LIFE.map(k => t[k] | 0)]),
+    A: S.A.map(q => [q.hp, q.ammo]),
+    B: S.B.map(b => Math.round(b.hp)),
+    C: S.C.map(q => [q.x, q.y, q.w, q.a, q.amp, q.sp, q.ph, q.side, q.hp].map(v => +(+v).toFixed(3))),
+    F: S.F.map(f => [r1(f.x), f.n, f.d]),
+    h: net.holes,
+  };
+}
+let snapT = 0;
+function audience() {
+  const v = viewers();
+  for (const p of v)
+    if (!net.met.has(p.peer)) {
+      net.met.add(p.peer);
+      if (net.id) toast(cleanName(of(p).nm) + ' is watching');
+    }
+  const e = $('eyes'),
+    n = v.length && net.id ? '👁 ' + v.length : '';
+  if (e.textContent !== n) e.textContent = n;
+  e.hidden = !n;
+  if (snapT && Date.now() > snapT) {
+    snapT = 0;
+    send({ snap: null });
+  }
+  if (!net.id || !v.length || !['aim', 'roll'].includes(S.phase) || net.hold || !referee()) return;
+  const key = net.id + '/' + S.n + S.phase,
+    q = v.filter(p => of(p).wn !== 1).map(p => p.peer + '/' + of(p).w);
+  if (!q.length || (snapT && net.snapKey === key + q.join())) return;
+  net.snapKey = key + q.join();
+  snapT = Date.now() + 6000;
+  send({ snap: { q, d: picture() } });
+}
+/* ask for a new picture */
+function ask4() {
+  net.wq++;
+  net.id = 0;
+  net.fresh = false;
+  net.ws = 0;
+  S.phase = 'lobby';
+  send({ w: net.wq, wn: null });
+  view();
+}
+function watchTick(dt) {
+  const ps = folks();
+  if (!net.id && !net.fresh) {
+    const id = room.peers().find(p => p.sameTab).peer + '/' + net.wq;
+    for (const p of ps) {
+      const o = of(p).snap;
+      if (o && Array.isArray(o.q) && o.q.includes(id) && o.d) {
+        try {
+          paint(o.d);
+          net.fresh = true;
+          send({ wn: 1 });
+        } catch {
+          leave();
+          toast('Could not open the battle');
+        }
+        return true;
+      }
+    }
+  }
+  net.ws = ps.length && (net.id || net.fresh) ? 0 : net.ws + dt;
+  if (net.ws > (ps.length ? 40 : net.id ? 8 : 15)) {
+    leave();
+    toast('The battle is over');
+    return true;
+  }
+  return false;
+}
+/* build the battle from such a picture. Everything in it comes from outside, so every value is checked */
+function paint(d) {
+  const st = d.st,
+    ok = a => Array.isArray(a);
+  if (!st || ![st.pl, st.R, st.nm, st.wins, d.T, d.A, d.B, d.C].every(ok) || st.pl.length < 2 || st.pl.length > 4) throw 0;
+  if ([st.R, d.T, d.A].some(a => a.length !== st.pl.length)) throw 0;
+  enter(st);
+  const g = (a, i, lo, hi) => num(ok(a) ? a[i] : 0, lo, hi),
+    n = S.T.length;
+  net.holes = (ok(d.h) ? d.h : []).slice(0, 400);
+  for (const e of net.holes) crater(num(e[0], -EXT, W + EXT), num(e[1], -50, 2000), num(e[2], 0, 200) * DIG);
+  S.T.forEach((t, i) => {
+    const q = ok(d.T[i]) ? d.T[i] : [];
+    t.x = g(q, 0, -EXT, W + EXT);
+    t.a = g(q, 1, -5, 88);
+    t.dir = q[2] < 0 ? -1 : 1;
+    arm(i, ok(q[7]) ? q[7] : [], g(q, 6, 0, 4));
+    t.gun = g(q, 3, 0, 14) | 0;
+    t.hp = g(q, 4, 0, t.max);
+    t.tg = g(q, 5, -1, n - 1) | 0;
+    t.ammo = t.ammo.map((_, k) => g(q[8], k, 0, 99) | 0);
+    t.lv = t.lv.map((_, k) => g(q[9], k, 0, MAXLV) | 0);
+    LIFE.forEach((k, j) => (t[k] = g(q[10], j, 0, 99) | 0));
+    t.y = level2(t);
+    t.rip = t.hp <= 0;
+  });
+  S.A.forEach((q, i) => {
+    q.hp = g(d.A[i], 0, 0, BASEHP);
+    q.ammo = g(d.A[i], 1, 0, 15) | 0;
+  });
+  S.B.forEach((b, i) => (b.hp = g(d.B, i, -2000, 100)));
+  S.C.forEach((q, i) => ['x', 'y', 'w', 'a', 'amp', 'sp', 'ph', 'side', 'hp'].forEach((k, j) => (q[k] = g(d.C[i], j, -EXT, W + EXT))));
+  S.F = (ok(d.F) ? d.F : []).slice(0, 40).map(f => ({ x: num(f[0], -EXT, W + EXT), n: num(f[1], 0, 6), d: num(f[2], 1, 10) }));
+  S.n = num(d.n, 0, 1e4) | 0;
+  S.turn = num(d.t, 0, n - 1) | 0;
+  S.wind = num(d.w, -30, 30);
+  S.pt = num(d.pt, 0, 1e6);
+  S.rush = !!d.ru;
+  S.first = num(d.f, 0, n - 1) | 0;
+  S.lt = (ok(d.lt) ? d.lt : []).slice(0, 4).map(v => num(v ?? -1, -1, n - 1) | 0);
+  S.rs = d.rs | 0;
+  shells = [];
+  parts = [];
+  if (d.ph) {
+    roll();
+    S.rl = num(d.rl, 0, ROLLT);
+  } else {
+    S.phase = 'aim';
+    S.tl = num(d.tl, 0, 60);
+  }
+  view();
+}
+
 function netTick(dt) {
   if (!room) return;
+  const now = Date.now();
+  if (net.at && now - net.at > 2500) {
+    net.back = 2.5; // this phone has slept
+    net.miss = [];
+  }
+  net.at = now;
+  net.back = Math.max(0, net.back - dt);
+  if (net.watch) {
+    if (watchTick(dt)) return;
+  } else audience();
   const ps = folks(),
     l = leader();
   if (l && of(l).h) net.seen = true;
@@ -547,13 +730,14 @@ function netTick(dt) {
       net.set = { map: num(b.map, 0, 5) | 0, mv: num(b.mv, 0, 2) | 0, clk: b.clk !== false, teams: !!b.teams, pub: !!b.pub };
       net.tm = {};
       if (b.t && typeof b.t === 'object') for (const q of ps) if (q.peer in b.t) net.tm[q.peer] = b.t[q.peer] ? 1 : 0;
-      if (b.open && S.phase === 'over') toLobby();
+      if (b.open) net.fresh = true;
+      if (b.open && (S.phase === 'over' || (net.watch && S.phase !== 'lobby'))) toLobby();
     }
     const st = o.st,
       self = ps.find(p => p.sameTab);
     if (
       st &&
-      self &&
+      (self || (net.watch && net.fresh)) &&
       st.k > net.k &&
       Array.isArray(st.pl) &&
       Array.isArray(st.R) &&
@@ -563,7 +747,7 @@ function netTick(dt) {
       st.pl.length < 5 &&
       st.R.length === st.pl.length
     ) {
-      if (st.pl.includes(self.peer)) {
+      if (net.watch || st.pl.includes(self.peer)) {
         enter(st);
         return;
       }
@@ -584,12 +768,15 @@ function netTick(dt) {
   let changed = false;
   net.pl.forEach((q, i) => {
     if (i === net.me) return;
-    const p = peerAt(i);
-    net.miss[i] = p || !live ? 0 : (net.miss[i] || 0) + dt;
-    if (!net.out.has(i) && ((p && of(p).quit === net.id) || (ref && net.miss[i] > AWAY))) {
+    const p = peerAt(i),
+      was = net.miss[i] || 0;
+    if (live) net.miss[i] = here(i) ? 0 : was + dt;
+    const left = room.gone(q) || (p && of(p).quit === net.id);
+    if (!net.out.has(i) && (left || (ref && net.miss[i] > AWAY))) {
       net.out.add(i);
       changed = true;
-    }
+      toast(name(i) + (left ? ' has left the battle' : ' was away too long'));
+    } else if (was <= GRACE && net.miss[i] > GRACE && S.T[i].hp > 0 && !net.out.has(i)) toast(name(i) + ' is offline. The battle goes on');
   });
   for (const p of others()) {
     const o = of(p).out;
@@ -637,10 +824,11 @@ function netTick(dt) {
           i !== net.me &&
           S.T[i].hp > 0 &&
           !net.out.has(i) &&
-          (!peerAt(i) || (S.n === 0 && (of(peerAt(i)).rdy !== net.id || !S.T[i].armed))),
+          !(net.miss[i] > GRACE) &&
+          (!here(i) || (S.n === 0 && (of(peerAt(i)).rdy !== net.id || !S.T[i].armed))),
       );
     net.hold = w.map(name).join(', ');
-    if (!live) {
+    if (!live || net.back > 0) {
       net.hold = 'connection';
       say('Connecting again…', 0.5);
     } else if (w.length) say('Waiting for ' + net.hold + '…', 0.5);
@@ -691,7 +879,10 @@ function netTick(dt) {
       tooLate();
       return;
     }
-    if (net.out.has(S.turn)) {
+    /* nobody has to wait for a player who is gone, asleep or stuck */
+    if (S.clk && !S.tl && !net.hold) net.late += dt;
+    else net.late = 0;
+    if (net.out.has(S.turn) || net.miss[S.turn] > GRACE || net.late > 8) {
       if (ref) {
         logShot({ skip: 1, by: S.turn });
         skip();

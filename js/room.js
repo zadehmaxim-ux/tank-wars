@@ -10,7 +10,7 @@ const redial = list => {
 };
 /* The live connection of a room. Every phone sends its small game state through two free public message servers at once,
    so one of them being down does not stop a battle. Sent are only the room code, the nickname and the moves. */
-window.tankV = 6; // phones with different numbers cannot play together
+window.tankV = 7; // phones with different numbers cannot play together
 const brokers = () => window.tankServers || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 window.tankRoom = code => {
   const LIST = brokers();
@@ -18,14 +18,16 @@ window.tankRoom = code => {
   const me = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''),
     topic = 'jang-tank-7f3k/v' + window.tankV + '/' + code,
     state = {},
-    P = new Map();
+    P = new Map(),
+    gone = new Map(); // phones that closed the page or left on purpose
   let seq = 0,
+    ear = 0, // when this phone last heard anything, its own messages included
     due = null,
     all = false,
     quick = new Set(),
     stop = false;
   const cs = LIST.map(u => {
-    const c = mqtt.connect(u, { reconnectPeriod: 2000, connectTimeout: 8000, keepalive: 15, clean: true, queueQoSZero: false });
+    const c = mqtt.connect(u, { reconnectPeriod: 1200, connectTimeout: 8000, keepalive: 15, clean: true, queueQoSZero: false });
     c.on('connect', () => c.subscribe(topic, () => out(true)));
     c.on('error', () => {});
     c.on('message', (t, b) => hear(b));
@@ -38,6 +40,9 @@ window.tankRoom = code => {
   };
   const out = full => {
     if (stop) return;
+    /* zz: this phone is in a battle but the game stands still, because the screen is off or another app is open */
+    if (window.tankStill && window.tankStill()) state.zz = 1;
+    else delete state.zz;
     if (full) post({ p: me, s: ++seq, d: state });
     else post({ p: me, s: ++seq, q: Object.fromEntries([...quick].map(k => [k, state[k] ?? null])) });
     quick.clear();
@@ -50,16 +55,24 @@ window.tankRoom = code => {
     } catch {
       return;
     }
-    if (!m || typeof m.p !== 'string' || m.p === me) return;
+    if (!m || typeof m.p !== 'string') return;
+    ear = Date.now();
+    if (m.p === me) return;
     if (m.bye) {
       P.delete(m.p);
+      if (gone.size < 60) gone.set(m.p, Number(m.s) || 0);
       return;
+    }
+    if (gone.has(m.p)) {
+      if (!(m.s > gone.get(m.p))) return;
+      gone.delete(m.p);
     }
     const o = P.get(m.p);
     if (o && !(m.s > o.s)) return;
     if (m.q && typeof m.q === 'object') {
       if (!o) return;
       for (const k of FAST) if (k in m.q) o.presence[k] = m.q[k];
+      delete o.presence.zz;
       o.s = m.s;
       o.at = Date.now();
       return;
@@ -69,14 +82,14 @@ window.tankRoom = code => {
     if (!o) out(true);
   };
   const beat = setInterval(() => out(true), 2500);
-  const bye = () => post({ p: me, bye: 1 });
-  const back = () => {
-    if (!document.hidden) out(true);
-  };
+  const bye = () => post({ p: me, bye: 1, s: ++seq });
+  const back = () => out(true);
   document.addEventListener('visibilitychange', back);
   addEventListener('pagehide', bye);
   return {
-    ok: () => cs.some(c => c.connected),
+    /* connected and really hearing something: a dead line often still looks open */
+    ok: () => cs.some(c => c.connected) && Date.now() - ear < 7000,
+    gone: p => gone.has(p),
     peers() {
       const n = Date.now();
       for (const [k, p] of P) if (n - p.at > 10000) P.delete(k);
@@ -110,16 +123,15 @@ window.tankRoom = code => {
 };
 
 /* The meeting place of everybody who has the game open. "hello" goes to all, "tell" to one player and is repeated until it has arrived */
-window.tankHall = (me, onHello, onTell, onBye) => {
+window.tankHall = (me, onHello, onTell, onBye, onReady = () => {}) => {
   const base = 'jang-tank-7f3k/hall1',
     mine = base + '/' + me,
     ID = /^[0-9a-f]{16}$/,
     had = new Set(),
     wait = new Map();
-  let last = null;
   const cs = brokers().map(u => {
-    const c = mqtt.connect(u, { reconnectPeriod: 2000, connectTimeout: 8000, keepalive: 15, clean: true, queueQoSZero: false });
-    c.on('connect', () => c.subscribe([base, mine], () => last && hello(last)));
+    const c = mqtt.connect(u, { reconnectPeriod: 1200, connectTimeout: 8000, keepalive: 15, clean: true, queueQoSZero: false });
+    c.on('connect', () => c.subscribe([base, mine], () => onReady()));
     c.on('error', () => {});
     c.on('message', (t, b) => hear(t, b));
     return c;
@@ -137,7 +149,6 @@ window.tankHall = (me, onHello, onTell, onBye) => {
   };
   const key = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(36)).join('');
   function hello(o) {
-    last = o;
     post(base, { ...o, p: me, v: window.tankV, i: key() });
   }
   function hear(t, b) {
@@ -165,9 +176,6 @@ window.tankHall = (me, onHello, onTell, onBye) => {
     }
   }, 1500);
   addEventListener('pagehide', () => post(base, { p: me, bye: 1, i: key() }));
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && last) hello(last);
-  });
   return {
     ok: () => cs.some(c => c.connected),
     hello,

@@ -63,8 +63,7 @@ if (part === 'open') {
     await until(async () => /Max\s*In a battle/.test(await text(D, '#plist')), 8000),
     await text(D, '#plist'),
   );
-await D.click(btn('play', a));
-  check('says that the player is in a battle', /in a battle/.test(await text(D, '#toast')) && (await state(D)).ph === 'menu');
+  check('and offers to watch', (await text(D, btn('look', a))) === 'Watch');
 }
 if (part === 'friends') {
   const [A, B, C] = [await open(0), await open(1), await open(2)];

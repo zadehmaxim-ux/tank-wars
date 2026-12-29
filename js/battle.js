@@ -332,7 +332,9 @@ const flat = (p, r) => {
   });
 };
 /* 3 or 4 players: a longer battlefield. Everyone gets a zone of their own, at its own height, with a hill between neighbours */
-const FAR = 240; // how much further out both sides of a duel stand
+const FAR = 240, // how much further out both sides of a duel stand
+  POST = 62 + FAR + 110; // the air defence of a duel stands at the very end of each side, this far outside the middle part
+const HOME = 240; // and with more players this far from the middle of the own zone
 const ZONE = 620,
   zoneX = z => W / 2 + (z - (S.R.length - 1) / 2) * ZONE;
 function landMany() {
@@ -366,11 +368,17 @@ function landMany() {
     if (x > right) y += (x - right) * 0.12;
     S.H.push(y);
   }
-  S.lim = S.R.map(r => [left + r.z * ZONE + (r.z ? 62 : 30), left + (r.z + 1) * ZONE - (r.z < n - 1 ? 62 : 30)]); // nobody leaves the own zone
+  /* nobody leaves the own zone, and the own air defence closes it at the back */
+  S.lim = S.R.map(r => {
+    const c = zoneX(r.z),
+      back = HOME - 80,
+      front = r.z === (r.side ? 0 : n - 1) ? 280 : 248;
+    return r.side ? [c - front, c + back] : [c - back, c + front];
+  });
   S.P = S.R.map(r => {
     const d = r.side ? -1 : 1,
       c = zoneX(r.z);
-    flat(c - d * 165, 48);
+    flat(c - d * HOME, 48);
     return [-50, 32, 114].map(v => {
       const p = c + d * v;
       flat(p, 32);
@@ -405,8 +413,8 @@ function landDuel() {
     const u = (x - cx) / wd;
     if (m.shape === 'peak') y += h * Math.max(0, 1 - Math.abs(u) / 1.75) ** 1.25 + (Math.abs(u) < 1.6 ? Math.sin(x * 0.16 + a) * 5 : 0);
     else y += h * Math.exp(-(u * u));
-    if (x < -60 - FAR) y += (-60 - FAR - x) * 0.12;
-    if (x > W + 60 + FAR) y += (x - W - 60 - FAR) * 0.12;
+    if (x < -POST) y += (-POST - x) * 0.12;
+    if (x > W + POST) y += (x - W - POST) * 0.12;
     y += h * k2 * Math.exp(-(((x - cx - o2) / (wd * 0.55)) ** 2)); // a second, smaller top beside the first
     S.H.push(y);
   }
@@ -418,11 +426,11 @@ function landDuel() {
       return i ? W - q : q;
     }),
   );
-  [...S.P.flat(), -62 - FAR, W + 62 + FAR].forEach(p => {
+  [...S.P.flat(), -POST, W + POST].forEach(p => {
     const lv = gy(p);
     shape((y, x) => {
       const d = Math.abs(x - p);
-      const z = p < -FAR || p > W + FAR ? 14 : 0;
+      const z = p === -POST || p === W + POST ? 14 : 0;
       return d < 34 + z ? lv : d < 56 + z ? lv + ((y - lv) * (d - 34 - z)) / 22 : y;
     });
   });
@@ -502,47 +510,35 @@ function land() {
   S.def = -1;
   S.T.forEach((_, i) => target(i));
   makeBases();
-  plates(true);
+  plates();
 }
 const DIG = 0.98; // size of a crater compared with the blast
 const HILL = [0.62, 0.82, 1, 0.82],
   PLW = [0.78, 1, 1.12, 1],
   FLOOR = [118, 175, 235]; // hill height, plate width by level, height of the three floors
-function plates(fresh) {
-  const high = (x, r) => {
-      let t = 0;
-      for (let d = -r; d <= r; d += 6) t = Math.max(t, gy(x + d));
-      return t;
-    },
-    old = S.C;
-  S.tier = fresh ? Math.floor(lr(0, 2.999)) : ((S.tier | 0) + 1) % 3;
-  const many = crowd();
-  S.C = Array.from({ length: 4 }, (_, i) => {
-    const mid = many || i > 1,
-      x = many
-        ? zoneX(((i + 0.5) / 4) * (S.T.length - 1)) + lr(-20, 20)
-        : mid
-          ? W / 2 + (i === 2 ? -210 : 210) + lr(-12, 12)
-          : (S.T[i].to ?? S.T[i].x) + (i ? -32 : 32),
-      q = [
-        mid && !many ? lr(140, 156) : lr(122, 138),
-        mid ? lr(-0.04, 0.04) : lr(-0.12, 0.12),
-        mid ? lr(70, 105) : lr(45, 70),
-        lr(0.45, 0.7),
-        lr(0, 6.28),
-      ],
-      o = fresh ? null : old[i],
-      h = FLOOR[(S.tier + i) % 3] * (many ? 0.75 : 1);
+/* three moving plates. Each one glides to and fro on its own fixed stretch, at its own height, for the whole battle */
+function plates() {
+  const many = crowd(),
+    from = many ? zoneX(0) : 90 - FAR,
+    to = many ? zoneX(S.T.length - 1) : W - 90 + FAR,
+    part = (to - from) / 3,
+    first = Math.floor(lr(0, 2.999));
+  S.C = [0, 1, 2].map(i => {
+    const x = from + part * (i + 0.5),
+      w = lr(126, 146) * PLW[S.mode],
+      amp = Math.min(150, part / 2 - w / 2 - 12); // the stretches never overlap
+    let top = 0;
+    for (let d = -amp - w / 2; d <= amp + w / 2; d += 6) top = Math.max(top, gy(x + d));
     return {
       x,
-      y: Math.min(high(x, many ? 90 : mid ? 200 : 150) + h, gy(x) + (mid ? 430 : 350), Math.max(high(x, 60) + 70, lr(285, 335))),
-      w: o ? o.w : q[0] * PLW[S.mode],
-      a: o ? o.a : q[1],
-      amp: q[2],
-      sp: q[3],
-      ph: q[4],
-      side: mid ? -1 : i,
-      hp: o ? o.hp : 1,
+      y: Math.min(top + FLOOR[(first + i) % 3] * 0.8, gy(x) + 400, Math.max(top + 70, lr(285, 335))),
+      w,
+      a: lr(-0.05, 0.05),
+      amp,
+      sp: lr(0.45, 0.65),
+      ph: lr(0, 6.28),
+      side: -1,
+      hp: 1,
     };
   });
 }
@@ -551,7 +547,7 @@ const plateSee = () =>
   S.C.map((q, i) => {
     const to = [plateX(q, S.pt || 0), q.y],
       v = plateView[i];
-    plateView[i] = v && (S.phase === 'move' || clock < (S.glide || 0)) ? [v[0] + (to[0] - v[0]) * 0.09, v[1] + (to[1] - v[1]) * 0.09] : to;
+    plateView[i] = v && S.phase === 'move' ? [v[0] + (to[0] - v[0]) * 0.09, v[1] + (to[1] - v[1]) * 0.09] : to;
     return { ...q, x: plateView[i][0], y: plateView[i][1] };
   });
 const plateX = (q, t) => q.x + Math.sin(t * q.sp + q.ph) * q.amp;
@@ -863,7 +859,7 @@ const pivot = i => [S.A[i].x, gy(S.A[i].x) + 82];
 function makeBases() {
   S.A = S.T.map((t, i) => {
     const d = t.side ? -1 : 1;
-    return { x: crowd() ? zoneX(S.R[i].z) - d * 165 : t.side ? W + 62 + FAR : -62 - FAR, d, hp: BASEHP, ammo: AIRAMMO, ang: 50, rec: 0 };
+    return { x: crowd() ? zoneX(S.R[i].z) - d * HOME : t.side ? W + POST : -POST, d, hp: BASEHP, ammo: AIRAMMO, ang: 50, rec: 0 };
   });
 }
 const foe = (s, i) => !ally(s.by, i) && !(s.delay > 0) && !GUNS[s.g].laser;
@@ -1057,7 +1053,8 @@ function begin() {
   lastTrail = [];
   shells = [];
   S.phase = 'x';
-  pickDeck(net ? 0 : 0);
+  if (net && net.watch) turn(true);
+  else pickDeck(0);
 }
 function drive() {
   const stuck = S.T.some(t => t.hp > 0 && t.net > 0);
@@ -1073,7 +1070,6 @@ function drive() {
     t.slot = !up.length ? 1 : lrand() < 0.85 ? up[0] : o[0];
     t.to = S.P[i][t.slot];
   });
-  plates();
   S.phase = 'move';
   pow = 0;
   held = 0;
@@ -1095,8 +1091,8 @@ let ride = 0,
 const rolls = () => S.mv === 3 && !demo && (!!net || !two()),
   /* every second round everybody chooses one of two weapons to make stronger */
   pickNow = () => !demo && S.n > 0 && S.n % (2 * S.T.length) === 0,
-  meI = () => (net ? net.me : two() ? S.seat | 0 : 0),
-  canRide = () => mine() || (S.phase === 'roll' && rolls() && !ready && S.rl > 0 && S.T[meI()].hp > 0),
+  meI = () => (net ? (net.watch ? S.turn : net.me) : two() ? S.seat | 0 : 0),
+  canRide = () => mine() || (S.phase === 'roll' && !(net && net.watch) && rolls() && !ready && S.rl > 0 && S.T[meI()].hp > 0),
   rider = () => S.T[S.phase === 'roll' ? meI() : S.turn];
 function roll() {
   S.phase = 'roll';
@@ -1119,7 +1115,7 @@ function roll() {
   });
   offerNow();
   const me = S.T[S.eye];
-  if (!offer) say(me.hp <= 0 ? 'Tanks on the move' : me.net > 0 ? 'Stuck in the net!' : 'Everybody drives!', 1.8);
+  if (!offer) say(me.hp <= 0 || (net && net.watch) ? 'Tanks on the move' : me.net > 0 ? 'Stuck in the net!' : 'Everybody drives!', 1.8);
   view();
 }
 function rollTick(dt) {
@@ -1172,7 +1168,7 @@ function offers(i) {
 function offerNow() {
   const i = meI();
   chosen = -1;
-  offer = pickNow() && S.T[i].hp > 0 && !(net && net.out.has(i)) ? offers(i) : null;
+  offer = pickNow() && S.T[i].hp > 0 && !(net && (net.watch || net.out.has(i))) ? offers(i) : null;
   if (offer && !offer.length) offer = null;
   S.pk = PICKT;
   if (offer) sfx.rush();
@@ -1609,10 +1605,6 @@ function close() {
       });
       S.turn = nextTurn();
       S.n++;
-      if (S.mv === 3 && S.n % S.T.length === 0) {
-        S.glide = clock + 1.5;
-        plates();
-      }
       if (S.n % perRaid() === 0 && S.A.some(q => q.hp > 0)) {
         raid();
         return;
@@ -1638,12 +1630,14 @@ function close() {
         : 'Both destroyed!'
       : net
         ? teams
-          ? us
-            ? 'Your team wins!'
-            : 'Your team loses'
+          ? net.watch
+            ? S.T[w].nm + "'s team wins!"
+            : us
+              ? 'Your team wins!'
+              : 'Your team loses'
           : us
             ? 'You win!'
-            : crowd()
+            : crowd() || net.watch
               ? S.T[w].nm + ' wins!'
               : 'You lose'
         : two()
@@ -1830,14 +1824,17 @@ function tick(dt) {
   if (S.phase === 'fly') {
     const me = guard(),
       far = net && !demo && !S.raid && S.def >= 0 && S.def !== net.me,
-      lim = far ? remoteStep() : 1e9;
+      lim = far ? remoteStep() : 1e9,
+      even = lim < 1e9 ? clamp((lim - stepN) / 30, 0, 1.15) : 1; // stay a moment behind the defender's phone, so the shell flies evenly
     acc +=
       dt *
       1.25 *
+      even *
       (me >= 0 && !net && shells.some(q => !ally(q.by, me) && !GUNS[q.g].laser) ? (shells.some(q => GUNS[q.g].tempo) ? 0.36 : 0.6) : 1);
     if (far && stepN >= lim) {
       acc = Math.min(acc, DT * 8);
-      if ((stall += dt) > 2.5) say('Waiting for ' + name(S.def) + '…', 0.4);
+      if ((stall += dt) > 1.5) say('Waiting for ' + name(S.def) + '…', 0.4);
+      if (stall > GRACE) net.slow = S.n; // never stand still because of somebody else
     } else stall = 0;
     while (acc >= DT && S.phase === 'fly' && shells.length && stepN < lim) {
       acc -= DT;
@@ -1916,7 +1913,7 @@ function tick(dt) {
       stepN++;
       if (!net && !demo) botStep();
     }
-    if (net && !demo && !S.raid && S.def === net.me) tellStep(!shells.length);
+    if (net && !demo && !S.raid && net.me >= 0 && S.def === net.me) tellStep(!shells.length);
     for (const s of shells) {
       if (s.delay > 0) continue;
       trail.push([s.x, s.y]);
