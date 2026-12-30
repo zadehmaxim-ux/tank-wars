@@ -764,7 +764,7 @@ function boot() {
   const po = new ResizeObserver(() => {
     /* in a battle nothing but the buttons covers the ground, so the field reaches down behind them */
     const free = !$('play').hidden || !$('guard').hidden;
-    pad = $('panel').offsetHeight * (free ? 0.62 : 1);
+    pad = Math.min($('panel').offsetHeight * (free ? 0.62 : 1), S.phase === 'menu' ? innerHeight * 0.5 : 1e4);
     document.documentElement.style.setProperty('--pad', (free && G ? 0 : pad) + 'px');
   });
   po.observe($('panel'));
