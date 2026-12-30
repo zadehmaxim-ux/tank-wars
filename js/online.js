@@ -177,7 +177,7 @@ function lobbyView() {
           : busy
             ? 'A battle is running. You join the next one'
             : lead
-              ? why || (n === 2 ? 'Ready! Up to 4 can play' : 'Ready!')
+              ? why || 'Ready!'
               : l
                 ? 'Waiting for ' + cleanName(of(l).nm) + ' to start'
                 : 'Waiting for the host…',
@@ -210,6 +210,7 @@ function lobbyView() {
       ([a, v]) => `<button type="button" data-i="${v}" aria-pressed="${!!net.set.teams === !!v}" ${lead ? '' : 'disabled'}>${a}</button>`,
     )
     .join('');
+  $('fmt').hidden = n < 3;
   $('fmtx').textContent =
     n < 3
       ? net.set.teams

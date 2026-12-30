@@ -35,7 +35,7 @@
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Lilita+One&family=Nunito:wght@700;800;900&family=Vazirmatn:wght@700;800;900&display=swap">
-<link rel="stylesheet" href="css/style.css?v=21">
+<link rel="stylesheet" href="css/style.css?v=22">
 </head><body>
 <main id="stage"><canvas id="gl" aria-hidden="true"></canvas><canvas id="cv" aria-label="Battlefield"></canvas>
 <div id="logo" translate="no"><span>Tank</span>Wars</div>
@@ -52,16 +52,16 @@
 <div id="up2" hidden><b id="upt"></b><div id="upc"></div><i id="upb"></i></div>
 <section id="panel">
 <div id="menu" class="sheet"><div class="seg" id="modes" aria-label="Opponent"></div>
-<div class="set"><div class="step"><small>Battlefield</small><div id="maps"></div></div><div class="step"><small>Tanks move</small><div id="mvs"></div></div></div>
-<div class="set"><button id="tclk" type="button"></button><button id="train" type="button">Practice<small>Hit the targets</small></button><button id="invite" type="button">Play online<small>2 to 4 players</small></button></div>
+<div class="set"><div class="step"><small>Battlefield</small><div id="maps"></div></div></div>
+<div class="set"><button id="train" type="button">Practice</button><button id="invite" type="button">Play online</button></div>
 <button class="go" id="start" type="button">Play</button></div>
 <div id="deck" class="sheet" hidden><div class="hd"><h1 id="dname"></h1><div id="dcount"></div></div>
 <div class="pics" id="dpics"></div><div id="dtabs"></div>
 <div class="guns" id="dslots"></div><p id="dinfo" role="status"></p>
 <h2>All cards<span id="dc2"></span></h2><div class="guns" id="dgrid"></div>
 <div class="two"><button class="go" id="dgo" type="button">Battle!</button><button id="dback" type="button">Menu</button></div></div>
-<div id="guide" class="sheet" hidden><div class="hd"><h1>Try your ammo</h1><small>Near hits do half damage</small></div>
-<div class="guns" id="ggrid"></div><div id="gtxt"></div><div class="bars" id="gbars"></div>
+<div id="guide" class="sheet" hidden><div class="hd"><h1>Try your ammo</h1></div>
+<div class="guns" id="ggrid"></div><div id="gtxt"></div>
 <div class="two"><button class="go" id="gok" type="button">Start battle</button><button id="gdemo" type="button">Again</button></div></div>
 <div id="lobby" class="sheet" hidden><div class="hd"><h1>Play online</h1><button id="lppl" type="button"></button><button id="lpub" type="button"></button><label class="nick">Name <input id="nick" maxlength="12" placeholder="Player" autocomplete="off" spellcheck="false"></label></div>
 <div id="net" role="status"></div><div id="seats"></div>
@@ -77,7 +77,7 @@
 <button class="go" id="fire" type="button">Fire<small>hold, then let go</small></button></div></div>
 <div id="over" class="sheet" hidden><div id="faces"></div><h1 id="res"></h1><p id="tally"></p><div id="mates" hidden></div><div id="again"></div><div class="two"><button class="go" id="next" type="button">Play again</button><button id="back" type="button">Menu</button></div><button id="room" type="button" hidden>Back to the room</button></div>
 <div id="heroes" class="sheet" hidden><h1 id="hname" translate="no"></h1><p id="hbio"></p><div class="pics" id="hpics"></div><div id="hemos"></div></div>
-<div id="audio" class="sheet" hidden><div class="hd"><h1>Settings</h1><small id="ver"></small><button id="mute" type="button"></button></div><div class="lng"><h2>Language</h2><div class="seg" id="langs" translate="no"></div></div><div class="vol gl"><button class="tg" id="gbtn" type="button" aria-label="Menu see-through or solid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="11" height="11" rx="2.500"/><rect x="9" y="9" width="11" height="11" rx="2.500" fill="currentColor" fill-opacity=".5"/></svg></button><label for="v_glass">Menu background</label><input type="range" id="v_glass" min="0" max="100" step="5"><output></output></div><div class="vol"><button class="tg" type="button" data-k="menu" aria-label="Menu music on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" stroke-linejoin="round"/><path class="wv" d="M16 9q2.500 3 0 6M19 6q5 6 0 12"/><path class="no" d="M16 9l6 6M22 9l-6 6"/></svg></button><label for="v_menu">Menu music</label><input type="range" id="v_menu" data-k="menu" min="0" max="100" step="5"><output></output></div><div class="vol"><button class="tg" type="button" data-k="battle" aria-label="Battle music on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" stroke-linejoin="round"/><path class="wv" d="M16 9q2.500 3 0 6M19 6q5 6 0 12"/><path class="no" d="M16 9l6 6M22 9l-6 6"/></svg></button><label for="v_battle">Battle music</label><input type="range" id="v_battle" data-k="battle" min="0" max="100" step="5"><output></output></div><div class="vol"><button class="tg" type="button" data-k="fx" aria-label="Effects on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" stroke-linejoin="round"/><path class="wv" d="M16 9q2.500 3 0 6M19 6q5 6 0 12"/><path class="no" d="M16 9l6 6M22 9l-6 6"/></svg></button><label for="v_fx">Effects</label><input type="range" id="v_fx" data-k="fx" min="0" max="100" step="5"><output></output></div><button class="go" id="aclose" type="button">Back</button></div>
+<div id="audio" class="sheet" hidden><div class="hd"><h1>Settings</h1><small id="ver"></small><button id="mute" type="button"></button></div><div class="lng"><h2>Language</h2><div class="seg" id="langs" translate="no"></div></div><div class="vol gl"><button class="tg" id="gbtn" type="button" aria-label="Menu see-through or solid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="11" height="11" rx="2.500"/><rect x="9" y="9" width="11" height="11" rx="2.500" fill="currentColor" fill-opacity=".5"/></svg></button><label for="v_glass">Menu background</label><input type="range" id="v_glass" min="0" max="100" step="5"><output></output></div><div class="vol"><button class="tg" type="button" data-k="menu" aria-label="Menu music on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" stroke-linejoin="round"/><path class="wv" d="M16 9q2.500 3 0 6M19 6q5 6 0 12"/><path class="no" d="M16 9l6 6M22 9l-6 6"/></svg></button><label for="v_menu">Menu music</label><input type="range" id="v_menu" data-k="menu" min="0" max="100" step="5"><output></output></div><div class="vol"><button class="tg" type="button" data-k="battle" aria-label="Battle music on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" stroke-linejoin="round"/><path class="wv" d="M16 9q2.500 3 0 6M19 6q5 6 0 12"/><path class="no" d="M16 9l6 6M22 9l-6 6"/></svg></button><label for="v_battle">Battle music</label><input type="range" id="v_battle" data-k="battle" min="0" max="100" step="5"><output></output></div><div class="vol"><button class="tg" type="button" data-k="fx" aria-label="Effects on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" stroke-linejoin="round"/><path class="wv" d="M16 9q2.500 3 0 6M19 6q5 6 0 12"/><path class="no" d="M16 9l6 6M22 9l-6 6"/></svg></button><label for="v_fx">Effects</label><input type="range" id="v_fx" data-k="fx" min="0" max="100" step="5"><output></output></div><div class="set" id="rules"><div class="step"><small>Tanks move</small><div id="mvs"></div></div><button id="tclk" type="button"></button></div><button class="go" id="aclose" type="button">Back</button></div>
 <div id="pause" class="sheet" hidden><h1 id="ptitle"></h1><p id="ptext"></p>
 <button class="go" id="presume" type="button">Resume</button>
 <div class="grid"><button id="psound" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5.200" stroke-width="3.600"/><path stroke-width="3.400" stroke-linecap="round" d="M12 2.300v2.200M12 19.500v2.200M2.300 12h2.200M19.500 12h2.200M5.100 5.100l1.600 1.600M17.300 17.300l1.600 1.600M5.100 18.900l1.600-1.600M17.300 6.700l1.600-1.600"/></svg> Settings</button><button id="pagain" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2-5M18 3v5h-5"/></svg>Restart</button>
@@ -88,16 +88,16 @@
 </section>
 <script src="js/lib/three.min.js"></script>
 <script src="js/lib/mqtt.min.js"></script>
-<script src="js/lang.js?v=21"></script>
-<script src="js/room.js?v=21"></script>
-<script src="js/scene3d.js?v=21"></script>
-<script src="js/battle.js?v=21"></script>
-<script src="js/render2d.js?v=21"></script>
-<script src="js/sound.js?v=21"></script>
-<script src="js/ui.js?v=21"></script>
-<script src="js/online.js?v=21"></script>
-<script src="js/hall.js?v=21"></script>
-<script src="js/emote.js?v=21"></script>
-<script src="js/train.js?v=21"></script>
-<script src="js/main.js?v=21"></script>
+<script src="js/lang.js?v=22"></script>
+<script src="js/room.js?v=22"></script>
+<script src="js/scene3d.js?v=22"></script>
+<script src="js/battle.js?v=22"></script>
+<script src="js/render2d.js?v=22"></script>
+<script src="js/sound.js?v=22"></script>
+<script src="js/ui.js?v=22"></script>
+<script src="js/online.js?v=22"></script>
+<script src="js/hall.js?v=22"></script>
+<script src="js/emote.js?v=22"></script>
+<script src="js/train.js?v=22"></script>
+<script src="js/main.js?v=22"></script>
 </body></html>

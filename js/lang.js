@@ -73,11 +73,7 @@ const WORDS = [
   ['Add', 'Hinzufügen', 'اضافه کن'],
   ['Deck full', 'Deck voll', 'دسته پر است'],
   ['Always in', 'Immer dabei', 'همیشه هست'],
-  [
-    'Tap any card to see how it works. Tap it again to add it or take it out. Decks save by themselves.',
-    'Tippe auf eine Karte, um sie anzusehen. Tippe noch einmal, um sie hinzuzufügen oder zu entfernen. Decks speichern sich selbst.',
-    'روی هر کارت بزن تا کارش را ببینی. دوباره بزن تا اضافه یا برداشته شود. دسته‌ها خودشان ذخیره می‌شوند.',
-  ],
+  ['Tap a card to try it.', 'Tippe auf eine Karte zum Ausprobieren.', 'روی یک کارت بزن تا امتحانش کنی.'],
   ['New deck.', 'Neues Deck.', 'دستهٔ جدید.'],
   ['Tap a card to see it, then add up to 6.', 'Tippe auf eine Karte und füge bis zu 6 hinzu.', 'روی کارت بزن و تا ۶ تا اضافه کن.'],
   ['Battle!', 'Los!', 'نبرد!'],
@@ -573,11 +569,7 @@ const WORDS = [
   /* friends */
   ['Requests from everyone: on', 'Anfragen von allen: an', 'درخواست از همه: روشن'],
   ['Requests from everyone: off', 'Anfragen von allen: aus', 'درخواست از همه: خاموش'],
-  [
-    'Nobody else has the game open right now. Friends appear here as soon as they open it.',
-    'Gerade hat sonst niemand das Spiel offen. Freunde erscheinen hier, sobald sie es öffnen.',
-    'الان کس دیگری بازی را باز ندارد. دوستان همین که بازی را باز کنند اینجا دیده می‌شوند.',
-  ],
+  ['Nobody else has the game open right now.', 'Gerade hat sonst niemand das Spiel offen.', 'الان کس دیگری بازی را باز ندارد.'],
   ['Friend requests', 'Freundschaftsanfragen', 'درخواست‌های دوستی'],
   ['Played with lately', 'Zuletzt gespielt', 'اخیراً با هم بازی کرده‌اید'],
   ['Players online', 'Spieler online', 'بازیکنان آنلاین'],

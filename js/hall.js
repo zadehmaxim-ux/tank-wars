@@ -464,11 +464,7 @@ function hallView() {
   }
   const ok = !!line && line.ok(),
     busyMe = inBattle();
-  $('pstat').textContent = !ok
-    ? 'Connecting…'
-    : on.length
-      ? ''
-      : 'Nobody else has the game open right now. Friends appear here as soon as they open it.';
+  $('pstat').textContent = !ok ? 'Connecting…' : on.length ? '' : 'Nobody else has the game open right now.';
   $('pstat').hidden = !$('pstat').textContent;
   $('rqt').textContent = 'Requests from everyone: ' + (hall.all ? 'on' : 'off');
   $('rqt').setAttribute('aria-pressed', hall.all);

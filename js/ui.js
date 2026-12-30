@@ -519,9 +519,9 @@ function upView() {
     .map(g => {
       const d = DEF[g];
       if (d)
-        return `<button type="button" class="upg def" style="--c:${d.col}" data-i="${g}"><span class="pic">${d.e}</span><span class="tx"><small>Defence</small><b>${d.k}</b><span>${d.t}</span><em>${d.s}</em></span></button>`;
+        return `<button type="button" class="upg def" style="--c:${d.col}" data-i="${g}"><span class="pic">${d.e}</span><span class="tx"><b>${d.k}</b><span>${d.t}</span><em>${d.s}</em></span></button>`;
       const lv = t.lv[g] + 1;
-      return `<button type="button" class="upg lv${lv}" style="--c:${GUNS[g].col}" data-i="${g}"><span class="pic">${G ? `<img alt="" src="${G.icon(g)}">` : ''}</span><span class="tx"><small>${gunName(g, lv - 1)} ▸</small><b>${gunName(g, lv)} ${'★'.repeat(lv)}</b><span>${UPS[g][2]}</span><em>${hurtText(g, lv - 1)} ▸ ${hurtText(g, lv)}</em></span></button>`;
+      return `<button type="button" class="upg lv${lv}" style="--c:${GUNS[g].col}" data-i="${g}"><span class="pic">${G ? `<img alt="" src="${G.icon(g)}">` : ''}</span><span class="tx"><b>${gunName(g, lv)} ${'★'.repeat(lv)}</b><span>${UPS[g][2]}</span><em>${hurtText(g, lv - 1)} ▸ ${hurtText(g, lv)}</em></span></button>`;
     })
     .join('');
 }
@@ -559,7 +559,7 @@ function deckView() {
   $('dtabs').innerHTML = decks.d[seat]
     .map(
       (q, j) =>
-        `<button type="button" data-i="${j}" class="${q.length ? '' : 'empty'}" aria-pressed="${j === decks.on[seat]}">${q.length ? 'Deck ' + LET[j] + (home ? `<small>${q.length} / ${MAX}</small>` : '') : '+ New deck'}</button>`,
+        `<button type="button" data-i="${j}" class="${q.length ? '' : 'empty'}" aria-pressed="${j === decks.on[seat]}">${q.length ? 'Deck ' + LET[j] + (home && j === decks.on[seat] ? `<small>${q.length} / ${MAX}</small>` : '') : '+ New deck'}</button>`,
     )
     .join('');
   const put = (id, h) => {
@@ -597,7 +597,7 @@ function deckView() {
               : '<button type="button" id="put" disabled>Deck full</button>'
           : '<button type="button" id="put" disabled>Always in</button>')
       : d.length
-        ? 'Tap any card to see how it works. Tap it again to add it or take it out. Decks save by themselves.'
+        ? 'Tap a card to try it.'
         : '<b>New deck.</b> Tap a card to see it, then add up to 6.';
   $('dgo').disabled = !d.length;
 }
@@ -751,7 +751,7 @@ function audioView() {
       v = Math.round(AU[q] * 100);
     e.value = v;
     e.style.setProperty('--v', v + '%');
-    e.nextElementSibling.textContent = AU.on[q] ? v : 'off';
+    e.nextElementSibling.textContent = AU.on[q] ? '' : 'off';
     document.querySelector('.tg[data-k=' + q + ']').setAttribute('aria-pressed', AU.on[q]);
   }
   const any = AU.on.menu || AU.on.battle || AU.on.fx;
@@ -810,7 +810,11 @@ function go() {
       (decks.ch[0] + 1 + ((Math.random() * 4) | 0)) % 5,
     );
   S.phase = 'x';
-  guide();
+  /* the ammo screen comes by itself only before the very first battle */
+  if (shotsDone()) {
+    if (net) send({ rdy: net.id });
+    turn(true);
+  } else guide();
 }
 
 /* ===== guide before each battle: every shell is really fired on this battlefield ===== */
@@ -1065,12 +1069,16 @@ function infoView(wall) {
     n = gunName(t.gun, t.lv[t.gun]) + ' ' + hurtText(t.gun, t.lv[t.gun]),
     x =
       S.tr && !S.tr.help
-        ? n + ': no green, double points'
+        ? shotsDone() > 4
+          ? ''
+          : n + ': no green, double points'
         : zone[3]
           ? 'The barrel turns to where this shell can hit'
           : wall
             ? 'Yellow: a platform is in the way, wait a moment'
-            : n + (crowd() ? ' at ' + S.T[target(S.turn)].nm + ' · tap others' : ': set the angle, let go in the green');
+            : shotsDone() > 4
+              ? ''
+              : n + (crowd() ? ' at ' + S.T[target(S.turn)].nm + ' · tap others' : ': set the angle, let go in the green');
   if (zShown !== x || $('info').dataset.x !== x) {
     zShown = x;
     $('info').dataset.x = x;
@@ -1168,7 +1176,7 @@ function show() {
   t.ammo[gsel] = 9;
   view();
   fire(gplan[2]);
-  say(gplan[1] + '°' + (GUNS[gsel].laser ? '' : ', power ' + Math.round(gplan[2] * 100)), 2.5);
+  say('', 0);
 }
 function endGuide() {
   calmDown();
@@ -1196,13 +1204,6 @@ function guideView() {
   $('ggrid').className = mineD.length > 8 ? 'guns' : 'guns hand';
   $('ggrid').innerHTML = mineD.map(i => gunBtn(GUNS[i], i, i === gsel, true, GUNS[i].n)).join('');
   $('gtxt').innerHTML =
-    `<b>${g.k}</b> ${g.t}. ${TIPS[gsel]}<br><b>${gplan[0] > 45 ? 'No way through from here. Try after the next move.' : 'From here: ' + gplan[1] + '°' + (g.laser ? '' : ', power about ' + Math.round(gplan[2] * 100))}</b>`;
-  $('gbars').innerHTML = [
-    ['Damage ' + g.d + (count(gsel) > 1 ? ' × ' + count(gsel) : ''), g.d / 38],
-    ['Blast', g.r / 92],
-    ['Speed', (g.v * (g.tempo || 1)) / 4.16],
-  ]
-    .map(([a, b]) => `<div>${a}<i><u style="width:${Math.round(b * 100)}%"></u></i></div>`)
-    .join('');
+    `<b>${g.k}</b> ${g.t}.<br><b>${gplan[0] > 45 ? 'No way through from here. Try after the next move.' : 'From here: ' + gplan[1] + '°' + (g.laser ? '' : ', power about ' + Math.round(gplan[2] * 100))}</b>`;
   $('gok').textContent = JSON.parse(keep).phase === 'x' ? 'Start battle' : 'Back to battle';
 }

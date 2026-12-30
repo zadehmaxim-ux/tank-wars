@@ -1,3 +1,26 @@
+const stepper = (id, list, cur2, nm) => {
+  const n = list.length;
+  $(id).innerHTML =
+    `<button type="button" data-i="${(cur2 + n - 1) % n}" aria-label="Previous">‹</button><b>${nm(list[cur2])}</b><button type="button" data-i="${(cur2 + 1) % n}" aria-label="Next">›</button>`;
+};
+function rulesView() {
+  $('tclk').textContent = 'Shot timer: ' + (S.clk ? 'on' : 'off');
+  $('tclk').setAttribute('aria-pressed', S.clk);
+  stepper('mvs', MOVES, S.mv, m => m);
+}
+/* who has fired a few shots knows the buttons: the hints go away */
+let shotCount = 0;
+try {
+  shotCount = localStorage.getItem('tankshots') | 0;
+} catch {}
+const shotsDone = () => shotCount;
+function shotDone() {
+  if (shotCount > 9) return;
+  shotCount++;
+  try {
+    localStorage.setItem('tankshots', shotCount);
+  } catch {}
+}
 function view() {
   const home = dtry != null ? dhome : S.phase === 'menu',
     menu = home && tab === 'battle' && !soundOpen,
@@ -33,7 +56,7 @@ function view() {
   if (ppl && document.activeElement !== $('nick2')) $('nick2').value = nick;
   hallView();
   updateView();
-  $('help').hidden = home || over || lob || gd || dk || ov || (!!net && (mine() || net.watch));
+  $('help').hidden = !menuOpen || soundOpen || !!asking || S.phase !== 'aim' || (!!net && (mine() || net.watch));
   $('logo').hidden = !menu;
   $('room').hidden = !net;
   if (over) againView();
@@ -47,8 +70,12 @@ function view() {
   document.body.classList.toggle('watch', see);
   $('seeing').hidden = !see || home || over || lob || ov;
   if (!net || see) $('eyes').hidden = true;
-  $('play').hidden = home || over || lob || gd || dk || ov || gu || see;
+  $('play').hidden = home || over || lob || gd || dk || ov || gu || see || (!!offer && S.phase === 'roll');
   $('hud').hidden = home || lob || dk;
+  document.body.classList.toggle('pro', shotsDone() > 4);
+  $('wide').hidden = home ? !menu : !$('hud').hidden && !menuOpen && !over;
+  $('rules').hidden = !home || soundOpen;
+  if (home) rulesView();
   if (lob) {
     lobbyView();
     return;
@@ -59,15 +86,7 @@ function view() {
     return;
   }
   if (menu) {
-    const step = (id, list, cur2, nm) => {
-      const n = list.length;
-      $(id).innerHTML =
-        `<button type="button" data-i="${(cur2 + n - 1) % n}" aria-label="Previous">‹</button><b>${nm(list[cur2])}</b><button type="button" data-i="${(cur2 + 1) % n}" aria-label="Next">›</button>`;
-    };
-    $('tclk').textContent = 'Shot timer: ' + (S.clk ? 'on' : 'off');
-    $('tclk').setAttribute('aria-pressed', S.clk);
-    step('mvs', MOVES, S.mv, m => m);
-    step('maps', MAPS, S.map, m => m.k);
+    stepper('maps', MAPS, S.map, m => m.k);
     $('modes').innerHTML = MODES.map((m, i) => `<button type="button" data-i="${i}" aria-pressed="${i === S.mode}">${m[0]}</button>`).join(
       '',
     );
@@ -91,7 +110,7 @@ function view() {
   $('guns').innerHTML = t.deck.map(i => gunBtn(GUNS[i], i, i === t.gun, on && t.ammo[i] > 0 && !(t.ice && i), t.ammo[i], t.lv[i])).join('');
   $('guns').scrollLeft = gx;
   $('info').dataset.x = '';
-  $('info').textContent = gunName(t.gun, t.lv[t.gun]) + ' ' + hurtText(t.gun, t.lv[t.gun]);
+  $('info').textContent = '';
   zoneView();
   if (on && t.ice) $('info').textContent = 'Frozen! Only the standard shell works this turn';
   if (on && t.fog) $('info').textContent = 'Dust everywhere! The green is only half as wide';
@@ -183,7 +202,9 @@ $('copy').onclick = () => {
   }
 };
 $('help').onclick = () => {
-  if (S.phase === 'aim' && !(net && (mine() || net.watch))) guide();
+  if (S.phase !== 'aim' || (net && (mine() || net.watch))) return;
+  menuOpen = false;
+  guide();
 };
 $('unsee').onclick = () => net && leave();
 $('gok').onclick = endGuide;
@@ -488,7 +509,10 @@ const load = () => {
     }
   },
   shoot = () => {
-    if (S.phase === 'charge') fire(sure2(Math.max(0.03, pow)));
+    if (S.phase === 'charge') {
+      shotDone();
+      fire(sure2(Math.max(0.03, pow)));
+    }
   },
   drop = () => {
     held = 0;

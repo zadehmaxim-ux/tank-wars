@@ -97,9 +97,11 @@ if (part === 'menu') {
   for (let i = 0; i < 6; i++) {
     await tap(p, '#nav [data-t="battle"]');
     await tap(p, `#maps button:last-child`);
+    await look(p, 'menu');
+    await tap(p, '#nav [data-t="sound"]');
     await tap(p, `#mvs button:last-child`);
     await tap(p, `#tclk`);
-    await look(p, 'menu');
+    await look(p, 'rules');
   }
   await p.evaluate(() => renew(99));
   await look(p, 'update');

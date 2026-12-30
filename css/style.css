@@ -3449,3 +3449,61 @@ body.ended .side.mine::after {
   -webkit-text-stroke: 5px #fff;
   paint-order: stroke fill;
 }
+
+/* ===== nothing on the screen that is not needed ===== */
+/* damage stands in the card's own text (tap it), not on every picture */
+.card em,
+#fuel span,
+#deg small,
+#gdeg small,
+body.pro #fire:not(.rd) small,
+.vol output:empty {
+  display: none;
+}
+#fuel {
+  height: 12px;
+}
+#deck.home #dinfo:not(:has(#put)),
+#deck #dinfo:not(:has(#put)) {
+  min-height: 0;
+}
+#rules {
+  grid-column: 1/-1;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #menu #modes {
+    grid-column: span 12;
+  }
+  #menu #train,
+  #menu #invite {
+    grid-column: span 2;
+    order: 3;
+    font-size: 16px;
+  }
+  #menu .step,
+  #menu #start {
+    grid-column: span 4;
+  }
+}
+
+#v_glass + output {
+  display: none;
+}
+/* three or four tanks: the clock stands in the middle, not on a tank */
+@media (orientation: landscape) and (max-height: 540px) {
+  .crowd #clk {
+    left: 50%;
+    right: auto;
+    margin: 0 0 0 -23px;
+    top: 58px;
+    width: 46px;
+    height: 46px;
+  }
+  .crowd #clk b {
+    font-size: 19px;
+  }
+  .crowd #msg {
+    top: 108px;
+    margin-top: 0;
+  }
+}
