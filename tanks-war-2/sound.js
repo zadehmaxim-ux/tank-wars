@@ -14,7 +14,7 @@ function tone(k,l,a,b,v,o={}){if(!ok())return;const t=A.currentTime+(o.t||0),s=A
 /* sounds that last as long as something goes on: engine, turret motor, whistle of a shell */
 const run={};function hold(id,on,f,v,k='sawtooth',lp=300){if(!ok()||!on){if(run[id]){const h=run[id];delete run[id];h.g.gain.setTargetAtTime(0,A.currentTime,.06);h.s.stop(A.currentTime+.5)}return}let h=run[id];if(!h){const s=A.createOscillator(),g=A.createGain(),q=A.createBiquadFilter();s.type=k;q.type='lowpass';q.frequency.value=lp;g.gain.value=0;s.connect(q).connect(g).connect(bus.fx);s.start();h=run[id]={s,g}}h.s.frequency.setTargetAtTime(f,A.currentTime,.05);h.g.gain.setTargetAtTime(v,A.currentTime,.06)}
 const keep=k=>{if(bus[k])bus[k].gain.setTargetAtTime(lv(k),A.currentTime,.03);try{localStorage.setItem('tw2audio',JSON.stringify({...V,on}))}catch{}};
-window.SND={music,hold,V,on,set(k,v){V[k]=v;on[k]=v>0;keep(k)},turn(k,v){on[k]=v;if(v&&!V[k])V[k]=.5;keep(k)},
+window.SND={turn2(a){for(const[f,t]of a?[[440,0],[660,.12]]:[[392,0],[294,.14]])tone('triangle',.16,f,f,.16,{t})},music,hold,V,on,set(k,v){V[k]=v;on[k]=v>0;keep(k)},turn(k,v){on[k]=v;if(v&&!V[k])V[k]=.5;keep(k)},
  sting(n){music(null);if(A)load(n).then(b=>{if(!b)return;const s=A.createBufferSource();s.buffer=b;s.connect(bus.battle);s.start()})},
  click(){tone('triangle',.06,620,980,.15)},load(){wind(.06,2600,900,.4,{k:'bandpass',q:2});tone('square',.07,210,120,.14,{lp:900,t:.09});wind(.08,1800,500,.45,{k:'bandpass',q:2,t:.1})},
  fire(i,far){const b=[.8,.95,1.05,1.4][i]||1,v=far?.35:1;tone('sine',.4*b,170,34,v);wind(.5*b,far?900:3600,120,.9*v);if(!far){wind(.1,7000,3000,.3,{k:'highpass'});tone('triangle',.5,620,590,.07,{t:.03})}},
