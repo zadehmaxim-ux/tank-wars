@@ -636,7 +636,8 @@ const info = p =>
     hold: net && net.hold,
     room: net ? crew().length : 0,
     bugs: tbot.bugs.splice(0),
-    h: [
+    /* before the first shot a phone may still wait for the other decks */
+    h: S.T.every(t => t.armed) && [
       S.turn,
       S.T.map(t => t.hp),
       S.T.map((t, i) => (i === S.turn ? 0 : +t.x.toFixed(2))),
@@ -675,7 +676,7 @@ while (left() > 0) {
     for (const s of st[i].bugs) await bug(ps[i], i, s);
     for (const s of ps[i].errs.splice(0)) if (!/CLOSING or CLOSED|WebSocket connection to/.test(s)) await bug(ps[i], i, 'error ' + s);
     const s = st[i];
-    if (N > 1 && s.ph === 'aim' && s.id && !s.watch) {
+    if (N > 1 && s.ph === 'aim' && s.id && s.h && !s.watch) {
       const k = s.id + '/' + s.n,
         v = JSON.stringify(s.h);
       if (seen[k] && seen[k] !== v) await bug(ps[i], i, 'phones differ ' + k + ' ' + seen[k] + ' / ' + v);

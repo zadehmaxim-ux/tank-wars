@@ -116,6 +116,37 @@ function renew(v) {
 function updateView() {
   $('newv').hidden = !newest || !!net || S.phase !== 'menu';
 }
+/* the Update button in the settings: looks for the newest version and brings it at once */
+function restart() {
+  try {
+    (parent === window ? window : parent).location.reload();
+  } catch {
+    location.reload();
+  }
+}
+const updSay = (t, off) => {
+  $('upd').textContent = t;
+  $('upd').disabled = !!off;
+};
+$('upd').onclick = async () => {
+  updSay('Looking…', true);
+  let v = 0;
+  try {
+    const stop = new AbortController(),
+      late = setTimeout(() => stop.abort(), 9000),
+      r = await fetch(location.pathname + '?new=' + Date.now(), { cache: 'no-store', signal: stop.signal });
+    v = r.ok ? +(/js\/room\.js\?v=(\d+)/.exec(await r.text()) || [])[1] || 0 : 0;
+    clearTimeout(late);
+  } catch {}
+  if (v > EDITION && S.phase === 'menu' && !net) {
+    updSay('Updating…', true);
+    setTimeout(() => updSay('Update'), 8000);
+    restart();
+    return;
+  }
+  updSay(v ? 'Newest version ✓' : 'No connection');
+  setTimeout(() => updSay('Update'), 3500);
+};
 $('newgo').onclick = () => {
   $('newgo').disabled = true;
   $('newgo').textContent = 'Updating…';
@@ -123,14 +154,16 @@ $('newgo').onclick = () => {
     $('newgo').disabled = false;
     $('newgo').textContent = 'Update';
   }, 8000); // no connection: let them try again
-  try {
-    (parent === window ? window : parent).location.reload();
-  } catch {
-    location.reload();
-  }
+  restart();
 };
 /* the same for a page that stayed open, or came from the phone's memory, while a newer version went online */
 const EDITION = +((document.querySelector('script[src*="js/room.js?v="]') || {}).src || '').split('?v=')[1] || 0;
+/* once after an update: say that it worked */
+try {
+  const was = +localStorage.getItem('tankver') || 0;
+  if (EDITION && was && was < EDITION) setTimeout(() => toast('Updated to version ' + EDITION), 1500);
+  if (EDITION) localStorage.setItem('tankver', EDITION);
+} catch {}
 let askedNew = 0;
 async function newer() {
   if (!EDITION || newest || net || S.phase !== 'menu' || document.hidden || Date.now() - askedNew < 20000) return;

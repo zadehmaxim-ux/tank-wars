@@ -38,6 +38,7 @@
 | `js/online.js` | Räume, Plätze, Abgleich zwischen den Handys |
 | `js/room.js` | Verbindung über zwei öffentliche MQTT-Server |
 | `js/scene3d.js`, `js/render2d.js` | 3D-Bild und die Zeichnungen darüber |
+| `js/fx3d.js`, `js/hero3d.js` | Effekte (Feuer, Rauch, Funken) und die Figuren in 3D |
 | `js/ui.js`, `js/main.js` | Anzeigen, Decks, Helden, Menü und Eingaben |
 | `js/sound.js`, `audio/` | Effekte und Musik |
 | `js/lang.js` | Alle Texte auf Englisch, Deutsch und Persisch |

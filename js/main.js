@@ -30,8 +30,10 @@ function view() {
     lob = S.phase === 'lobby',
     gd = !home && dtry == null && (demo || S.phase === 'guide'),
     dk = dtry != null || S.phase === 'deck' || (home && tab === 'deck');
+  if (!G) $('cv').parentElement.style.background = M().soil[1]; // the flat drawing ends above the panel: earth goes on below it
   $('nav').hidden = !home;
   $('heroes').hidden = !(home && tab === 'heroes');
+  document.body.classList.toggle('look', home && tab === 'heroes');
   $('audio').hidden = !snd2;
   $('wide').classList.toggle('home', home || S.phase === 'lobby');
   $('snd').hidden = home || ov || S.phase === 'over' || S.phase === 'lobby';
@@ -763,7 +765,7 @@ function boot() {
   const po = new ResizeObserver(() => {
     /* in a battle nothing but the buttons covers the ground, so the field reaches down behind them */
     const free = !$('play').hidden || !$('guard').hidden;
-    pad = $('panel').offsetHeight * (free ? 0.62 : 1);
+    pad = Math.min($('panel').offsetHeight * (free ? 0.62 : 1), S.phase === 'menu' ? innerHeight * 0.5 : 1e4);
     document.documentElement.style.setProperty('--pad', (free && G ? 0 : pad) + 'px');
   });
   po.observe($('panel'));

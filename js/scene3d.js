@@ -355,421 +355,16 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.115,.07),wear*.75*smoothstep(.52
     return m;
   };
 
-  /* ================= characters: head radius 1, looking to +z ================= */
-  const K = '#1b1310',
-    SK = ['#dc9c62', '#f3bf97', '#ffd3b0', '#eab189', '#a8683c'];
-  const MOUTH = {
-    normal: x => x.line('M42 72Q50 78 58 72'),
-    happy: x => {
-      x.fill('M35 66H65Q63 85 50 85Q37 85 35 66Z', '#5a1420');
-      x.fill('M41 79Q50 72 59 79Q56 84.500 50 84.500Q44 84.500 41 79Z', '#ff6b7d');
-      x.fill('M38 66H62L61 70.500H39Z', '#fff');
-    },
-    angry: x => {
-      x.fill('M36 67Q50 63 64 67V77Q50 81 36 77Z', '#fff');
-      x.line('M36 67Q50 63 64 67V77Q50 81 36 77ZM43 66v12M50 65v14M57 66v12M36 72H64', 1.7);
-    },
-    hurt: x => {
-      x.oval(50, 75, 8, 7.5, '#5a1420');
-      x.oval(50, 79, 5, 3, '#ff6b7d');
-    },
-    tease: x => {
-      x.line('M37 69Q50 78 63 69');
-      x.fill('M47 73H60V82Q53.500 91 47 82Z', '#ff6b7d');
-      x.line('M53.500 74V82', 1.5, '#c23f52');
-    },
-    sad: x => x.line('M41 77Q50 67 59 77'),
-    worried: x => x.line('M38 74q4-6 8 0t8 0 8 0'),
-    ko: x => {
-      x.line('M40 73Q50 69 60 73');
-      x.fill('M52 71H60V80Q56 86 52 80Z', '#ff6b7d');
-    },
-    mad: x => {
-      x.fill('M35 66Q50 60 65 66L62 82Q50 88 38 82Z', '#5a1420');
-      x.fill('M38 67Q50 63 62 67V71H38Z', '#fff');
-      x.fill('M42 81Q50 75 58 81Q50 86 42 81Z', '#ff6b7d');
-    },
-    cry: x => {
-      x.fill('M36 81Q36 65 50 65Q64 65 64 81Q50 75 36 81Z', '#5a1420');
-      x.fill('M41 71Q50 66 59 71L58 73H42Z', '#fff');
-    },
-    shock: x => {
-      x.oval(50, 75, 8, 10.5, '#5a1420');
-      x.oval(50, 81, 5, 3.5, '#ff6b7d');
-    },
-    star: x => MOUTH.happy(x),
-    cool: x => x.line('M39 72Q52 80 63 67', 3.4),
-  };
-  const mouthTex = {};
-  const mouth = m => {
-    if (mouthTex[m]) return mouthTex[m];
-    const cv = document.createElement('canvas');
-    cv.width = 320;
-    cv.height = 240;
-    const c = cv.getContext('2d');
-    c.scale(320 / 44, 240 / 33);
-    c.translate(-28, -60);
-    c.lineCap = c.lineJoin = 'round';
-    MOUTH[m]({
-      line: (d, w = 2.6, col = K) => {
-        c.strokeStyle = col;
-        c.lineWidth = w;
-        c.stroke(new Path2D(d));
-      },
-      fill: (d, col) => {
-        c.fillStyle = col;
-        c.fill(new Path2D(d));
-      },
-      oval: (a, b, rx, ry, col) => {
-        c.fillStyle = col;
-        c.beginPath();
-        c.ellipse(a, b, rx, ry, 0, 0, 7);
-        c.fill();
-      },
-    });
-    const t = new T.CanvasTexture(cv);
-    t.colorSpace = T.SRGBColorSpace;
-    t.anisotropy = 4;
-    return (mouthTex[m] = t);
-  };
-  const BROW = {
-    normal: [0.05, 0],
-    happy: [-0.12, 0.1],
-    angry: [-0.5, -0.12],
-    mad: [-0.62, -0.15],
-    sad: [0.45, 0.04],
-    cry: [0.5, 0.05],
-    worried: [0.42, 0.12],
-    hurt: [-0.25, -0.08],
-    shock: [0.1, 0.2],
-    star: [-0.05, 0.16],
-    cool: [-0.2, 0.02],
-    tease: [-0.1, 0.08],
-    ko: [0.25, 0.02],
-  };
-  const person = (i, full = true) => {
-    const o = WEAR;
-    WEAR = 0.05;
-    const g = person0(i, full);
-    WEAR = o;
-    return g;
-  };
-  function person0(i, full = true) {
-    const g = new T.Group(),
-      head = grp(g),
-      s = SK[i],
-      skin = [s, { r: 0.5, rim: 0.6 }];
-    g.userData.head = head;
-    add(head, sph(1, 36, 28), skin, [0, 0.05, 0], [0, 0, 0], [1, 1, 0.94]);
-    add(head, sph(0.84, 32, 24), skin, [0, -0.3, 0.08]);
-    for (const x of [-1, 1]) {
-      add(head, sph(0.24), skin, [x * 0.98, -0.05, -0.02], [0, 0, 0], [0.6, 1, 0.8]);
-      add(head, sph(0.2), ['#ef7a62', { r: 0.7, t: 0.38, rim: 0 }], [x * 0.52, -0.24, 0.74], [0, 0, 0], [1, 0.75, 0.3]).castShadow = false;
-    }
-    add(head, sph(i === 2 ? 0.13 : 0.2), [s, { r: 0.4, rim: 0.8 }], [0, -0.1, 0.99], [0, 0, 0], [1, 0.9, 0.9]);
-    /* eyes */
-    const E = [],
-      iris = ['#5b3a1c', '#2f8f5b', '#2d8fe0', '#4d6f96', '#8a4fd0'][i],
-      big = [0.3, 0.34, 0.37, 0.29, 0.31][i];
-    for (const x of [-1, 1]) {
-      const e = grp(head, [x * 0.37, 0.13, 0.77], [0, x * 0.16, 0]);
-      const open = grp(e);
-      open.scale.set(1, 1.14, 0.62);
-      add(open, sph(big), ['#ffffff', { r: 0.12, rim: 0.1 }]);
-      const look2 = grp(open);
-      add(look2, sph(big * 0.62), [iris, { r: 0.15, rim: 0 }], [0, 0, big * 0.55], [0, 0, 0], [1, 1, 0.8]);
-      add(look2, sph(big * 0.36), ['#0c0806', { r: 0.08, rim: 0 }], [0, 0, big * 0.86], [0, 0, 0], [1, 1, 0.6]);
-      add(look2, sph(big * 0.17), ['#ffffff', { e: '#ffffff', ei: 1 }], [big * 0.24, big * 0.28, big * 1.06]);
-      add(look2, sph(big * 0.08), ['#ffffff', { e: '#ffffff', ei: 1 }], [-big * 0.22, -big * 0.22, big * 1.08]);
-      const lid = add(
-        open,
-        memo('lid' + big, () => new T.SphereGeometry(big * 1.07, 24, 12, 0, PI * 2, 0, PI / 2)),
-        skin,
-        [0, 0, 0],
-        [-0.75, 0, 0],
-      );
-      if (i === 1 || i === 2)
-        for (let q = 0; q < 3; q++)
-          add(
-            open,
-            cap(0.025, 0.13),
-            K,
-            [x * (big * 0.55 + q * 0.08), big * (0.95 - q * 0.24), big * 0.62],
-            [0.5, 0, -x * (0.5 + q * 0.35)],
-          );
-      const ink = mat(K, { r: 0.6, rim: 0 }),
-        arc = grp(e, [0, -0.05, 0.16]);
-      add(arc, tor(0.21, 0.055, PI), ink);
-      const vee = grp(e, [0, 0, 0.2]);
-      add(vee, cap(0.05, 0.27), ink, [0, 0.09, 0], [0, 0, x * 1.05]);
-      add(vee, cap(0.05, 0.27), ink, [0, -0.09, 0], [0, 0, -x * 1.05]);
-      const cross = grp(e, [0, 0, 0.2]);
-      add(cross, cap(0.05, 0.36), ink, [0, 0, 0], [0, 0, 0.78]);
-      add(cross, cap(0.05, 0.36), ink, [0, 0, 0], [0, 0, -0.78]);
-      const st = add(e, star(0.36, 0.14), ['#ffcf2b', { r: 0.25, e: '#a35b00', ei: 0.5 }], [0, 0, 0.2]);
-      const brow = add(
-        head,
-        cap([0.09, 0.05, 0.045, 0.1, 0.075][i], 0.34),
-        [['#17120f', '#4a2413', '#b8481a', '#f6f3ec', '#1f130c'][i], { r: 0.8 }],
-        [x * 0.37, 0.62, 0.84],
-        [0, 0, PI / 2],
-      );
-      const tear = grp(e, [x * 0.04, -0.42, 0.2]);
-      add(tear, cap(0.09, 0.42), ['#63c8ff', { r: 0.1, e: '#1a7fd0', ei: 0.35 }]);
-      add(tear, sph(0.13), ['#63c8ff', { r: 0.1, e: '#1a7fd0', ei: 0.35 }], [0, -0.3, 0.02]);
-      E.push({ x, open, look2, lid, arc, vee, cross, st, brow, tear });
-    }
-    const mo = add(
-      head,
-      memo('mo', () => new T.SphereGeometry(0.855, 28, 20, PI / 2 - 0.62, 1.24, PI / 2 - 0.12, 0.86)),
-      new T.MeshStandardMaterial({ transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }),
-      [0, -0.3, 0.08],
-    );
-    mo.castShadow = false;
-    const glasses = grp(head, [0, 0.13, 0.98]);
-    {
-      const gm = ['#14141c', { r: 0.08, rim: 1 }];
-      for (const x of [-1, 1]) {
-        add(glasses, box(0.62, 0.44, 0.16, 0.07), gm, [x * 0.37, 0, -0.04], [0, x * 0.16, 0]);
-        add(glasses, box(0.16, 0.05, 0.02, 0.008), ['#9fd8ff', { e: '#9fd8ff', ei: 0.7 }], [x * 0.37 - 0.12, 0.1, 0.055], [0, 0, 0.5]);
-        add(glasses, cap(0.035, 0.8), gm, [x * 0.82, 0.04, -0.42], [PI / 2, 0, x * 0.12]);
-      }
-      add(glasses, cap(0.04, 0.16), gm, [0, 0.06, 0], [0, 0, PI / 2]);
-    }
-    /* mood extras */
-    const steam = grp(head),
-      drop = grp(head, [0.78, 0.72, 0.5], [0, 0, -0.3]),
-      bang = grp(head);
-    for (const x of [-1, 1])
-      for (let q = 0; q < 3; q++)
-        add(steam, sph(0.17 + q * 0.06), ['#ffffff', { e: '#c9d6e6', ei: 0.45 }], [x * (1.15 + q * 0.24), 0.25 + q * 0.2, 0]);
-    add(drop, sph(0.17), ['#63c8ff', { r: 0.1, e: '#1a7fd0', ei: 0.35 }]);
-    add(
-      drop,
-      memo('dr', () => new T.ConeGeometry(0.14, 0.3, 16)),
-      ['#63c8ff', { r: 0.1, e: '#1a7fd0', ei: 0.35 }],
-      [0, 0.2, 0],
-    );
-    for (let q = 0; q < 4; q++)
-      add(
-        bang,
-        star(0.2, 0.08),
-        ['#ffd23f', { e: '#a35b00', ei: 0.5 }],
-        [Math.cos(q * 1.57) * 1.15, 1.12 + Math.sin(q * 1.57) * 0.12, Math.sin(q * 1.57) * 0.6],
-      );
-    /* what makes each one himself */
-    const hair = ['', '#4b2310', '#e0621f', '#f7f4ee', '#8b2be0'][i],
-      H = [hair, { r: 0.55, rim: 0.7 }];
-    if (i === 0) {
-      const gr = ['#5d8a35', { r: 0.5, rim: 0.6 }];
-      add(
-        head,
-        memo('hel', () => new T.SphereGeometry(1.14, 36, 18, 0, PI * 2, 0, PI * 0.47)),
-        gr,
-        [0, 0.2, -0.02],
-        [-0.12, 0, 0],
-      );
-      add(head, tor(1.13, 0.085), ['#3f6422', { r: 0.5 }], [0, 0.24, -0.02], [PI / 2 - 0.12, 0, 0], [1, 1, 1]);
-      add(head, star(0.27, 0.12), GOLD, [0, 0.76, 1.0], [-0.5, 0, 0]);
-      add(head, cap(0.045, 1.05), ['#3a2a18'], [-0.93, -0.35, 0.18], [0, 0, 0.12]);
-      add(head, cap(0.045, 1.05), ['#3a2a18'], [0.93, -0.35, 0.18], [0, 0, -0.12]);
-      const mu = ['#17120f', { r: 0.6, rim: 0.8 }];
-      for (const x of [-1, 1]) {
-        add(head, sph(0.2), mu, [x * 0.17, -0.31, 0.95], [0, 0, x * -0.2], [1.25, 0.8, 0.75]);
-        add(head, sph(0.15), mu, [x * 0.43, -0.31, 0.87], [0, x * 0.4, x * 0.25], [1.25, 0.75, 0.7]);
-        add(
-          head,
-          memo('mst', () => new T.ConeGeometry(0.1, 0.3, 14)),
-          mu,
-          [x * 0.63, -0.21, 0.76],
-          [0, 0, -x * 0.75],
-        );
-      }
-    }
-    if (i === 1) {
-      add(head, sph(1.12, 32, 24), H, [0, 0.0, -0.2], [0, 0, 0], [1.02, 1.02, 0.98]);
-      for (const x of [-1, 1]) {
-        add(head, cap(0.27, 1.15), H, [x * 0.95, -0.75, -0.05], [0, 0, x * 0.1]);
-        add(head, sph(0.42), H, [x * 0.62, 0.62, 0.52], [0, 0, x * -0.5], [1.25, 0.6, 0.7]);
-        add(head, sph(0.1), GOLD, [x * 0.99, -0.36, 0.12]);
-      }
-      add(head, sph(0.62), H, [0, -0.8, -0.62], [0, 0, 0], [1.35, 1.3, 0.7]);
-      const be = ['#e3263c', { r: 0.65, rim: 0.8 }];
-      add(head, sph(1.12, 32, 20), be, [0.14, 0.86, -0.05], [0, 0, -0.18], [1.14, 0.42, 1.08]);
-      add(head, tor(0.98, 0.1), ['#a3142a'], [0.02, 0.66, -0.03], [PI / 2, -0.1, 0]);
-      add(head, cap(0.06, 0.12), ['#a3142a'], [0.24, 1.36, -0.05]);
-      add(head, star(0.17, 0.08), GOLD, [-0.5, 0.86, 0.92], [-0.2, -0.45, 0]);
-    }
-    if (i === 2) {
-      add(head, sph(1.1, 32, 24), H, [0, 0.12, -0.16], [0, 0, 0], [1, 1.02, 0.98]);
-      for (let q = -2; q <= 2; q++)
-        add(head, sph(0.32), H, [q * 0.3, 0.76 - Math.abs(q) * 0.06, 0.68 - Math.abs(q) * 0.09], [0, 0, q * 0.25], [0.85, 0.7, 0.6]);
-      for (const x of [-1, 1]) {
-        add(head, tor(0.17, 0.08), ['#ffd23f'], [x * 1.08, 0.2, -0.12], [0, PI / 2, 0]);
-        add(head, sph(0.42), H, [x * 1.42, 0.08, -0.12], [0, 0, x * 0.4], [0.85, 1.15, 0.85]);
-        add(head, sph(0.27), H, [x * 1.52, -0.45, -0.1], [0, 0, 0], [0.85, 1.2, 0.85]);
-        add(
-          head,
-          sph(0.33),
-          ['#a7ebff', { r: 0.06, rim: 1, e: '#1b87b0', ei: 0.35 }],
-          [x * 0.36, 0.83, 0.72],
-          [-0.55, x * 0.2, 0],
-          [1, 0.85, 0.5],
-        );
-        add(head, tor(0.33, 0.075), ['#6d4422', { r: 0.6 }], [x * 0.36, 0.83, 0.75], [-0.55, x * 0.2, 0], [1, 0.85, 1]);
-        for (let q = 0; q < 3; q++) add(head, sph(0.035), ['#d07b45'], [x * (0.44 + q * 0.1), -0.14 - (q % 2) * 0.09, 0.86 - q * 0.07]);
-      }
-      add(head, tor(1.1, 0.07), ['#6d4422'], [0, 0.62, -0.08], [PI / 2 - 0.3, 0, 0]);
-    }
-    if (i === 3) {
-      for (const x of [-1, 1]) {
-        add(head, sph(0.36), H, [x * 0.78, -0.42, 0.4]);
-        add(head, sph(0.36), H, [x * 0.62, -0.8, 0.5]);
-        add(head, sph(0.24), H, [x * 0.24, -0.31, 0.95], [0, 0, x * -0.25], [1.4, 0.72, 0.75]);
-        add(head, sph(0.26), H, [x * 0.95, -0.02, 0.02], [0, 0, 0], [0.6, 1.3, 0.9]);
-      }
-      add(head, sph(0.46), H, [0, -1.12, 0.55], [0, 0, 0], [1.1, 1.15, 0.8]);
-      add(head, sph(0.3), H, [0, -1.52, 0.52], [0, 0, 0], [0.95, 1.2, 0.75]);
-      const na = ['#2b4fa6', { r: 0.5, rim: 0.7 }];
-      add(head, cyl(1.22, 1.02, 0.36, 36), ['#f4f6fb', { r: 0.5 }], [0, 1.08, -0.04], [-0.08, 0, 0]);
-      add(head, cyl(1.02, 1.03, 0.34, 36), na, [0, 0.76, -0.02], [-0.08, 0, 0]);
-      add(head, sph(0.92, 28, 14), ['#14182a', { r: 0.12, rim: 1 }], [0, 0.6, 0.42], [0.28, 0, 0], [1, 0.1, 0.92]);
-      add(head, tor(1.03, 0.045), GOLD, [0, 0.7, -0.01], [PI / 2 - 0.08, 0, 0]);
-      add(head, tor(0.13, 0.045), GOLD, [0, 0.93, 1.0]);
-      add(head, cap(0.04, 0.3), GOLD, [0, 0.9, 1.02]);
-    }
-    if (i === 4) {
-      for (let q = 0; q < 7; q++) {
-        const a = 0.95 - q * 0.42;
-        add(
-          head,
-          memo('mh' + q, () => new T.ConeGeometry(0.24, 0.85 - Math.abs(q - 2.5) * 0.07, 14)),
-          [q % 2 ? '#b04bff' : '#8b2be0', { r: 0.4, rim: 0.9 }],
-          [0, Math.cos(a) * 1.28, Math.sin(a) * 1.22],
-          [a, 0, 0],
-          [0.62, 1, 1.15],
-        );
-      }
-      add(head, tor(1.1, 0.1, PI), ['#22252e', { r: 0.35 }], [0, 0.1, 0]);
-      for (const x of [-1, 1]) {
-        add(head, cyl(0.36, 0.36, 0.26), ['#ff3d3d', { r: 0.3 }], [x * 1.1, -0.04, 0], [0, 0, PI / 2]);
-        add(head, cyl(0.24, 0.24, 0.3), GOLD, [x * 1.12, -0.04, 0], [0, 0, PI / 2]);
-      }
-      add(head, sph(0.2), ['#1f130c', { r: 0.8 }], [0, -1.08, 0.5], [0, 0, 0], [0.9, 0.9, 0.6]);
-      add(head, tor(0.12, 0.035), GOLD, [-0.98, -0.46, 0.1]);
-    }
-    /* body */
-    const b = grp(g),
-      cl = ['#5d8a35', '#c81f36', '#ffc52e', '#2b4fa6', '#2a2d38'][i],
-      C2 = [cl, { r: 0.55, rim: 0.6 }],
-      pants = ['#3f5e25', '#2c2a3a', '#2f7fd6', '#eee7d6', '#6a2bb8'][i];
-    add(b, cap(0.62, 0.5), C2, [0, -1.72, 0], [0, 0, 0], [1.06, 1, 0.82]);
-    add(b, cyl(0.3, 0.34, 0.4), skin, [0, -1.02, 0]);
-    add(b, tor(0.63, 0.09), ['#2a1c12'], [0, -2.1, 0], [PI / 2, 0, 0], [1.02, 0.8, 1]);
-    add(b, box(0.3, 0.24, 0.12, 0.03), GOLD, [0, -2.1, 0.54]);
-    if (i === 0) {
-      for (const x of [-1, 1]) add(b, box(0.42, 0.12, 0.4, 0.04), GOLD, [x * 0.66, -1.24, 0], [0, 0, -x * 0.3]);
-      add(b, sph(0.1), GOLD, [-0.28, -1.6, 0.5]);
-      add(b, sph(0.1), ['#ff4d4d'], [-0.05, -1.6, 0.53]);
-      add(b, sph(0.1), ['#4db2ff'], [0.18, -1.6, 0.51]);
-    }
-    if (i === 1) {
-      add(b, tor(0.42, 0.15), ['#ffffff', { r: 0.7 }], [0, -1.2, 0.02], [PI / 2, 0, 0]);
-      for (let q = 0; q < 3; q++) add(b, sph(0.07), GOLD, [0, -1.45 - q * 0.2, 0.55 - q * 0.005]);
-    }
-    if (i === 2) {
-      add(b, box(0.72, 0.6, 0.18, 0.06), ['#2f7fd6'], [0, -1.85, 0.42]);
-      for (const x of [-1, 1]) {
-        add(b, cap(0.08, 0.55), ['#2f7fd6'], [x * 0.34, -1.45, 0.42], [-0.2, 0, 0]);
-        add(b, sph(0.08), GOLD, [x * 0.3, -1.66, 0.53]);
-      }
-    }
-    if (i === 3) {
-      for (const x of [-1, 1]) {
-        for (let q = 0; q < 2; q++) add(b, sph(0.075), GOLD, [x * 0.2, -1.62 - q * 0.24, 0.53]);
-        add(b, box(0.4, 0.1, 0.38, 0.04), GOLD, [x * 0.66, -1.24, 0], [0, 0, -x * 0.3]);
-      }
-    }
-    if (i === 4) {
-      add(b, cap(0.4, 0.45), ['#7a35d6'], [0, -1.68, 0.2], [0, 0, 0], [1, 1, 0.8]);
-      add(b, tor(0.34, 0.05), GOLD, [0, -1.32, 0.2], [1.15, 0, 0]);
-    }
-    const arm = x => {
-        const a = grp(b, [x * 0.74, -1.36, 0], [0, 0, x * 0.22]);
-        add(a, cap(0.21, 0.55), C2, [0, -0.36, 0]);
-        add(a, sph(0.25), skin, [0, -0.86, 0]);
-        return a;
-      },
-      leg = x => {
-        const a = grp(b, [x * 0.31, -2.2, 0]);
-        add(a, cap(0.26, 0.4), [pants, { r: 0.6 }], [0, -0.36, 0]);
-        add(a, box(0.46, 0.34, 0.72, 0.12), ['#33241a', { r: 0.45 }], [0, -0.86, 0.12]);
-        return a;
-      };
-    const aL = arm(-1),
-      aR = arm(1),
-      lL = full && leg(-1),
-      lR = full && leg(1);
-    if (full && i === 3) {
-      add(aR, cap(0.05, 1.5), ['#8a5324'], [0, -1.4, 0.1]);
-      add(aR, tor(0.16, 0.05, PI), ['#8a5324'], [-0.16, -0.62, 0.1]);
-    }
-    const gt = grp(b, [0, -1.95, 0.72], [0, 0, 0.55]);
-    gt.visible = false;
-    if (full && i === 4) {
-      add(gt, sph(0.5), ['#ff3131', { r: 0.12, rim: 1 }], [-0.35, 0, 0], [0, 0, 0], [1, 0.95, 0.28]);
-      add(gt, sph(0.36), ['#ff3131', { r: 0.12, rim: 1 }], [0.2, 0, 0], [0, 0, 0], [1, 0.95, 0.3]);
-      add(gt, cap(0.075, 1.3), ['#7b4a22'], [1, 0, 0.03], [0, 0, PI / 2]);
-      add(gt, box(0.4, 0.24, 0.1, 0.03), ['#1c1c22'], [1.85, 0, 0.03]);
-      add(gt, cyl(0.14, 0.14, 0.02), ['#1c1c22'], [0, 0, 0.13], [PI / 2, 0, 0]);
-    }
-    g.userData = { ...g.userData, E, mo, glasses, steam, drop, bang, aL, aR, lL, lR, gt, b, i, m: '' };
-    g.userData.cheek = [];
-    head.traverse(o => o.isMesh && o.material === mat(skin[0], skin[1]) && g.userData.cheek.push(o));
-    g.userData.skin = skin;
-    setMood(g, 'normal');
-    return g;
-  }
-  function setMood(g, m) {
-    const u = g.userData;
-    if (u.m === m) return;
-    u.m = m;
-    u.mo.material.map = mouth(m);
-    u.mo.material.needsUpdate = true;
-    for (const e of u.E) {
-      const wink = m === 'tease' && e.x > 0,
-        arc = m === 'happy' || m === 'cry' || wink,
-        ve = m === 'hurt',
-        cr = m === 'ko',
-        st = m === 'star',
-        co = m === 'cool',
-        op = !(arc || ve || cr || st || co);
-      e.open.visible = op;
-      e.arc.visible = arc;
-      e.arc.rotation.z = m === 'cry' ? PI : 0;
-      e.arc.position.y = m === 'cry' ? 0.1 : -0.05;
-      e.vee.visible = ve;
-      e.cross.visible = cr;
-      e.st.visible = st;
-      e.tear.visible = m === 'cry' || (m === 'sad' && e.x > 0);
-      e.lid.rotation.x = { angry: -0.22, mad: -0.12, sad: -0.3, tease: -0.5 }[m] ?? -0.75;
-      e.lid.rotation.z = m === 'angry' || m === 'mad' ? -e.x * 0.38 : m === 'sad' || m === 'worried' ? e.x * 0.3 : 0;
-      const sk = m === 'shock' ? 1.18 : 1;
-      e.open.scale.set(sk, 1.14 * sk, 0.62);
-      {
-        const q = m === 'shock' || m === 'worried' ? 0.62 : 1;
-        e.look2.scale.set(q, q, 1);
-      }
-      const [a, y] = BROW[m];
-      e.brow.rotation.z = PI / 2 - e.x * -a;
-      e.brow.position.y = 0.62 + y + (u.i === 3 ? 0.02 : 0);
-    }
-    u.glasses.visible = m === 'cool';
-    u.steam.visible = m === 'mad';
-    for (const o of u.cheek) o.material = m === 'mad' ? mat('#e2382a', { r: 0.5, rim: 0.6 }) : mat(u.skin[0], u.skin[1]); // red with anger
-    u.drop.visible = m === 'worried' || m === 'shock';
-    u.bang.visible = m === 'hurt' || m === 'ko';
-  }
+  /* ================= characters: see hero3d.js ================= */
+  const heroes = makeHero(T, { add, grp, sph, cyl, cap, tor, box, star, mat, memo, rim, GOLD, STEEL }),
+    setMood = heroes.setMood,
+    person = (i, full = true) => {
+      const o = WEAR;
+      WEAR = 0.05;
+      const g = heroes.person(i, full);
+      WEAR = o;
+      return g;
+    };
 
   /* ================= shells ================= */
   const bullet = (p, r, l, col, tip) => {
@@ -2329,7 +1924,22 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       const Gr = ['#7b8276', { r: 0.6, m: 0.35, w: 0.85, camo: 0.3 }],
         Dk = ['#3b4040', { r: 0.55, m: 0.5, w: 0.8 }],
         Gl = ['#7fdcf5', { r: 0.05, e: '#0a8fb8', ei: 0.9, w: 0 }];
-      if (map !== 5) {
+      /* the bunker under it: steel ring, armoured plates, lit slits, a dome, a tank with pipes and a solar panel */
+      const Pl = ['#a9afb8', { r: 0.5, m: 0.3 }];
+      a(still, cyl(33, 37, 7, 8), Dk, [0, 3, -6]);
+      a(still, cyl(27, 32, 20, 8), Pl, [0, 16, -6]);
+      a(still, cyl(29, 29, 4, 8), Gr, [0, 27, -6]);
+      a(still, cyl(13, 16, 10, 24), Dk, [0, 32, -2]);
+      for (const x of [-9, 0, 9]) a(still, box(6, 3, 3, 0.8), Gl, [x, 18, 21.5]);
+      for (const x of [-14, 14]) a(still, box(2.4, 17, 3, 0.8), Gr, [x, 15, 21.5]);
+      a(still, sph(10, 24, 16), Pl, [31, 7, 8]);
+      a(still, tor(10, 1.2), Dk, [31, 7, 8], [PI / 2, 0, 0]);
+      a(still, cap(5, 14), Pl, [-34, 7, 12], [0, 0, PI / 2]);
+      a(still, cap(1.1, 16), Dk, [-24, 12, 14], [0, 0, 0.9]);
+      a(still, cap(1, 20), Dk, [-31, 14, -14]);
+      a(still, box(22, 13, 1.2, 0.4), ['#23407f', { r: 0.2, m: 0.5 }], [-33, 28, -14], [-0.5, 0.25, 0.12]);
+      flag(20, 28);
+      {
         a(gun, cyl(9, 11, 9, 20), Dk, [0, -9, 0]);
         a(gun, cyl(11.5, 11.5, 2, 24), Gr, [0, -4.4, 0]);
         for (const z of [-7.6, 7.6]) {
@@ -2574,7 +2184,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
     frames = 0,
     lastT = 0;
   let strip = false;
-  let shellsNow = [];
+  let shellsNow = [],
+    boomAt = null, // where the last shell came down
+    flown = 0; // seconds since the shot
   function aimCamera(S, texts, dt, shake, calm, pad, show) {
     const many = S.T.length > 2,
       wide = many ? S.T.length * 310 + 20 - 555 : 340, // how much longer the battlefield is on each side
@@ -2596,7 +2208,52 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
     };
     let t = { cx: 430, cy: 10 - (pad + extra * 0.3 - vh / 2) / k0, h: vh / k0, p: 0.19 };
     /* an upright phone is too narrow for the long battlefield: show the shooter, the target and the shell */
-    if (!strip && ['aim', 'ai', 'charge', 'fly', 'roll'].includes(S.phase)) {
+    const busy = ['aim', 'ai', 'charge', 'fly', 'roll', 'settle', 'move', 'raid', 'guide', 'sync'].includes(S.phase);
+    flown = S.phase === 'fly' ? flown + dt : 0;
+    if (!strip && flatView && busy && S.A && S.T.length) {
+      /* the whole battlefield from the start: every tank, every air defence and all platforms. The camera only moves for a shot. */
+      const xs = [...S.T, ...S.A, ...(S.Q ? [{ x: 1100 }] : [])].map(q => q.x),
+        lo = Math.min(...xs) - 88,
+        hi = Math.max(...xs) + 88,
+        up = Math.max(S.Q ? 540 : 440, ...S.C.map(q => q.y + 60)),
+        kw = Math.min(vw / (hi - lo), free / up),
+        /* show the stretch from a to b and up to a height, never past the ends of the battlefield */
+        show2 = (a, b, tall, zoom) => {
+          const k = Math.max(kw, Math.min(vw / Math.max(1, b - a), free / tall, kw * zoom)),
+            half = vw / 2 / k,
+            c = (a + b) / 2;
+          return {
+            cx: hi - lo <= half * 2 ? (lo + hi) / 2 : Math.max(lo + half, Math.min(hi - half, c)),
+            cy: 10 - (pad + Math.max(0, free - 600 * k) * 0.3 - vh / 2) / k,
+            h: vh / k,
+            p: 0.17,
+          };
+        };
+      t = show2(lo, hi, up, 1);
+      const fly = shellsNow.filter(q => !(q.delay > 0));
+      if (S.phase === 'fly' && fly.length && !S.raid && !calm) {
+        const a = S.T[S.turn],
+          sx = fly.map(q => q.x),
+          top2 = Math.min(900, Math.max(...fly.map(q => q.y)) + 90);
+        if (flown < 0.4) t = show2(a.x - 170, a.x + 330, Math.max(330, top2), 1.35);
+        else {
+          /* from the shell to the tank and the air defence it flies to: the nearer it comes, the closer the picture */
+          const e = S.T[S.def >= 0 ? S.def : (a.tg ?? 1 - S.turn)] || a,
+            base = S.A[S.T.indexOf(e)],
+            to = [e.x, base ? base.x : e.x],
+            tall = Math.max(300, top2);
+          t = show2(Math.min(...sx, ...to) - 100, Math.max(...sx, ...to) + 100, tall, 1.75);
+        }
+      }
+      if (S.phase === 'settle' && !calm) {
+        const hits = texts
+            .filter(q => q.l > 0.8)
+            .map(q => (q.i < 10 ? S.T[q.i] : S.A[q.i - 10]))
+            .filter(Boolean),
+          x = hits.length ? hits.map(q => q.x) : boomAt !== null ? [boomAt] : [];
+        if (x.length) t = show2(Math.min(...x) - 210, Math.max(...x) + 210, 300, 1.9);
+      }
+    } else if (!strip && ['aim', 'ai', 'charge', 'fly', 'roll'].includes(S.phase)) {
       const a = S.T[S.turn],
         fly = S.phase === 'fly',
         list = (
@@ -2618,7 +2275,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
     }
     if (S.phase === 'menu') t = at(430 + Math.sin(lastT * 0.17) * 90, 190, k0 * 0.97, 0.2);
     const hit = S.phase === 'settle' && texts.filter(q => q.l > 1 && q.i < 10);
-    if (hit && hit.length === 1 && !calm) {
+    if (hit && hit.length === 1 && !calm && !(flatView && busy && !strip)) {
       const q = S.T[hit[0].i];
       t = at(q.x, q.y + 70, k0 * (strip ? 1.25 : 1.75), 0.2);
     }
@@ -2633,10 +2290,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
     if (show >= 0) {
       const q = S.T[0],
         x = q.x - 62;
-      t = at(x, gyF(x) + 44, Math.min(free / 118, vw / 150), 0.1);
-      t.cx = x + 12;
+      t = at(x, gyF(x) + 42, Math.min(free / 104, vw / 150), 0.07);
+      t.cx = x + (flatView ? ((0.5 - 0.25) * vw) / (vh / t.h) : 12); // the hero on the left, the panel on the right
     }
-    const e = 1 - Math.exp(-dt * (S.phase === 'settle' ? 4.5 : 3.5));
+    const e = 1 - Math.exp(-dt * (S.phase === 'settle' ? 4.5 : S.phase === 'fly' ? 4 : 3));
     for (const k2 in t) view[k2] = view.init ? lerp(view[k2], t[k2], e) : t[k2];
     view.init = 1;
     const D = view.h / (2 * Math.tan((14 * PI) / 180)),
@@ -2681,12 +2338,17 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
     heroP.rotation.set(0, 0, 0);
     u.aL.rotation.set(0, 0, -0.25);
     u.aR.rotation.set(0, 0, 0.25);
+    u.fL.rotation.set(-0.42, 0, 0.1);
+    u.fR.rotation.set(-0.42, 0, -0.1);
     u.lL.rotation.set(0, 0, 0);
     u.lR.rotation.set(0, 0, 0);
     if (i === 0) {
       const w = t % 2.4;
-      u.aR.rotation.set(-0.5, 0, w < 1.7 ? 2.5 : 0.3);
-      u.aR.rotation.y = w < 1.7 ? -0.6 : 0;
+      /* hand to the helmet, elbow bent */
+      if (w < 1.7) {
+        u.aR.rotation.set(0, -0.45, 1.2);
+        u.fR.rotation.set(0, 0, 2.72);
+      }
       u.lL.rotation.x = Math.max(0, s(t * 6)) * -0.9;
       u.lR.rotation.x = Math.max(0, -s(t * 6)) * -0.9;
       heroP.position.y = Math.abs(s(t * 6)) * 0.08;
@@ -2702,7 +2364,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       const w = t % 2.2;
       if (w < 1) {
         heroP.rotation.z = -w * PI * 2;
-        heroP.position.y = s(w * PI) * 2.2;
+        heroP.position.y = s(w * PI) * 1.35;
       } else heroP.position.y = Math.abs(s(w * 7)) * 0.6;
       u.aL.rotation.z = -2.7;
       u.aR.rotation.z = 2.7;
@@ -2711,7 +2373,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
     if (i === 3) {
       heroP.rotation.z = s(t * 4.5) * 0.13;
       heroP.position.x = s(t * 4.5) * 0.4;
-      u.aL.rotation.z = -1.9 + s(t * 9) * 0.35;
+      /* one hand on the hip, the stick in the other */
+      u.aL.rotation.z = -0.75;
+      u.fL.rotation.set(-0.2, 0, 1.5 + s(t * 4.5) * 0.06);
       u.aR.rotation.set(0.1, 0, 0.3 + s(t * 4.5) * 0.12);
       h.rotation.z = s(t * 4.5 + 1) * 0.16;
       u.lL.rotation.x = s(t * 9) * 0.35;
@@ -2720,8 +2384,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
     if (i === 4) {
       u.gt.visible = true;
       h.rotation.x = 0.18 + s(t * 10) * 0.3;
-      u.aR.rotation.set(-1, 0.2, -0.25 + s(t * 20) * 0.18);
-      u.aL.rotation.set(-1.3, 0, -0.9);
+      u.aR.rotation.set(-0.25, 0, 0.5);
+      u.fR.rotation.set(-1.55 + s(t * 2.5) * 0.12, 0, 0.1);
+      u.aL.rotation.set(0.1, 0, -0.3);
+      u.fL.rotation.set(-1.05 + s(t * 20) * 0.14, 0, 0.95);
       b.rotation.y = s(t * 2.5) * 0.3;
       heroP.position.y = Math.abs(s(t * 5)) * 0.15;
       u.lR.rotation.x = -Math.max(0, s(t * 5)) * 0.4;
@@ -3066,8 +2732,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
           FX.glow(e.x, e.y, 90, e.col, 1, 0.3);
           FX.clang(e.x, e.y, e.col, 14);
         } else FX.muzzle(e.x, e.y, e.a, e.big, gy(e.x - Math.cos(e.a) * 50), DUST[S.map]);
-      } else if (e.k === 'clang') FX.clang(e.x, e.y, e.c || '#ffc266', e.n);
+      } else if (e.k === 'cheer') FX.cheer(e.x, e.y);
+      else if (e.k === 'clang') FX.clang(e.x, e.y, e.c || '#ffc266', e.n);
       else {
+        boomAt = e.x;
         const ground = gy(e.x),
           air = e.y - ground > Math.max(34, e.r * 0.5);
         flash.position.set(e.x, e.y + 20, 60);
@@ -3173,8 +2841,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
         heroP = person(id, true);
         hero.add(heroP);
       }
-      hero.position.set(x, gy(x) + 3.1 * 15, 34);
-      hero.scale.setScalar(15);
+      hero.position.set(x, gy(x) + 3.1 * 23, 34);
+      hero.scale.setScalar(23);
       setMood(
         heroP,
         sh >= 0 ? (clock % 7 < 4.5 ? 'happy' : ['cool', 'tease', 'star', 'normal', 'cool'][id]) : heroI === 4 ? 'cool' : 'star',
@@ -3279,6 +2947,21 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
         [0, 0.15, 8.3],
         [0, -0.02, 0],
         25,
+      ),
+    /* a hero for looking at closely: head and shoulders, or the whole figure */
+    test: (i, m, full) =>
+      snap(
+        't' + i + m + full,
+        600,
+        () => {
+          const g = person(i, !!full);
+          setMood(g, m);
+          g.rotation.y = full ? -0.35 : -0.3;
+          return g;
+        },
+        full ? [0, -1.1, 14] : [0, -0.1, 9],
+        full ? [0, -1.3, 0] : [0, -0.3, 0],
+        full ? 20 : 24,
       ),
     tank: (kind = 0) =>
       snap(

@@ -439,6 +439,15 @@ gl_FragColor=vec4(h.rgb*mix(sha,sun,lit)*w,w);}`,
       if (some(5)) F.spark(x + rnd(-w, w), gy(x) + 12, rnd(40, 90), rnd(1, 2.1), '#ffa04a', { g: -30, l: rnd(0.5, 1.1), s: 0.8 });
       if (some(9)) F.glow(x + rnd(-w, w) * 0.5, gy(x) + 14, rnd(70, 100), '#ff7a28', 0.3, 0.18);
     },
+    /* fireworks for the winner: a small flash and a ball of coloured sparks that rains down */
+    cheer(x, y) {
+      const c = ['#ffd35a', '#ff7a4a', '#7fd4ff', '#9dff8a', '#ff8ad0'][(Math.random() * 5) | 0];
+      F.glow(x, y, 60, c, 0.8, 0.25);
+      many(46, () => {
+        const v = rnd(60, 190);
+        F.spark(x, y, v, rnd(0, 6.283), Math.random() < 0.25 ? '#fff6dc' : c, { l: rnd(0.7, 1.5), g: 90, d: 1.7, s: rnd(0.9, 1.5) });
+      });
+    },
     /* steel is struck but nothing blows up: a shield, a plate, a beam that arrives */
     clang(x, y, c = '#ffd58a', n = 16) {
       F.glow(x, y, 54, c, 0.9, 0.14);

@@ -1678,6 +1678,7 @@ const buzz = ms => {
 };
 function burst(x, y, r, col = '', lv = 0, metal = false) {
   rings.push({ x, y, r, l: 1, b: 1 });
+  if (S.phase === 'over' && r < 30) return effect({ k: 'cheer', x, y }); // fireworks for the winner, no explosions
   effect({ k: 'boom', x, y, r, col, lv, metal });
   if (r > 40) buzz(Math.min(90, r));
   for (let i = 0; i < lv; i++) rings.push({ x, y, r: r * (1.5 + i * 0.6), l: 1 });
