@@ -3355,3 +3355,84 @@ body.ended .side.mine::after {
     height: 48px;
   }
 }
+
+/* practice */
+#train small {
+  display: block;
+  font:
+    800 13px/1.2 Nunito,
+    Vazirmatn,
+    sans-serif;
+}
+#menu .set:has(#train) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#trs {
+  pointer-events: auto;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 5px 7px 5px 16px;
+  border-radius: 16px;
+  background: linear-gradient(#2c62b4, #173a75);
+  box-shadow:
+    inset 0 1px 0 #8fbcff,
+    0 0 0 2px var(--navy),
+    0 4px 0 2px #0b1f4555;
+  text-align: center;
+}
+#trs small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.1;
+}
+#trs b {
+  display: block;
+  font: 400 22px/1.1 var(--big);
+  color: var(--sun);
+}
+#trs button {
+  min-height: 44px;
+  padding: 4px 12px;
+  font-size: 14px;
+  width: auto;
+  white-space: nowrap;
+}
+#trs button[aria-pressed='true'] {
+  background: linear-gradient(#7be08a, #23984a);
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #menu #tclk,
+  #menu #train,
+  #menu #invite {
+    grid-column: span 2;
+    order: 2;
+    font-size: 14px;
+    padding: 3px 4px;
+  }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  #trs {
+    gap: 8px;
+    padding-left: 9px;
+  }
+}
+/* practice: all fifteen shells in one row to push sideways */
+.drill #guns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: none !important;
+  grid-auto-columns: calc((100% - 30px) / 7.45);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  margin: -9px 0 -5px;
+  padding: 9px 3px 5px;
+  -webkit-mask: linear-gradient(90deg, #000 90%, #0004);
+  mask: linear-gradient(90deg, #000 90%, #0004);
+}
+.drill #guns::-webkit-scrollbar {
+  display: none;
+}

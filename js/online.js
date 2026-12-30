@@ -69,6 +69,7 @@ const setHash = h => {
 };
 /* pub: the room is announced to everybody who has the game open */
 function online(code, pub = !code, watch = false) {
+  trainStop();
   let host = !code;
   if (code) {
     try {

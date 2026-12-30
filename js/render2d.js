@@ -493,6 +493,7 @@ function draw3() {
     zap: zapL,
     guard: guard(),
     plates: plateSee(),
+    marks: S.Q ? marksNow() : [],
     shells,
     parts,
     rings,
@@ -697,9 +698,10 @@ function draw3() {
       c.fill();
     }
   }
+  if (S.Q) markTags(P, z);
   c.textAlign = 'center';
   for (const q of texts) {
-    const t = q.i > 9 ? { x: S.A[q.i - 10].x, y: gy(S.A[q.i - 10].x) } : S.T[q.i],
+    const t = q.plus ? q : q.i > 9 ? { x: S.A[q.i - 10].x, y: gy(S.A[q.i - 10].x) } : S.T[q.i],
       [x0, y] = P(t.x, t.y + 92 + q.up),
       big = Math.round(clamp(62 * z, 28, 46) * (1 + (0.35 * Math.max(0, q.l - 2.1)) / 0.3)),
       x = clamp(x0, 50, cw - 50);
@@ -709,10 +711,10 @@ function draw3() {
     c.font = big + 'px "Lilita One",Lalezar,"Arial Black",sans-serif';
     c.lineWidth = big * 0.24;
     c.direction = 'ltr';
-    const a = digits('−' + q.d);
+    const a = digits((q.plus ? '+' : '−') + q.d);
     c.strokeStyle = '#fff';
     c.strokeText(a, x, y);
-    c.fillStyle = '#d3001f';
+    c.fillStyle = q.plus ? '#0a8f3c' : '#d3001f';
     c.fillText(a, x, y);
     if (q.why) {
       c.font = Math.round(big * 0.52) + 'px "Lilita One",Lalezar,"Arial Black",sans-serif';
@@ -891,18 +893,19 @@ function draw() {
   c.globalAlpha = 1;
   c.textAlign = 'center';
   c.lineJoin = 'round';
+  if (S.Q) markTags((x, y) => [x, -y], 1, true);
   for (const q of texts) {
-    const t = q.i > 9 ? { x: S.A[q.i - 10].x, y: gy(S.A[q.i - 10].x) } : S.T[q.i],
+    const t = q.plus ? q : q.i > 9 ? { x: S.A[q.i - 10].x, y: gy(S.A[q.i - 10].x) } : S.T[q.i],
       x = clamp(t.x, 60, W - 60),
       y = -t.y - 70 - q.up,
       big = Math.round(58 + (18 * Math.max(0, q.l - 2.1)) / 0.3);
     c.globalAlpha = clamp(q.l * 2, 0, 1);
     c.strokeStyle = '#fff';
-    c.fillStyle = '#d3001f';
+    c.fillStyle = q.plus ? '#0a8f3c' : '#d3001f';
     c.font = big + 'px "Lilita One",Lalezar,"Arial Black",sans-serif';
     c.lineWidth = 11;
     c.direction = 'ltr';
-    const a = digits('−' + q.d);
+    const a = digits((q.plus ? '+' : '−') + q.d);
     c.strokeText(a, x, y);
     c.fillText(a, x, y);
     if (q.why) {

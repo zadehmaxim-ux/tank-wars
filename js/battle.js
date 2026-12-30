@@ -599,7 +599,7 @@ function advance(s) {
     if (s.vy < 0) s.top = true;
     if (s.g === 9 && s.top) {
       if (s.tg == null) s.tg = nearest(foes(s.by), s.x + s.vx * 0.8);
-      const e = S.T[s.tg] || s;
+      const e = S.Q && S.Q[S.qi] ? markPos(S.Q[S.qi], s.tm) : S.T[s.tg] || s;
       s.vx += clamp((e.x - s.x) * 5 - s.vx * 2.2, -520 - 200 * (s.lv | 0), 520 + 200 * (s.lv | 0)) * DT;
     }
     if (s.in && !under) {
@@ -624,6 +624,10 @@ function advance(s) {
     const t = S.T[i];
     if (i === s.by ? s.age < 0.3 : ally(i, s.by)) continue;
     if (t.hp > 0 && ((s.x - t.x) / 35) ** 2 + ((s.y - t.y - 18) / 26) ** 2 < 1) return 'tank' + i;
+  }
+  if (S.Q && s.age > 0.05) {
+    const m = markHit(s);
+    if (m) return m;
   }
   for (let i = 0; i < S.A.length; i++) {
     const q = S.A[i];
@@ -694,6 +698,7 @@ function advance(s) {
 }
 let hunt = false;
 function trial(i, ang, p, gi, kv = 0) {
+  if (S.Q) return markTrial(launch(i, ang, p, gi), gi, kv);
   const j = target(i),
     s = launch(i, ang, p, gi),
     e = hunt ? { x: S.A[j].x, y: gy(S.A[j].x) } : S.T[j];
@@ -962,7 +967,8 @@ function intercept() {
 /* the computer defends too: it decides at launch, waits, then aims at the right point with some error */
 function botPlan() {
   bot = null;
-  if (net || demo || two() || S.raid || S.turn !== 0 || S.A[1].hp <= 0 || S.T[1].zap || S.A[1].ammo < 1 || GUNS[S.T[0].gun].laser) return;
+  if (S.Q || net || demo || two() || S.raid || S.turn !== 0 || S.A[1].hp <= 0 || S.T[1].zap || S.A[1].ammo < 1 || GUNS[S.T[0].gun].laser)
+    return;
   const c = [0.18, 0.34, 0.52][S.mode];
   if (Math.random() < c) bot = { at: rnd(0.35, 1.4), err: [6, 3.5, 1.8][S.mode] };
 }
@@ -1054,6 +1060,11 @@ function dropBombs() {
 
 /* ===== turns ===== */
 function begin() {
+  if (S.Q && !net) {
+    trainStart();
+    return;
+  }
+  trainStop();
   S.seed = null;
   S.rush = false;
   S.raid = 0;
@@ -1506,8 +1517,9 @@ function soak(t, d) {
 function blast(s, hit) {
   const lv = s.lv | 0,
     g = { d: dmgOf(s.g, lv), r: radOf(s.g, lv) };
+  if (S.Q) markBlast(s, hit, g.r);
   S.T.forEach((t, i) => {
-    if (t.hp <= 0 || (i !== s.by && ally(i, s.by))) return;
+    if (S.Q || t.hp <= 0 || (i !== s.by && ally(i, s.by))) return;
     const d = Math.hypot(s.x - t.x, s.y - t.y - 16),
       wall = S.B.some(b => b.hp > 0 && (b.x - s.x) * (b.x - t.x) < 0),
       direct = hit === 'tank' + i,
@@ -1637,6 +1649,10 @@ const onward = () => {
 const perMove = () => (S.mv ? 2 : 1) * S.T.length,
   perRaid = () => (crowd() ? 8 : RAID);
 function close() {
+  if (S.Q) {
+    trainNext();
+    return;
+  }
   if (teamsLeft() > 1) {
     if (S.raid) S.raid = 0;
     else {
@@ -1714,7 +1730,7 @@ function tick(dt) {
   }
   drone();
   beamL = Math.max(0, beamL - dt);
-  if (S.T.length > 1 && !$('hud').hidden)
+  if ((S.T.length > 1 || S.Q) && !$('hud').hidden)
     for (let i = 0; i < S.T.length; i++) {
       moodT[i] -= dt;
       if (moodT[i] <= 0) show2(i, calmFace(i));

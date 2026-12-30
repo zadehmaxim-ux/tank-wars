@@ -10,13 +10,15 @@ function power() {
 /* one card per player, left side on the left, right side on the right */
 let hudKey = '';
 function hudCards() {
-  const key = S.T.map(t => [t.side, t.col, t.ord].join('.')).join();
+  const key = S.T.map(t => [t.side, t.col, t.ord].join('.')).join() + (S.Q ? 'T' : '');
   if (key === hudKey) return;
   hudKey = key;
   mood = ['', '', '', ''];
   moodT = [0, 0, 0, 0];
   $('hudL').innerHTML = $('hudR').innerHTML = '';
   document.body.classList.toggle('crowd', crowd());
+  document.body.classList.toggle('drill', !!S.Q);
+  if (S.Q) $('hudR').innerHTML = '<div id="trs"></div>';
   S.T.forEach((t, i) => {
     const e = document.createElement('div');
     e.id = 's' + i;
@@ -39,6 +41,7 @@ function choose2(j) {
 }
 function hud() {
   hudCards();
+  if (S.Q) trainCard();
   S.T.forEach((t, i) => {
     const e = $('s' + i),
       b = e.querySelectorAll('.bd span');
@@ -633,7 +636,8 @@ function guardView() {
 function pauseView() {
   const play = ['aim', 'charge', 'ai', 'fly', 'settle', 'move', 'roll', 'sync', 'raid'].includes(S.phase),
     ask = asking;
-  $('ptitle').textContent = ask === 'quit' ? 'Give up?' : ask === 'exit' ? 'Leave the battle?' : net ? 'Menu' : 'Paused';
+  $('ptitle').textContent =
+    ask === 'quit' ? (S.Q ? 'Finish practice?' : 'Give up?') : ask === 'exit' ? 'Leave the battle?' : net ? 'Menu' : 'Paused';
   $('ptext').textContent = ask
     ? net && net.watch
       ? 'You only watch. The battle goes on without you.'
@@ -645,7 +649,9 @@ function pauseView() {
           ? 'This battle will not be saved.'
           : two()
             ? CH[S.T[1 - S.turn].ch].n + ' wins this battle.'
-            : 'The enemy wins this battle.'
+            : S.Q
+              ? 'Your points count.'
+              : 'The enemy wins this battle.'
     : net
       ? 'The battle keeps running online.'
       : '';
@@ -653,11 +659,20 @@ function pauseView() {
   $('presume').hidden = !!ask;
   document.querySelector('#pause .grid').hidden = !!ask;
   document.querySelector('#pause .ask').hidden = !ask;
-  $('pyes').textContent = ask === 'exit' ? 'Leave' : 'Give up';
+  $('pyes').textContent = ask === 'exit' ? 'Leave' : S.Q ? 'Finish' : 'Give up';
+  $('pno').textContent = S.Q ? 'Keep going' : 'Keep fighting';
   $('pquit').hidden = !play || (!!net && (net.watch || net.out.has(net.me) || S.T[net.me].hp <= 0));
   $('pagain').hidden = !!net || !play;
 }
 function giveUp() {
+  if (S.Q) {
+    menuOpen = soundOpen = false;
+    asking = '';
+    shells = [];
+    beamL = 0;
+    trainOver();
+    return;
+  }
   if (net) {
     netQuit();
     return;
@@ -710,6 +725,7 @@ function exitNow() {
   beamL = 0;
   plane = null;
   say('', 0);
+  trainStop();
   S.phase = 'menu';
   tab = 'battle';
   lastTrail = [];
@@ -851,23 +867,39 @@ let zone = [0, 0, 0.5, 'no'],
   zbase = '',
   zd = 1e9, // how close the best power at this angle comes
   znear = ['', 0]; // no angle hits exactly from here: take what comes this close
+/* the shell leaves the barrel this much later, when the bar has filled up to p */
+const later = p => Math.max(0, p - (S.phase === 'charge' ? pow : 0)) * CHARGE;
 const lim0 = (g, base) => Math.max(g === 12 ? 9 : 0, znear[0] === base ? znear[1] : 0); // the bomber only has to land close by
 function findZone() {
   const t = S.T[S.turn],
     i = S.turn,
     g = t.gun,
     a = +(t.a + (GUNS[t.gun].laser ? 0 : wob(t))).toFixed(2), // a shaking barrel shakes the green too
-    base = [S.n, i, target(i), t.dir, g, t.lv[g], Math.round(t.x * 10), S.wind, S.rs, S.B.map(b => b.hp > 0).join('')].join(),
-    key = base + '/' + a;
+    base = [
+      S.n,
+      i,
+      S.Q ? 'q' + (S.Q[S.qi] || {}).id : target(i),
+      t.dir,
+      g,
+      t.lv[g],
+      Math.round(t.x * 10),
+      S.wind,
+      S.rs,
+      S.B.map(b => b.hp > 0).join(''),
+    ].join(),
+    key = base + '/' + a + (S.Q && moving(S.Q[S.qi]) ? '/' + Math.round((S.pt || 0) * 6) : ''); // a moving target takes its green along
   if (key === zkey) return;
   zkey = key;
   zbase = base;
   if (GUNS[g].laser) {
     /* a beam needs no power, but a steady hand: let go in the green and it goes exactly where the barrel points */
-    const c = clamp(0.36 + Math.abs(S.T[target(i)].x - t.x) / 4200 + wob(t) * 0.03, 0.2, 0.86);
+    const c = clamp(0.36 + Math.abs((S.Q ? S.Q[S.qi] || t : S.T[target(i)]).x - t.x) / 4200 + wob(t) * 0.03, 0.2, 0.86);
     const was = noPl;
     noPl = true;
+    const old = ahead;
+    if (S.Q) ahead = later(c);
     zd = trial(i, a, 1, g);
+    ahead = old;
     noPl = was;
     zone = [c - 0.06, c + 0.06, c, zd <= lim0(g, base) ? '' : 'no'];
     return;
@@ -881,12 +913,14 @@ function findZone() {
       at = k => 0.03 + (0.97 * k) / N,
       many = g === 3 ? count(3, t.lv[3]) : salvo(i, g),
       off = many % 2 ? 0 : 0.5, // an even number has no shell in the middle: go by the two next to it
-      hit = p =>
-        !off
+      hit = p => {
+        if (S.Q) ahead = later(p);
+        return !off
           ? trial(i, a, p, g)
           : g === 3
             ? Math.min(trial(i, a, p, g, -17), trial(i, a, p, g, 17))
             : Math.min(trial(i, ...aside(a, p, g, -off), g), trial(i, ...aside(a, p, g, off), g));
+      };
     for (let k = 0; k <= N; k++) L.push(hit(at(k)));
     /* look closer round the best three places */
     const low = L.map((d, k) => [d, k])
@@ -918,6 +952,7 @@ function findZone() {
     }
   } finally {
     noPl = was;
+    if (S.Q) ahead = 0;
   }
   zone = [0, 0, 0.5, 'no'];
 }
@@ -926,7 +961,20 @@ let seek = null,
   aimHold = false; // a finger is on the battlefield
 function seekGreen() {
   const t = S.T[S.turn];
-  if (!mine() || demo || !t || held || ride || aimHold || menuOpen || soundOpen || (net && net.hold) || $('play').hidden || t.jam)
+  if (
+    !mine() ||
+    (S.tr && !S.tr.help) ||
+    demo ||
+    !t ||
+    held ||
+    ride ||
+    aimHold ||
+    menuOpen ||
+    soundOpen ||
+    (net && net.hold) ||
+    $('play').hidden ||
+    t.jam
+  )
     return (seek = null);
   if (seek && seek.to != null) {
     const d = seek.to - t.a;
@@ -975,6 +1023,7 @@ function sure2(p) {
   const t = S.T[S.turn],
     [l, r] = greenOf(),
     seen = !zone[3];
+  if (S.tr && !S.tr.help) return p; // practice without help
   if (GUNS[t.gun].laser) {
     /* outside the green the beam goes too low or too high */
     if (p < l || p > r) t.a = clamp(t.a + (p < l ? p - l : p - r) * 18, -5, 88);
@@ -996,7 +1045,7 @@ function zoneView() {
     return;
   }
   findZone();
-  u.hidden = !!zone[3];
+  u.hidden = !!zone[3] || (!!S.tr && !S.tr.help);
   const [l, r] = greenOf();
   u.style.left = l * 100 + '%';
   u.style.width = (r - l) * 100 + '%';
@@ -1014,11 +1063,14 @@ function zoneView() {
 function infoView(wall) {
   const t = S.T[S.turn],
     n = gunName(t.gun, t.lv[t.gun]) + ' ' + hurtText(t.gun, t.lv[t.gun]),
-    x = zone[3]
-      ? 'The barrel turns to where this shell can hit'
-      : wall
-        ? 'Yellow: a platform is in the way, wait a moment'
-        : n + (crowd() ? ' at ' + S.T[target(S.turn)].nm + ' · tap others' : ': set the angle, let go in the green');
+    x =
+      S.tr && !S.tr.help
+        ? n + ': no green, double points'
+        : zone[3]
+          ? 'The barrel turns to where this shell can hit'
+          : wall
+            ? 'Yellow: a platform is in the way, wait a moment'
+            : n + (crowd() ? ' at ' + S.T[target(S.turn)].nm + ' · tap others' : ': set the angle, let go in the green');
   if (zShown !== x || $('info').dataset.x !== x) {
     zShown = x;
     $('info').dataset.x = x;

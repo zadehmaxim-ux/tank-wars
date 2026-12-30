@@ -116,7 +116,7 @@ const pick = (id, fn) =>
   });
 const save = () => {
   try {
-    localStorage.setItem('tanks', JSON.stringify({ mode: S.mode, map: S.map, mv: S.mv, clk: S.clk, v: 2 }));
+    localStorage.setItem('tanks', JSON.stringify({ mode: S.mode, map: S.map, mv: S.mv, clk: S.clk, ...(S.tr && S.tr.was), v: 2 }));
   } catch {}
 };
 pick('modes', i => {
@@ -160,6 +160,7 @@ $('back').onclick = () => {
     leave();
     return;
   }
+  trainStop();
   S.phase = 'menu';
   lastTrail = [];
   land();
@@ -560,6 +561,19 @@ const point = e => {
         face2(S.turn, j);
         view();
       }
+    }
+  }
+  if (S.Q && e.type === 'pointerdown') {
+    /* practice: tap a target to aim at it */
+    const q = G ? G.unproject(e.clientX - b.left, e.clientY - b.top) : [(e.clientX - b.left - ox) / k, (ch - (e.clientY - b.top)) / k],
+      l = S.Q.map((o, i) => [Math.hypot(...Object.values(markPos(o, S.pt || 0)).map((v, j) => v - q[j])), i]).sort(
+        (x, y) => x[0] - y[0],
+      )[0];
+    if (l && l[0] < 60) {
+      pickMark(l[1]);
+      sfx.click();
+      aimHold = false;
+      return;
     }
   }
   let x = ((e.clientX - b.left - ox) / k - t.x) * t.dir,

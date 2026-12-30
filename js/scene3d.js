@@ -1901,6 +1901,65 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       o.position.set(b.x, gyF(b.x) - 2, 0);
     });
   };
+  /* targets of the practice ground */
+  const markPool = new Map();
+  function markMesh(k) {
+    const g = new T.Group(),
+      RED = ['#e8332a', { r: 0.35, rim: 0.5 }],
+      WH = ['#fffdf5', { r: 0.4 }],
+      WOOD = ['#9a6a3a', { r: 0.8 }],
+      DK = ['#2a2f3a', { r: 0.5 }],
+      GO = ['#ffc928', { r: 0.2, m: 0.3, e: '#a86a00', ei: 0.35 }],
+      disc = (r, z, m) => add(g, cyl(r, r, 4, 32), m, [0, 0, z], [PI / 2, 0, 0]);
+    if (k === 'board') {
+      for (const x of [-13, 13]) add(g, box(4, 46, 4, 0.8), WOOD, [x, -20, -6], [0, 0, x > 0 ? 0.2 : -0.2]);
+      disc(27, 0, WH);
+      disc(22, 1.4, RED);
+      disc(16, 2.8, WH);
+      disc(10.5, 4.2, RED);
+      disc(4.5, 5.6, GO);
+    }
+    if (k === 'barrel') {
+      add(g, cyl(16, 16, 40, 24), RED);
+      for (const y of [-13, 0, 13]) add(g, tor(16.3, 1.5), DK, [0, y, 0], [PI / 2, 0, 0]);
+      add(g, cyl(14, 14, 2, 24), DK, [0, 20, 0]);
+      add(g, star(7, 1.5), GO, [0, 6.5, 17]);
+    }
+    if (k === 'cart') {
+      add(g, box(50, 9, 30, 2), WOOD, [0, -12, 0]);
+      add(g, box(4, 22, 30, 1), WOOD, [-24, -1, 0]);
+      disc(19, 2, WH);
+      disc(13, 3.4, ['#2b7de0', { r: 0.35, rim: 0.5 }]);
+      disc(6, 4.8, GO);
+      g.userData.roll = [];
+      for (const x of [-16, 16])
+        for (const z of [-15, 15]) {
+          const w = grp(g, [x, -18, z]);
+          add(w, cyl(9, 9, 4, 18), DK, [0, 0, 0], [PI / 2, 0, 0]);
+          add(w, box(13, 2.4, 5, 0.4), GO);
+          add(w, box(2.4, 13, 5, 0.4), GO);
+          g.userData.roll.push(w);
+        }
+    }
+    if (k === 'balloon') {
+      add(g, sph(1, 28, 20), ['#ff3f6e', { r: 0.15, rim: 0.7 }], [0, 2, 0], [0, 0, 0], [24, 28, 24]);
+      add(g, sph(1, 28, 6), ['#ffd23f', { r: 0.2, rim: 0.5 }], [0, 2, 0], [0, 0, 0], [24.6, 9, 24.6]);
+      for (const x of [-7, 7]) add(g, cyl(0.6, 0.6, 20, 6), WOOD, [x, -32, 0]);
+      add(g, box(18, 11, 14, 2), WOOD, [0, -45, 0]);
+    }
+    if (k === 'drone') {
+      add(g, sph(1, 24, 16), ['#59d0ff', { r: 0.1, rim: 0.8 }], [0, 7, 0], [0, 0, 0], [12, 12, 12]);
+      add(g, sph(1, 32, 16), ['#c9d3e2', { r: 0.25, m: 0.5, rim: 0.5 }], [0, 0, 0], [0, 0, 0], [31, 8.5, 26]);
+      g.userData.spin = grp(g, [0, -3, 0]);
+      for (let i = 0; i < 8; i++)
+        add(g.userData.spin, sph(3), i % 2 ? RED : GO, [Math.cos((i * PI) / 4) * 25, 0, Math.sin((i * PI) / 4) * 22]);
+    }
+    if (k === 'star') {
+      const s = (g.userData.spin = grp(g));
+      add(s, star(24, 7), GO);
+    }
+    return g;
+  }
   function plateMesh(w) {
     const g = new T.Group(),
       NV = ['#0d1f47', { r: 0.6 }];
@@ -2432,13 +2491,15 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       const a = S.T[S.turn],
         fly = S.phase === 'fly',
         list = (
-          S.phase === 'roll' ? [S.T[S.eye]] : [a, S.T[fly && S.def >= 0 ? S.def : many ? a.tg : 1 - S.turn], ...(fly ? shellsNow : [])]
+          S.phase === 'roll'
+            ? [S.T[S.eye]]
+            : [a, S.T[fly && S.def >= 0 ? S.def : many ? a.tg : 1 - S.turn], ...(S.Q ? [{ x: 1090 }] : []), ...(fly ? shellsNow : [])]
         )
           .filter(Boolean)
           .map(q => q.x),
         lo = Math.min(...list) - 125,
         hi = Math.max(...list) + 125,
-        tall = fly ? Math.min(900, Math.max(440, ...shellsNow.map(q => q.y + 70))) : 440,
+        tall = fly ? Math.min(900, Math.max(440, ...shellsNow.map(q => q.y + 70))) : S.Q ? 540 : 440,
         k = Math.min(vw / Math.max(S.phase === 'roll' ? 900 : 760, hi - lo), free / tall);
       if (k > k0 * 1.05 || tall > 440) {
         t = at((lo + hi) / 2, 0, k, 0.19);
@@ -2721,6 +2782,34 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       p.userData.pr.forEach(r => (r.rotation.y += dt * 26));
     });
     drawBases(S, A, dt);
+    {
+      const on = new Set();
+      for (const m of A.marks || []) {
+        on.add(m.id);
+        let g = markPool.get(m.id);
+        if (!g) {
+          g = markMesh(m.k);
+          g.userData.x = m.x;
+          g.userData.in = 0;
+          markPool.set(m.id, g);
+          scene.add(g);
+        }
+        const u = g.userData;
+        u.in = Math.min(1, u.in + dt * 3);
+        g.scale.setScalar(1.36 * (u.in < 1 ? u.in * (1.5 - 0.5 * u.in) : 1));
+        g.position.set(m.x, m.y, 6);
+        if (u.roll) for (const w of u.roll) w.rotation.z -= (m.x - u.x) / 9;
+        if (m.k === 'drone') g.rotation.z = Math.max(-0.35, Math.min(0.35, (u.x - m.x) * 0.12));
+        if (m.k === 'balloon') g.rotation.z = Math.sin(clock * 1.3 + m.id) * 0.06;
+        if (u.spin) u.spin.rotation.y += dt * (m.k === 'star' ? 2.4 : 3.5);
+        u.x = m.x;
+      }
+      for (const [id, g] of markPool)
+        if (!on.has(id)) {
+          scene.remove(g);
+          markPool.delete(id);
+        }
+    }
     plane.visible = !!pl;
     if (pl) {
       plane.position.set(pl.x, pl.y, -10);
