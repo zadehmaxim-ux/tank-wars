@@ -1,0 +1,25 @@
+/* Tanks War 2: sound. Music files plus effects made in code. */
+{
+let A=null,bus={},hiss=null,tunes={},now=null,cur=null;const V={menu:.5,battle:.5,fx:.85},on={menu:true,battle:true,fx:true},lv=k=>on[k]?V[k]**1.6:0;
+try{const o=JSON.parse(localStorage.getItem('tw2audio')||'{}');for(const k in V){if(typeof o[k]==='number')V[k]=Math.max(0,Math.min(1,o[k]));if(o.on)on[k]=o.on[k]!==false}}catch{}
+const LOOP={menu:80,battle:57.6,rush:96*60/132};
+function wake(){if(!A){try{A=new(window.AudioContext||webkitAudioContext)()}catch{return}const l=A.createDynamicsCompressor();l.threshold.value=-10;l.ratio.value=8;l.connect(A.destination);for(const k in V){bus[k]=A.createGain();bus[k].gain.value=lv(k);bus[k].connect(l)}hiss=A.createBuffer(1,A.sampleRate*2,A.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const w=now;now=null;music(w)}
+ if(A.state!=='running'&&!document.hidden)A.resume().catch(()=>{})}
+for(const e of['pointerdown','pointerup','keydown'])addEventListener(e,wake,true);document.addEventListener('visibilitychange',()=>{if(A)document.hidden?A.suspend():A.resume().catch(()=>{})});
+const load=n=>tunes[n]=tunes[n]||fetch(n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>A.decodeAudioData(b)).catch(()=>{tunes[n]=null;return null});
+function music(w){if(w===now)return;now=w;if(!A)return;if(cur){cur.g.gain.setTargetAtTime(0,A.currentTime,.35);cur.s.stop(A.currentTime+2);cur=null}if(w)load(w).then(b=>{if(!b||now!==w||cur)return;const s=A.createBufferSource(),g=A.createGain();s.buffer=b;s.loop=true;s.loopStart=.25;s.loopEnd=.25+LOOP[w];g.gain.value=0;g.gain.setTargetAtTime(w==='menu'?1:.6,A.currentTime,.4);s.connect(g).connect(bus[w==='menu'?'menu':'battle']);s.start(0,.25);cur={s,g}})}
+const ok=()=>A&&A.state==='running'&&lv('fx')>0,env=(g,v,t,at,l)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,v),t+at);g.gain.exponentialRampToValueAtTime(.0001,t+l)};
+function wind(l,a,b,v,o={}){if(!ok())return;const t=A.currentTime+(o.t||0),s=A.createBufferSource(),q=A.createBiquadFilter(),g=A.createGain();s.buffer=hiss;s.loop=true;q.type=o.k||'lowpass';q.Q.value=o.q||.7;q.frequency.setValueAtTime(a,t);q.frequency.exponentialRampToValueAtTime(b,t+l);env(g,v,t,o.at||.004,l);s.connect(q).connect(g).connect(bus.fx);s.start(t,Math.random());s.stop(t+l+.05)}
+function tone(k,l,a,b,v,o={}){if(!ok())return;const t=A.currentTime+(o.t||0),s=A.createOscillator(),g=A.createGain(),q=A.createBiquadFilter();s.type=k;s.frequency.setValueAtTime(a,t);s.frequency.exponentialRampToValueAtTime(b,t+l);q.type='lowpass';q.frequency.value=o.lp||12000;env(g,v,t,o.at||.004,l);s.connect(q).connect(g).connect(bus.fx);s.start(t);s.stop(t+l+.05)}
+/* sounds that last as long as something goes on: engine, turret motor, whistle of a shell */
+const run={};function hold(id,on,f,v,k='sawtooth',lp=300){if(!ok()||!on){if(run[id]){const h=run[id];delete run[id];h.g.gain.setTargetAtTime(0,A.currentTime,.06);h.s.stop(A.currentTime+.5)}return}let h=run[id];if(!h){const s=A.createOscillator(),g=A.createGain(),q=A.createBiquadFilter();s.type=k;q.type='lowpass';q.frequency.value=lp;g.gain.value=0;s.connect(q).connect(g).connect(bus.fx);s.start();h=run[id]={s,g}}h.s.frequency.setTargetAtTime(f,A.currentTime,.05);h.g.gain.setTargetAtTime(v,A.currentTime,.06)}
+const keep=k=>{if(bus[k])bus[k].gain.setTargetAtTime(lv(k),A.currentTime,.03);try{localStorage.setItem('tw2audio',JSON.stringify({...V,on}))}catch{}};
+window.SND={music,hold,V,on,set(k,v){V[k]=v;on[k]=v>0;keep(k)},turn(k,v){on[k]=v;if(v&&!V[k])V[k]=.5;keep(k)},
+ sting(n){music(null);if(A)load(n).then(b=>{if(!b)return;const s=A.createBufferSource();s.buffer=b;s.connect(bus.battle);s.start()})},
+ click(){tone('triangle',.06,620,980,.15)},load(){wind(.06,2600,900,.4,{k:'bandpass',q:2});tone('square',.07,210,120,.14,{lp:900,t:.09});wind(.08,1800,500,.45,{k:'bandpass',q:2,t:.1})},
+ fire(i,far){const b=[.8,1,1.35][i],v=far?.35:1;tone('sine',.4*b,170,34,v);wind(.5*b,far?900:3600,120,.9*v);if(!far){wind(.1,7000,3000,.3,{k:'highpass'});tone('triangle',.5,620,590,.07,{t:.03})}},
+ boom(r,v=1){tone('sine',.4+r*.09,110-r*5,26,(.5+r*.06)*v);wind(.5+r*.13,2600,65,(.45+r*.06)*v);for(let i=0;i<5;i++)wind(.06,3500,900,.12*v,{k:'bandpass',q:2,t:.2+Math.random()*.6})},
+ hit(){for(const[f,v,l]of[[311,.25,.9],[523,.16,.7],[1187,.12,.5],[1893,.08,.3]])tone('triangle',l,f,f*.98,v);tone('sine',.5,90,30,.9)},brick(){for(let i=0;i<6;i++)wind(.09,1500-i*130,380,.35,{k:'bandpass',q:1.2,t:i*.05})},
+ mg(){wind(.06,4200,700,.5);tone('square',.05,190,70,.2,{lp:900})},ting(){tone('triangle',.16,2300,1900,.14)},tick(){tone('square',.045,1150,1050,.08,{lp:3000})},late(){tone('square',.18,330,320,.12,{lp:1500});tone('square',.32,233,225,.12,{t:.2,lp:1500})},alarm(){for(let i=0;i<3;i++)tone('square',.13,880,860,.1,{t:i*.2,lp:2600})},
+ rush(){for(const[t,f]of[[0,349],[.16,349],[.32,466],[.5,698]])for(const d of[1,1.006,.5])tone('sawtooth',t===.5?.9:.15,f*d,f*d,.14,{t,lp:2600,at:.012})}};
+}
