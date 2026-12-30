@@ -95,7 +95,7 @@ function trainStart() {
   arm(0, [], decks.ch[0]);
   t.deck = GUNS.map((_, i) => i);
   t.ammo = GUNS.map(() => 99);
-  S.tr = { left: TSHOTS, pts: 0, hits: 0, combo: 0, help, was };
+  S.tr = { left: TSHOTS, pts: 0, sum: 0, hits: 0, combo: 0, help, was };
   S.Q = FIELD.reduce((l, k) => {
     S.Q = l;
     return [...l, newMark(k)];
@@ -137,6 +137,7 @@ function markBlast(s, hit, r) {
     T.combo++;
     T.hits++;
     T.pts += pts;
+    toSum(T, pts, m.x, m.y + 60 + 75 * (T.combo - 1));
     hitNow = true;
     texts.push({
       i: 99,
@@ -173,6 +174,42 @@ function markBlast(s, hit, r) {
     }
   }
   hud();
+}
+/* the points stay over the hit for a moment, then fly up into the sum */
+function toSum(T, pts, x, y) {
+  setTimeout(() => {
+    if (S.tr !== T) return;
+    const add = () => {
+      if (S.tr !== T) return;
+      T.sum += pts;
+      hud();
+      $('tsum')?.animate([{ scale: 1 }, { scale: 1.7 }, { scale: 1 }], 380);
+      sfx.click();
+    };
+    const to = $('tsum')?.getBoundingClientRect();
+    if (!to || S.phase === 'over' || $('hud').hidden) {
+      add();
+      return;
+    }
+    const b = cv.getBoundingClientRect(),
+      [u, v] = G ? G.project(x, y) : [ox + x * k, ch - y * k],
+      e = document.createElement('div'),
+      put = (x, y, z) => ({ transform: `translate(${x}px,${y}px) translate(-50%,-50%) scale(${z})` });
+    e.className = 'topts';
+    e.textContent = '+' + fa(pts);
+    document.body.append(e);
+    e.animate(
+      [put(clamp(b.left + u, 30, innerWidth - 30), Math.max(60, b.top + v), 1), put(to.left + to.width / 2, to.top + to.height / 2, 0.55)],
+      {
+        duration: 480,
+        easing: 'ease-in',
+        fill: 'both',
+      },
+    ).onfinish = () => {
+      e.remove();
+      add();
+    };
+  }, 950);
 }
 function trainNext() {
   const T = S.tr,
@@ -220,7 +257,7 @@ function trainCard() {
   const e = $('trs');
   if (!e) return;
   const T = S.tr;
-  e.innerHTML = `<div><small>Points</small><b>${fa(T.pts)}</b></div><div><small>Targets</small><b>${fa(marksLeft().length)}</b></div><div><small>Shots</small><b>${fa(T.left)}</b></div><button type="button" id="thelp" aria-pressed="${T.help}">${T.help ? 'Green on' : 'Green off ×2'}</button>`;
+  e.innerHTML = `<div><small>Points</small><b id="tsum">${fa(S.phase === 'over' ? T.pts : T.sum)}</b></div><div><small>Targets</small><b>${fa(marksLeft().length)}</b></div><div><small>Shots</small><b>${fa(T.left)}</b></div><button type="button" id="thelp" aria-pressed="${T.help}">${T.help ? 'Green on' : 'Green off ×2'}</button>`;
   $('thelp').onclick = () => {
     if (!mine()) return;
     T.help = !T.help;
@@ -240,11 +277,10 @@ const marksNow = () =>
         k: q.k,
         ...markPos(q, S.pt || 0),
         r: MK[q.k].r,
-        p: MK[q.k].p,
         sel: q === S.Q[S.qi] && ['aim', 'charge'].includes(S.phase),
       }))
     : [];
-/* over the picture: points of each target and a ring round the chosen one. P: field to screen, z: scale */
+/* over the picture: only a ring round the chosen target. P: field to screen, z: scale */
 function markTags(P, z, flat2) {
   for (const m of marksNow()) {
     const [u, v] = P(m.x, m.y),
@@ -256,12 +292,6 @@ function markTags(P, z, flat2) {
       c.fillStyle = '#fff';
       c.fillText(MK[m.k].e, u, v + m.r * 0.7 * z);
     }
-    c.font = '14px "Lilita One",Lalezar,"Arial Black",sans-serif';
-    c.lineWidth = 4;
-    c.strokeStyle = '#0b1f45';
-    c.fillStyle = m.sel ? '#ffd23f' : '#fff';
-    c.strokeText(digits('' + m.p), u, v - R - 5);
-    c.fillText(digits('' + m.p), u, v - R - 5);
     if (!m.sel) continue;
     const Q = Math.max(15, R) + Math.sin(clock * 6) * 2;
     for (const [col, w] of [

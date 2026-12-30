@@ -120,11 +120,15 @@ for (let i = 0; i < 12; i++) {
     } else skip();
   }, [0, 2, 3, 10, 12, 9, 5, 8, 6, 11, 4, 7][i]);
   if (!popped) {
-    popped = !!(await until(() => q.evaluate(() => texts.some(t => t.plus && t.l > 1.9)), 5000, 40));
+    popped = !!(await until(() => q.evaluate(() => texts.some(t => t.plus)), 5000, 40));
     if (popped) await shot('hit');
   }
   await until(() => q.evaluate(n => S.phase === 'over' || S.n > n, i), 15000, 100);
 }
+check(
+  'all points arrive in the sum',
+  !!(await until(() => q.evaluate(() => S.tr.sum + (marksLeft().length ? 0 : 10 * S.tr.left) === S.tr.pts), 4000)),
+);
 check(
   'ends when the shots or the targets are used up',
   await q.evaluate(() => S.phase === 'over' && (S.tr.left === 0 || !marksLeft().length)),

@@ -11,7 +11,7 @@ const music =
   '};';
 const html = read('index.html')
   .replace(/<link rel="(manifest|icon|apple-touch-icon)"[^>]*>/g, '')
-  .replace('<link rel="stylesheet" href="css/style.css?v=20">', () => `<style>\n${read('css/style.css')}</style>\n<script>${music}</script>`)
+  .replace('<link rel="stylesheet" href="css/style.css?v=21">', () => `<style>\n${read('css/style.css')}</style>\n<script>${music}</script>`)
   .replace(/<script src="([^"?]+)[^"]*"><\/script>/g, (_, f) => `<script>${safe(read(f))}</script>`);
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/index.html'), html);
