@@ -16,7 +16,7 @@ window.tankRoom = code => {
   const LIST = brokers();
   const FAST = ['aim', 'fl']; // these change many times a second and are sent on their own, without the rest
   const me = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''),
-    topic = 'jang-tank-7f3k/' + (NEU ? 'n' : 'v') + window.tankV + '/' + code,
+    topic = 'jang-tank-7f3k/' + (TESTING ? 'n' : 'v') + window.tankV + '/' + code,
     state = {},
     P = new Map(),
     gone = new Map(); // phones that closed the page or left on purpose
@@ -124,7 +124,7 @@ window.tankRoom = code => {
 
 /* The meeting place of everybody who has the game open. "hello" goes to all, "tell" to one player and is repeated until it has arrived */
 window.tankHall = (me, onHello, onTell, onBye, onReady = () => {}) => {
-  const base = 'jang-tank-7f3k/hall1' + (NEU ? 'n' : ''),
+  const base = 'jang-tank-7f3k/hall1' + (TESTING ? 'n' : ''),
     mine = base + '/' + me,
     ID = /^[0-9a-f]{16}$/,
     had = new Set(),

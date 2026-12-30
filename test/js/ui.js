@@ -497,7 +497,7 @@ let decks = { ch: [(Math.random() * 5) | 0, 1], tk: [0, 0], on: [0, 0], d: [BASE
   look = null,
   full = false;
 try {
-  const o = JSON.parse(localStorage.getItem(DKEY) || 'null');
+  const o = JSON.parse(localStorage.getItem(DKEY) || localStorage.getItem('tankdecks') || 'null');
   if (o && o.d && o.d.length === 2)
     decks = {
       ch: [0, 1].map(i => clamp((o.ch || [0, 1])[i] | 0, 0, 4)),

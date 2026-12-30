@@ -4044,3 +4044,116 @@ body:not(.crowd):not(.drill) #clk {
 #trs {
   pointer-events: auto;
 }
+/* ===== the heroes screen: the hero stands free on the left, everything to choose sits in a slim glass panel on the right ===== */
+@media (min-aspect-ratio: 5/4) {
+  body.look #heroes {
+    position: fixed;
+    z-index: 5;
+    right: max(10px, env(safe-area-inset-right));
+    top: 10px;
+    bottom: auto;
+    width: min(47vw, 440px);
+    margin: 0;
+    padding: 8px 12px 8px;
+    text-align: left;
+    background: linear-gradient(160deg, #0d1a2ecc, #0d1a2e8c);
+    border: 1px solid #d8b56a66;
+    border-radius: 18px;
+    box-shadow:
+      0 10px 30px #0007,
+      inset 0 1px 0 #ffffff26;
+    backdrop-filter: blur(5px);
+  }
+  body.look #heroes::before,
+  body.look #heroes::after {
+    display: none;
+  }
+  body.look #hname {
+    font-size: clamp(20px, 6.4vh, 30px);
+    line-height: 1;
+    margin: 0;
+    text-align: start;
+  }
+  body.look #hbio {
+    margin: 3px 0 7px;
+    font-size: clamp(12px, 3.5vh, 15px);
+    min-height: 0;
+    text-align: start;
+  }
+  body.look #hpics {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 7px;
+    margin: 0;
+  }
+  body.look #hpics button {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    min-height: 0;
+    padding: 0 0 3px;
+    font-size: clamp(11px, 3.2vh, 14px);
+    background: #ffffff12;
+    border: 1px solid #ffffff26;
+    border-radius: 13px;
+    box-shadow: none;
+    overflow: hidden;
+    color: #e9eef7;
+  }
+  body.look #hpics .p3 {
+    width: 100%;
+    height: clamp(40px, 13.5vh, 66px);
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+  body.look #hpics [aria-pressed='true'] {
+    transform: none;
+    color: #1d1405;
+    background: linear-gradient(#ffd976, #e2a12c);
+    border-color: #ffe9b0;
+    box-shadow: 0 0 14px #ffc24a88;
+  }
+  body.look #hemos {
+    margin: 6px 0 0;
+    justify-content: space-between;
+  }
+  body.look #tanks {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin: 8px 0 0;
+  }
+  body.look #tanks button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 1px;
+    min-height: 0;
+    padding: 3px 2px 5px;
+    font-size: clamp(10px, 2.9vh, 13px);
+    line-height: 1.05;
+    white-space: normal;
+    text-align: center;
+    background: #ffffff12;
+    border: 1px solid #ffffff26;
+    border-radius: 13px;
+    box-shadow: none;
+    color: #e9eef7;
+  }
+  body.look #tanks button img {
+    height: clamp(22px, 7.6vh, 42px);
+    width: auto;
+    margin: 0;
+  }
+  body.look #tanks [aria-pressed='true'] {
+    color: #1d1405;
+    background: linear-gradient(#ffd976, #e2a12c);
+    border-color: #ffe9b0;
+    box-shadow: 0 0 14px #ffc24a88;
+  }
+  body.look #tinfo {
+    margin: 6px 0 0;
+    font-size: clamp(11px, 3.2vh, 14px);
+    text-align: start;
+  }
+}

@@ -1,7 +1,8 @@
 /* ===== languages: English, German, Persian, Russian, Chinese (simplified) =====
    The game itself is written in English. Everything that appears on the page passes through tr(), which looks the sentence up here,
    so a new text only needs a line in WORDS. {0} is a part that is translated as well, {=0} is a player's name and stays as it is. */
-const NEU = /[?&]neu\b/.test(location.search) || /\/test\//.test(location.pathname); // the new rules, see battle.js
+const NEU = true, // the rules with points and four kinds of tank, see battle.js
+  TESTING = /\/test\//.test(location.pathname); // the test page keeps to itself
 const LANGS = { en: 'English', de: 'Deutsch', fa: 'فارسی', ru: 'Русский', zh: '中文' };
 let lang = 'en';
 try {

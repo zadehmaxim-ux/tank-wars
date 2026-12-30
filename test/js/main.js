@@ -32,6 +32,7 @@ function view() {
     dk = dtry != null || S.phase === 'deck' || (home && tab === 'deck');
   $('nav').hidden = !home;
   $('heroes').hidden = !(home && tab === 'heroes');
+  document.body.classList.toggle('look', home && tab === 'heroes');
   $('audio').hidden = !snd2;
   $('wide').classList.toggle('home', home || S.phase === 'lobby');
   $('snd').hidden = home || ov || S.phase === 'over' || S.phase === 'lobby';
