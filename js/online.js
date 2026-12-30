@@ -470,7 +470,7 @@ function takeResult(m) {
     t.hp = g(m.hp, i, 0, t.max);
     if (Array.isArray(m.px)) t.x = g(m.px, i, -EXT, W + EXT);
     t.net = g(m.nt, i, 0, 2 + MAXLV) | 0;
-    t.jam = g(m.jm, i, 0, 1) | 0;
+    t.jam = g(m.jm, i, 0, 2) | 0;
     const e = Array.isArray(m.fx) && Array.isArray(m.fx[i]) ? m.fx[i] : [];
     ['burn', 'ice', 'zap', 'fog', 'sh', 'arm', 'mir'].forEach((k, j) => (t[k] = num(e[j], 0, [4, 1, 2, 1, 60, 2, 2][j]) | 0));
   });
@@ -905,7 +905,6 @@ function netTick(dt) {
       S.pt = num(q.pt, 0, 1e6);
       net.air = null;
       net.df = num(q.df, -1, net.pl.length - 1) | 0;
-      t.jam = 0;
       fire(num(q.p, 0.03, 1));
       return;
     }

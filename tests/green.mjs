@@ -38,14 +38,11 @@ const r = await p.evaluate(
         const t = S.T[S.turn],
           o = (out[GUNS[g].k] ??= { n: 0, none: 0, yellow: 0, hit: 0, miss: 0 });
         t.gun = g;
-        t.jam = Math.random() < 0.3 ? 1 : 0;
         t.a = 30 + Math.random() * 40;
         let n = 0;
         const u = $('pow').children[1];
         do {
-          steady = !!t.jam;
           seekGreen();
-          steady = false;
           tick(1 / 25);
           zoneView();
         } while (n++ < 400 && (seek || zone[3] || u.classList.contains('wait')));
@@ -58,9 +55,16 @@ const r = await p.evaluate(
           o.yellow++;
           continue;
         }
-        const part = t.jam ? 0.5 : 0.03 + 0.94 * Math.random();
+        const part = 0.03 + 0.94 * Math.random();
         let [l, q] = greenOf(),
           goal = l + (q - l) * part;
+        /* after the shaker: no green on the bar and no help, for this one shot */
+        t.jam = 1;
+        zoneView();
+        if (!u.hidden || sure2(goal) !== goal) window.jamBad = (window.jamBad || 0) + 1;
+        t.jam = 0;
+        zoneView();
+        if (u.hidden) window.jamBad = (window.jamBad || 0) + 1;
         S.phase = 'charge';
         pow = 0;
         n = 0;
@@ -75,7 +79,6 @@ const r = await p.evaluate(
         const hp = S.T[1 - S.turn].hp,
           foe = 1 - S.turn;
         S.A.forEach(q => (q.ammo = 0));
-        if (t.jam && zone[3]) continue; // shaken off the target at this very moment, no green is shown
         const pw = sure2(Math.min(pow, q)),
           a0 = t.a,
           why = [
@@ -124,5 +127,7 @@ console.log(
   (rate * 100).toFixed(2) + '%',
   p.errs.slice(0, 2),
 );
-console.log(rate > 0.98 && !p.errs.length ? 'green GOOD' : 'green BAD');
+const jam = await p.evaluate(() => window.jamBad || 0);
+console.log('shaker', jam ? 'BAD ' + jam : 'takes the green away');
+console.log(!jam && rate > 0.98 && !p.errs.length ? 'green GOOD' : 'green BAD');
 process.exit();

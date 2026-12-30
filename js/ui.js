@@ -874,12 +874,11 @@ let zone = [0, 0, 0.5, 'no'],
 /* the shell leaves the barrel this much later, when the bar has filled up to p */
 const later = p => Math.max(0, p - (S.phase === 'charge' ? pow : 0)) * CHARGE;
 const lim0 = (g, base) => Math.max(g === 12 ? 9 : 0, znear[0] === base ? znear[1] : 0); // the bomber only has to land close by
-let steady = false; // look for the green as if the barrel did not shake
 function findZone() {
   const t = S.T[S.turn],
     i = S.turn,
     g = t.gun,
-    a = +(t.a + (GUNS[t.gun].laser || steady ? 0 : wob(t))).toFixed(2), // a shaking barrel shakes the green too
+    a = +(t.a + (GUNS[t.gun].laser ? 0 : wob(t))).toFixed(2),
     base = [
       S.n,
       i,
@@ -977,7 +976,8 @@ function seekGreen() {
     menuOpen ||
     soundOpen ||
     (net && net.hold) ||
-    $('play').hidden
+    $('play').hidden ||
+    t.jam // hit by the shaker: no help for this shot
   )
     return (seek = null);
   if (seek && seek.to != null) {
@@ -1015,14 +1015,7 @@ function seekGreen() {
   zkey = '';
   findZone();
 }
-setInterval(() => {
-  steady = !!(S.T[S.turn] && S.T[S.turn].jam);
-  try {
-    seekGreen();
-  } finally {
-    steady = false;
-  }
-}, 40);
+setInterval(seekGreen, 40);
 /* the green on the bar is at least this wide, so that a finger can hit it */
 const GREEN = 0.056,
   greenOf = () => {
@@ -1035,10 +1028,10 @@ function sure2(p) {
     [l, r] = greenOf(),
     seen = !zone[3];
   if (S.tr && !S.tr.help) return p; // practice without help
+  if (t.jam) return p; // no green after the shaker: it goes where the shaking barrel points
   if (GUNS[t.gun].laser) {
     /* outside the green the beam goes too low or too high */
     if (p < l || p > r) t.a = clamp(t.a + (p < l ? p - l : p - r) * 18, -5, 88);
-    else t.jam = 0;
     return p;
   }
   if (!seen || p < l || p > r) return p;
@@ -1081,8 +1074,10 @@ function zoneView() {
   const on = mine() || (S.phase === 'charge' && (!net || S.turn === net.me)),
     u = $('pow').children[1],
     t = S.T[S.turn];
-  if (!on) {
+  /* the shaker takes the green away for one shot */
+  if (!on || t.jam) {
     u.hidden = true;
+    u.classList.remove('wait');
     return;
   }
   findZone();
@@ -1138,7 +1133,7 @@ const SEE = 125,
   REACH = () => (net || S.Q || S.mode > 1 ? 0 : S.mode === 1 ? 0.5 : 1);
 function aimDots() {
   const t = S.T[S.turn],
-    part = REACH(),
+    part = t.jam ? 0 : REACH(),
     old = noPl;
   /* green means that the shell gets past the platforms; only when it is yellow the dots show where it is stopped */
   if (part && !$('pow').children[1].classList.contains('wait')) noPl = true;

@@ -102,7 +102,7 @@ const GUNS = [
     t: 'Land it near the enemy and a plane drops four bombs. Smashes sky plates',
   },
   { k: 'Net', v: 1, d: 12, r: 52, wind: 0.8, n: 2, col: '#9dffb0', t: 'Traps the enemy: it cannot move for two rounds' },
-  { k: 'Shaker', v: 1, d: 15, r: 56, wind: 0.8, n: 3, col: '#b48cff', t: 'Makes the enemy barrel shake on its next shot' },
+  { k: 'Shaker', v: 1, d: 15, r: 56, wind: 0.8, n: 3, col: '#b48cff', t: 'The enemy barrel shakes: no green for its next 2 shots' },
 ];
 const MAPS = [
   {
@@ -1309,21 +1309,19 @@ function rollOn(dt) {
 const level2 = t => (gy(t.x - 18) + gy(t.x + 18)) / 2;
 function burn() {
   let hot = false;
-  for (const f of S.F) {
-    f.n--;
-    for (const t of S.T)
-      if (t.hp > 0 && Math.abs(t.x - f.x) < 58) {
-        hurt(S.T.indexOf(t), f.d || 4, 'Burning');
-        hot = true;
-      }
-  }
-  S.F = S.F.filter(f => f.n > 0);
+  /* a little damage once per own turn: from the burning tank or from the fire it stands in, never both */
   const me = S.T[S.turn];
-  if (me.hp > 0 && me.burn > 0) {
-    me.burn--;
-    hurt(S.turn, 5, 'On fire');
-    hot = true;
+  if (me.hp > 0) {
+    const own = me.burn > 0 ? 5 : 0,
+      d = S.F.reduce((m, f) => (Math.abs(me.x - f.x) < 58 ? Math.max(m, f.d || 4) : m), own);
+    if (me.burn > 0) me.burn--;
+    if (d) {
+      hurt(S.turn, d, own ? 'On fire' : 'Burning');
+      hot = true;
+    }
   }
+  for (const f of S.F) f.n--;
+  S.F = S.F.filter(f => f.n > 0);
   if (hot) bury();
   if (hot && teamsLeft() < 2) {
     S.phase = 'settle';
@@ -1403,7 +1401,6 @@ function skip() {
   exl = [];
   H0 = net ? [...S.H] : null;
   held = 0;
-  S.T[S.turn].jam = 0;
   S.T[S.turn].fired++;
   S.phase = 'settle';
   wait = 1.1;
@@ -1438,7 +1435,6 @@ function fire(p) {
   {
     const q = S.T[S.turn];
     if (!net || demo || S.turn === net.me) q.a = clamp(q.a + wob(q), -5, 88);
-    q.jam = 0;
     beamCol = '#fff';
     if (GUNS[q.gun].laser) {
       beamL = 1.1;
@@ -1552,7 +1548,7 @@ function blast(s, hit) {
       near = hit === 'tank' + j || Math.hypot(s.x - e.x, s.y - e.y - 16) < g.r + 21;
     if (near && e.hp > 0) {
       if (s.g === 13) e.net = 2 + lv;
-      if (s.g === 14) e.jam = 1;
+      if (s.g === 14) e.jam = 2;
       const full = hit === 'tank' + j;
       if (s.g === 10 || s.g === 11) e.zap = 2;
       if (full || lv) {
@@ -1660,6 +1656,7 @@ function close() {
       if (S.mv === 3 && S.T[S.turn].net > 0) S.T[S.turn].net--;
       const was = S.T[S.turn];
       was.ice = was.fog = 0;
+      if (was.jam > 0) was.jam--; // the shaker lasts for two own shots
       S.T.forEach((t, i) => {
         if (t.zap > 0 && !ally(i, S.turn)) t.zap--;
       });

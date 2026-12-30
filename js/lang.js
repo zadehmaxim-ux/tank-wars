@@ -167,10 +167,11 @@ const WORDS = [
     'حریف را گیر می‌اندازد: دو راند نمی‌تواند حرکت کند',
   ],
   [
-    'Makes the enemy barrel shake on its next shot',
-    'Lässt das Rohr des Gegners beim nächsten Schuss wackeln',
-    'لولهٔ حریف در شلیک بعدی می‌لرزد',
+    'The enemy barrel shakes: no green for its next 2 shots',
+    'Das Rohr des Gegners wackelt: kein Grün bei seinen nächsten 2 Schüssen',
+    'لولهٔ دشمن می‌لرزد و تا ۲ شلیک بعدی سبز ندارد',
   ],
+  ['Your barrel shakes! No green for this shot', 'Dein Rohr wackelt! Kein Grün bei diesem Schuss', 'لوله‌ات می‌لرزد! این شلیک سبز ندارد'],
   ['Use it when you are not sure.', 'Nimm ihn, wenn du unsicher bist.', 'وقتی مطمئن نیستی از این استفاده کن.'],
   [
     'Freeze an enemy that has strong cards left.',

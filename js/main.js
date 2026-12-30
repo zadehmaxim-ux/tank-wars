@@ -114,6 +114,7 @@ function view() {
   zoneView();
   if (on && t.ice) $('info').textContent = 'Frozen! Only the standard shell works this turn';
   if (on && t.fog) $('info').textContent = 'Dust everywhere! The green is only half as wide';
+  if (on && t.jam) $('info').textContent = 'Your barrel shakes! No green for this shot';
   for (const b of ['up', 'dn']) $(b).disabled = !on;
   const rd = S.phase === 'roll' && !offer,
     go2 = canRide();
