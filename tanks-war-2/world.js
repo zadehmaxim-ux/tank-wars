@@ -171,7 +171,7 @@ function makeWorld(canvas){
  const up=new T.Vector3(),UP=new T.Vector3(0,1,0),qt=new T.Quaternion();
  W.tanks=[tankModel(0),tankModel(1)];
  W.place=(i,t,own,dt)=>{const q=W.tanks[i],e=1.6;up.set(H(t.x-e,t.z)-H(t.x+e,t.z),2*e,H(t.x,t.z-e)-H(t.x,t.z+e)).normalize();qt.setFromUnitVectors(UP,up);q.g.position.set(t.x,t.y,t.z);_q.setFromAxisAngle(UP,t.hull);qt.multiply(_q);q.g.quaternion.slerp(qt,Math.min(1,dt*9));
-  q.rec=Math.max(0,q.rec-dt*2.6);q.tur.position.set(t.x,t.y+1.56,t.z);q.tur.rotation.set(t.hp<=0?.12:0,t.yaw,t.hp<=0?.2:0,'YXZ');q.gun.rotation.x=t.hp<=0?-.25:own==='mg'?.0:t.pit;q.gun.position.z=q.rec*.55;for(const s of q.shell)s.visible=!own;
+  q.rec=Math.max(0,q.rec-dt*2.6);q.tur.position.set(t.x,t.y+1.56,t.z);q.tur.rotation.set(t.hp<=0?.12:0,t.yaw,t.hp<=0?.2:0,'YXZ');q.gun.rotation.x=t.hp<=0?-.25:own==='mg'?.0:t.pit;q.gun.position.z=q.rec*.55;for(const s of q.shell)s.visible=!own;q.g.visible=q.tur.visible=own!=='look';
   if(t.hp<=0&&!q.dead){q.dead=true;q.paint.color.set('#3a332d')}};
 
  /* ===== smoke, fire, dust: one cloud of soft points ===== */

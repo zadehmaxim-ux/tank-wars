@@ -5,13 +5,16 @@ const{tr:_t,digits:_d}=LANG;
 const angd=(a,b)=>{let d=(a-b)%(2*PI);if(d>PI)d-=2*PI;if(d<-PI)d+=2*PI;return d};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ===== numbers you can tune ===== */
-const TIME=[30,20],SHOT=[15,10],READY=3,FASTER=15,CHARGE=2.6; // TIME: seconds in which both tanks may drive, at first and in the second half (after 15 shots, or once a tank is down to half its health). SHOT: seconds to aim and fire after that. READY: what the other tank still gets when the shooter ends the time early. CHARGE: seconds to fill the gun
-// d: damage of a direct hit, range: reach in metres at full power and 45 degrees, r: blast radius, wall: damage to shelters, cr: crater [radius, depth], mg: chance that one machine-gun hit destroys the shell
+const TIME=[30,20],SHOT=[15,10],READY=3,FASTER=15,CHARGE=3.2; // TIME: seconds in which both tanks may drive, at first and in the second half (after 15 shots, or once a tank is down to half its health). SHOT: seconds to aim and fire after that. READY: what the other tank still gets when the shooter ends the time early. CHARGE: seconds to fill the gun
+// d: damage of a direct hit, range: reach in metres at full power and 45 degrees, r: blast radius, wall: damage to shelters, cr: crater [radius, depth], mg: machine-gun hits that destroy the shell, always the same number.
+// The enemy field reaches from 15 to 70 m behind the border. On flat ground a shell flies range x power x sin(2 x barrel angle), on every battlefield and for both players.
+// Swift and Triple reach the far end from anywhere, Flame from the middle of the own field, Heavy only from close to the border
 const GUNS=[
- {k:'Swift',d:16,range:235,v:48,r:2.6,wall:42,cr:[1.2,.35],mg:0,n:99,size:.75,c:'#7fd6ff',boom:1.5,t:'long reach, cannot be shot down'},
- {k:'Triple',d:11,count:3,range:104,v:32,r:4,wall:30,cr:[1.7,.5],mg:.07,n:6,size:.8,c:'#ffd23f',boom:2,t:'three shells, one after another'},
- {k:'Flame',d:14,burn:1,range:88,v:29.500,r:6,wall:36,cr:[1.6,.3],mg:.075,n:4,size:1.1,c:'#ff8a2a',boom:3,t:'sets the ground on fire'},
- {k:'Heavy',d:42,range:64,v:25,r:8,wall:64,cr:[3.8,1.25],mg:.12,n:4,size:1.5,c:'#ff5a48',boom:4.4,t:'most damage, short reach'}];
+ {k:'Swift',d:16,range:190,r:2.6,wall:42,cr:[1.2,.35],mg:0,n:99,size:.75,c:'#7fd6ff',boom:1.5,t:'reaches the whole field, cannot be shot down'},
+ {k:'Triple',d:11,count:3,range:152,r:4,wall:30,cr:[1.7,.5],mg:12,n:6,size:.8,c:'#ffd23f',boom:2,t:'three shells, one after another'},
+ {k:'Flame',d:14,burn:1,range:120,r:6,wall:36,cr:[1.6,.3],mg:12,n:4,size:1.1,c:'#ff8a2a',boom:3,t:'sets the ground on fire'},
+ {k:'Heavy',d:42,range:92,r:8,wall:64,cr:[3.8,1.25],mg:8,n:4,size:1.5,c:'#ff5a48',boom:4.4,t:'most damage, drive close to the border to reach the far end'}];
+for(const g of GUNS)g.v=Math.sqrt(g.range*9.8);
 const FIRE={r:5.2,turns:4,dps:2.6}; // burning ground: size, how many shots it lasts, damage per second while a tank stands in it
 const SPEED=6.6,PIT=[-7,45],MGP=[-4,68],BELT=60,GAP=.42;
 const MODES=[['Easy',.2],['Medium',.11],['Hard',.045],['2 Players',0]];
@@ -20,14 +23,14 @@ let W=null;const S={prac:false,glass:15,radar:true,nradar:true,phase:'menu',mode
 try{const o=JSON.parse(localStorage.getItem('tw2')||'{}');S.mode=clamp(o.mode|0,0,3);S.map=clamp(o.map|0,0,5);S.clk=o.clk??S.mode!==3;S.radar=o.radar!==false;S.nradar=o.nradar!==false;S.seen=!!o.seen;S.glass=clamp(+(o.glass??15)||0,0,100);S.hero=clamp(o.hero|0,0,4)}catch{}
 let keepClk=S.clk;
 const save=()=>{try{localStorage.setItem('tw2',JSON.stringify({mode:S.mode,map:S.map,clk:S.prac||net?keepClk:S.clk,glass:S.glass,radar:S.radar,nradar:S.nradar,seen:S.seen,hero:S.hero}))}catch{}};
-let sh=null,shells=[],left=0,gapT=0,vol=[0,0],roam=null,clock=0,wait=0,rushT=0,lastSec=0,msgT=0,shake=0,paused=false,ai=null,mgOn=false,mgT=0,belt=BELT,scope=false,hurtA=0,fov=50,vp=0,pw=0,charging=false,nextStep=null,stat=null,orbit=0,swing=0,assist=0,acc=0;
+let sh=null,shells=[],left=0,gapT=0,vol=[0,0],roam=null,clock=0,wait=0,rushT=0,lastSec=0,msgT=0,shake=0,paused=false,ai=null,mgOn=false,mgT=0,belt=BELT,scope=false,hurtA=0,fov=50,vp=0,pw=0,charging=false,nextStep=null,stat=null,orbit=0,swing=0,assist=0,acc=0,eye=0;
 let net=null,room=null;const two=()=>S.mode===3&&!net,bots=()=>S.mode!==3&&!net,half=()=>S.n>=FASTER||S.T.some(t=>t.hp<=50),secs=()=>S.ready?READY:(S.phase==='aim'||S.phase==='ai'?SHOT:TIME)[half()?1:0],g0=()=>MAPS[S.map].g,vk=()=>Math.sqrt(g0()/9.8);
 const name=i=>net&&i!==net.me&&net.nm?net.nm:_t(net?(i===net.me?'You':'Friend'):two()?'Player {0}':i?'Enemy':'You',i+1),human=i=>net?i===net.me:two()||i===0,mine=()=>(S.phase==='aim'||S.phase==='move'&&S.turn===S.me)&&!paused;
 const dirOf=(yaw,pit)=>({x:-Math.sin(yaw)*Math.cos(pit),y:Math.sin(pit),z:-Math.cos(yaw)*Math.cos(pit)});
 const canGuard=()=>!paused&&human(S.me)&&S.turn!==S.me&&(S.phase==='ai'||S.phase==='fly');
 
 const {CH,face,ACT,BIO}=HEROES,moods=['',''],moodT=[0,0];
-function newField(seed){W.build(S.map,seed||Math.random()*1e9|0);S.T=[0,1].map(i=>({x:0,z:(i?-1:1)*60,y:0,hull:i?PI:0,yaw:i?PI:0,pit:4*DEG,mg:0,hp:100,gun:0,ammo:GUNS.map(g=>g.n),fired:0,sp:0,heat:0,chip:0,marks:[],last:GUNS.map(()=>null)}));for(const t of S.T)t.y=W.H(t.x,t.z);S.T.forEach((t,i)=>W.place(i,t,false,1));S.F=[];shells=[];left=0;roam=null;sh=null;W.showShells([])}
+function newField(seed){W.build(S.map,seed||Math.random()*1e9|0);S.T=[0,1].map(i=>({x:0,z:(i?-1:1)*60,y:0,hull:i?PI:0,yaw:i?PI:0,pit:25*DEG,mg:0,hp:100,gun:0,ammo:GUNS.map(g=>g.n),fired:0,sp:0,heat:0,chip:0,marks:[],last:GUNS.map(()=>null)}));for(const t of S.T)t.y=W.H(t.x,t.z);S.T.forEach((t,i)=>W.place(i,t,false,1));S.F=[];shells=[];left=0;roam=null;sh=null;W.showShells([])}
 function begin(seed){newField(seed);S.ch=net?S.ch:[S.hero,(S.hero+1+(Math.random()*4|0))%5];S.n=0;S.rush=false;rushT=0;S.turn=S.first;S.first=1-S.first;S.me=net?net.me:two()?S.turn:0;scope=false;stat=[{h:0,s:0},{h:0,s:0}];$('rush').hidden=true;paused=pm=false;cracks();moodT[0]=moodT[1]=0;if(two())hand(S.turn,_t('Your turn. Drive, then aim and fire.'),turn);else turn()}
 /* two players share the phone: nobody sees the other side's view */
 function hand(i,t,fn){S.phase='hand';nextStep=()=>{S.me=i;fn()};$('hn').textContent=name(i);$('ht').textContent=t;view()}
@@ -59,13 +62,13 @@ function trace(i,gi,yaw,pit,at,p){const s=launch(i,gi,yaw,pit,at,p);let r;while(
 const flash=(i,k)=>{const t=S.T[i],d=dirOf(t.yaw,t.pit);W.tanks[i].rec=1;W.muzzle({x:t.x+d.x*4.7,y:t.y+1.96+d.y*4.7,z:t.z+d.z*4.7},d,.7+k*.25)};
 /* the shot stops the clock: both tanks stay exactly where they are until the shells have landed */
 function spawn(){const i=S.turn,t=S.T[i],c=GUNS[t.gun].count||1,j=c-left,e=c>1?[0,.011,-.011][j]:0,y=t.yaw+e,p=t.pit+(c>1?[0,.012,-.012][j]:0);left--;gapT=GAP;const s=launch(i,t.gun,y,p,null,pw);s.pw=pw;s.yaw=y;s.pit=p;s.acc=0;s.j=j;if(bots()&&!human(1-i))s.bot=planBot(s);shells.push(s);flash(i,t.gun);SND.fire(t.gun,i!==S.me);if(i===S.me&&!calm)shake=.6+t.gun*.3}
-function fire(){const i=S.turn,t=S.T[i],g=GUNS[t.gun];charging=false;pw=clamp(pw,.03,1);t.last[t.gun]=pw;if(net&&i===net.me){for(const k of['x','z','hull','yaw','pit'])t[k]=+t[k].toFixed(4);pw=+pw.toFixed(4);t.y=W.H(t.x,t.z);send({shot:{id:net.id,n:S.n,g:t.gun,pw,x:t.x,z:t.z,hull:t.hull,yaw:t.yaw,pit:t.pit}})}for(const q of S.T)q.sp=0;t.marks=[...t.marks.slice(-2),[]];t.fired++;if(t.ammo[t.gun]<99)t.ammo[t.gun]--;stat[i].s++;scope=false;vol=[0,0];left=g.count||1;gapT=0;
+function fire(){const i=S.turn,t=S.T[i],g=GUNS[t.gun];charging=false;pw=clamp(pw,.03,1);t.last[t.gun]=pw;if(net&&i===net.me){for(const k of['x','z','hull','yaw','pit'])t[k]=+t[k].toFixed(4);pw=+pw.toFixed(4);t.y=W.H(t.x,t.z);send({shot:{id:net.id,n:S.n,g:t.gun,pw,x:t.x,z:t.z,hull:t.hull,yaw:t.yaw,pit:t.pit}})}for(const q of S.T)q.sp=0;t.marks=[...t.marks.slice(-2),Object.assign([],{pw,pit:t.pit,g:t.gun})];t.fired++;if(t.ammo[t.gun]<99)t.ammo[t.gun]--;stat[i].s++;scope=false;vol=[0,0];left=g.count||1;gapT=0;
  for(let k=0;k<10;k++){const a=k*.63;W.puff(t.x+Math.cos(a)*2.4,t.y+.4,t.z+Math.sin(a)*2.4,Math.cos(a)*4,.6,Math.sin(a)*4,.8,MAPS[S.map].land[2],.4,1)}
  const fly=()=>{S.phase='fly';if(two())belt=BELT;mgOn=false;swing=0;if(S.me!==i){SND.alarm();say(_t('{0} incoming!',_t(g.k)),1.8,_t(g.mg?'Aim at it and hold the machine gun':'Too fast to shoot down'))}spawn();view()};
  if(two())hand(1-i,_t('Player {0} fired {1} at you. '+(g.mg?'Stop it with the machine gun, then it is your turn.':'It is too fast to stop. After it, it is your turn.'),i+1,_t(g.k)),fly);else fly()}
 /* the computer uses its machine gun too */
 function planBot(s){const c=[.12,.24,.38][S.mode]*[0,.7,1,1.4][s.g],p=trace(s.by,s.g,s.yaw,s.pit,null,s.pw);return{at:p.go*rnd(.55,.85),from:p.go*.35,hit:Math.random()<c,n:0,on:s.g>0&&(p.r==='tank'||Math.hypot(p.x-S.T[1].x,p.z-S.T[1].z)<16)}}
-function stepShells(dt){const enemy=S.turn!==S.me,far=net&&!enemy,sl=dt*(enemy||far?.5:1.1);if(left>0&&(gapT-=sl)<=0)spawn();
+function stepShells(dt){const enemy=S.turn!==S.me,far=net&&!enemy,sl=dt*(enemy||far?GUNS[S.T[S.turn].gun].mg?.55:1:1.1);if(left>0&&(gapT-=sl)<=0)spawn();
  for(const s of[...shells]){s.acc+=sl;let r='';if(far){/* my shell at my friend: their phone decides what happens to it, this one only follows */const e=net.ev.find(q=>q.j===s.j);if(e&&s.go>=e.go-.5){s.x=e.x;s.y=e.y;s.z=e.z;if(e.k==='down'){down(1-s.by,s);continue}if(e.k==='block')s.b=W.blocks[e.b]||null;r=e.k}else{const lim=e?e.go:(net.prog[s.j]||0)+6;while(s.acc>0&&s.go<lim){const c={...s},q=advance(c);if(q&&!e){s.acc=0;break}Object.assign(s,c);s.acc-=s.dt}s.acc=Math.min(s.acc,.1)}}else while(s.acc>0&&!r){r=advance(s);s.acc-=s.dt}const g=GUNS[s.g],bot=s.bot;
   if(g.burn)W.puff(s.x,s.y,s.z,0,.3,0,.7,Math.random()<.5?'#ff8a2a':'#ffc14a',.8,.5,{grow:.6});W.puff(s.x,s.y,s.z,0,.3,0,.3*g.size,'#e9e4da',.5,.9,{grow:.8});if(enemy)W.puff(s.x,s.y,s.z,0,0,0,.55*g.size,g.c,.9,.12,{grow:0});
   if(!r&&bot&&bot.on&&s.go>bot.from&&(bot.n-=dt)<=0){bot.n=.09;const t=S.T[1-s.by],e=1.5,d={x:s.x-t.x+rnd(-e,e),y:s.y-t.y-2.7+rnd(-e,e),z:s.z-t.z+rnd(-e,e)},l=Math.hypot(d.x,d.y,d.z);W.tracer({x:t.x,y:t.y+2.7,z:t.z},{x:d.x/l,y:d.y/l,z:d.z/l},l);if(s.go>bot.at&&bot.hit){down(1-s.by,s);continue}}
@@ -77,7 +80,7 @@ function down(i,s){if(net&&i===net.me)tell2(s,'down');W.boom(s.x,s.y,s.z,1.8,{ai
 function settle(){S.phase='settle';wait=1.9;mgOn=false;view()}
 function land(s,r){const g=GUNS[s.g],me=S.me;drop(s);let note='';
  if(r==='out'){say(_t('Missed'),1.4);return}
- S.T[s.by].marks[S.T[s.by].marks.length-1].push([s.x,s.z]);W.boom(s.x,s.y,s.z,g.boom);const far=Math.hypot(s.x-S.T[me].x,s.z-S.T[me].z);SND.boom(g.boom*1.6,clamp(1.2-far/130,.3,1));if(!calm)shake=Math.max(shake,clamp(g.boom*3/(far+4),0,1.6));
+ S.T[s.by].marks[S.T[s.by].marks.length-1].push([s.x,s.z]);if(s.by===S.me)eye=Math.atan2(s.y-S.T[S.me].y-3,Math.hypot(s.x-S.T[S.me].x,s.z-S.T[S.me].z));W.boom(s.x,s.y,s.z,g.boom);const far=Math.hypot(s.x-S.T[me].x,s.z-S.T[me].z);SND.boom(g.boom*1.6,clamp(1.2-far/130,.3,1));if(!calm)shake=Math.max(shake,clamp(g.boom*3/(far+4),0,1.6));
  {let broke=0,mat='';for(const b of W.blocks){if(b.hp<=0)continue;const d=Math.max(0,Math.hypot(s.x-b.x,s.z-b.z,(s.y-b.y-b.h/2)*.6)-b.w*.45),k=s.b===b?1.15:d<g.r*.75?.75*(1-d/(g.r*.75)):0;if(k){if(W.harm(b,g.wall*k*MAT[b.mat].m[s.g]))broke++;if(s.b===b)mat=W.NAME[b.mat]}}
   if(mat){SND.brick();note=broke?'The cover is broken':'The cover held'}W.dig(s.x,s.z,g.r,g.wall*MAT.earth.m[s.g]);
   if(r==='ground'||s.y<W.H(s.x,s.z)+1.2)W.crater(s.x,s.z,g.cr[0],g.cr[1]*(r==='tank'?.4:1));
@@ -109,7 +112,7 @@ const sees=(a,b)=>{const y0=a.y+2.8,y1=b.y+2.2,n=Math.ceil(Math.hypot(a.x-b.x,a.
 /* ===== the computer: looks for a place that is covered and still gives a clear shot, drives there, aims with some error ===== */
 /* the power that carries a shell from one tank to the other at a given barrel angle, or 0 */
 function power(gi,a,from,to){const v=GUNS[gi].v*vk(),R=Math.hypot(to.x-from.x,to.z-from.z)-1.6*Math.cos(a),h=to.y+1.2-from.y-1.96-1.6*Math.sin(a),c=Math.cos(a),q=2*c*c*(R*Math.tan(a)-h);if(q<=0)return 0;const p=g0()*R*R/q/(v*v);return p>.03&&p<=1?p:0}
-const ANG=[[3,6,10,16],[14,24,36],[14,24,36],[22,32,42]];
+const ANG=[[10,16,24,36],[16,26,40],[18,28,42],[24,34,44]];
 function shots(gi,from,to){return ANG[gi].map(d=>({a:d*DEG,p:power(gi,d*DEG,from,to)})).filter(q=>q.p)}
 const clear=(a,b)=>{const n=Math.ceil(Math.hypot(a.x-b.x,a.z-b.z));for(let i=1;i<=n;i++){const p={x:a.x+(b.x-a.x)*i/n,z:a.z+(b.z-a.z)*i/n};if(W.push(p,2.1))return false}return true};
 const hot=p=>S.F.some(f=>Math.hypot(f.x-p.x,f.z-p.z)<f.r+2.5);
@@ -132,8 +135,8 @@ function aiRoam(dt){const t=S.T[1],f=S.T[0];if(!roam)roam={w:rnd(.6,3),n:[1,2,3]
 /* ===== the machine gun: aim at the shell in the air. Each hit may destroy it, that depends on the shell ===== */
 const HELP=()=>bots()?[2.2,1.5,1][S.mode]:1.9;
 function mgAngle(){if(!sh||!GUNS[sh.g].mg)return 99;const t=S.T[S.me],d=dirOf(t.yaw,t.mg),x=sh.x-t.x,y=sh.y-t.y-2.95,z=sh.z-t.z,l=Math.hypot(x,y,z);return Math.acos(clamp((d.x*x+d.y*y+d.z*z)/l,-1,1))/DEG-Math.atan(.9*GUNS[sh.g].size/l)/DEG}
-function mgStep(dt){if(!mgOn||!canGuard()||belt<=0)return;mgT-=dt;if(mgT>0)return;mgT=.085;belt--;const t=S.T[S.me],s=.012,d=dirOf(t.yaw+rnd(-s,s),t.mg+rnd(-s,s)),r=dirOf(t.yaw-PI/2,0);W.tracer({x:t.x+r.x*.4+d.x*2,y:t.y+2.5+d.y*2,z:t.z+r.z*.4+d.z*2},d,150);SND.mg();if(!calm)shake=Math.max(shake,.12);
- if(S.phase==='ai')strafe(t,d);else if(mgAngle()<HELP()){SND.ting();W.puff(sh.x,sh.y,sh.z,rnd(-6,6),rnd(-4,6),rnd(-6,6),.35,'#fff3b0',1,.25);if(Math.random()<GUNS[sh.g].mg){stat[S.me].d=(stat[S.me].d||0)+1;down(S.me,sh)}}fireBtn()}
+function mgStep(dt){if(!mgOn||!canGuard()||belt<=0)return;mgT-=dt;if(mgT>0)return;mgT=.085;belt--;const t=S.T[S.me],s=S.phase==='ai'?0:.012,d=dirOf(t.yaw+rnd(-s,s),t.mg+rnd(-s,s)),r=dirOf(t.yaw-PI/2,0);W.tracer({x:t.x+r.x*.4+d.x*2,y:t.y+2.5+d.y*2,z:t.z+r.z*.4+d.z*2},d,150);SND.mg();if(!calm)shake=Math.max(shake,.12);
+ if(S.phase==='ai')strafe(t,d);else if(mgAngle()<HELP()){SND.ting();W.puff(sh.x,sh.y,sh.z,rnd(-6,6),rnd(-4,6),rnd(-6,6),.35,'#fff3b0',1,.25);if((sh.dents=(sh.dents||0)+1)>=GUNS[sh.g].mg){stat[S.me].d=(stat[S.me].d||0)+1;down(S.me,sh)}}fireBtn()}
 /* before the enemy fires, the same gun can chip away its shelter and, a little, its armour */
 function strafe(t,d){let x=t.x+d.x*2,y=t.y+2.7,z=t.z+d.z*2;const o=S.T[1-S.me];for(let i=0;i<300;i++){x+=d.x*.45;y+=d.y*.45;z+=d.z*.45;const b=W.hitBlock(x,y,z);if(b){W.harm(b,2.4*(b.mat==='rock'||b.mat==='concrete'?.5:1),true);return}if(inTank({x,y,z},o)){SND.ting();W.puff(x,y,z,rnd(-3,3),3,rnd(-3,3),.4,'#fff3b0',1,.25);if((o.chip+=.14)>=1&&o.hp>1){o.chip--;hurt(1-S.me,1,true)}return}if(y<W.H(x,z)){W.puff(x,y+.2,z,0,2,0,.6,MAPS[S.map].land[2],.6,.7);return}}}
 
@@ -167,9 +170,11 @@ function turnGun(t,a,b,g){t.yaw+=a;if(g)t.mg=clamp(t.mg+b,MGP[0]*DEG,MGP[1]*DEG)
 function smoke(t,dt){if(t.hp<=0){if(Math.random()<dt*26)W.puff(t.x+rnd(-1,1),t.y+2,t.z+rnd(-1,1),rnd(-.5,.5),rnd(2,4),rnd(-.5,.5),1.2,Math.random()<.35?'#ff8a2a':'#2b2826',.7,1.8)}else if(t.hp<40&&t!==S.T[S.me]&&Math.random()<dt*8)W.puff(t.x+rnd(-.5,.5),t.y+2.2,t.z+1,rnd(-.4,.4),rnd(1,2),0,.7,'#55504b',.5,1.8)}
 
 /* ===== the picture ===== */
+/* after an own shot the view goes up a little and follows the shell down to the hit; the own barrel is out of the way */
+const watchHit=()=>S.turn===S.me&&!canGuard()&&(S.phase==='fly'&&!!sh&&sh.go>25||S.phase==='settle');let rise=0;
 function camera(dt){const c=W.cam;let f=50;
  if(S.phase==='menu'||S.phase==='lobby'||S.phase==='over'){const M=S.phase!=='over',t=M?S.T[0]:S.focus,o=M?.55+Math.sin(orbit)*.4:orbit+.6,r=M?10.5:13,x=t.x+Math.sin(o)*r,z=t.z+Math.cos(o)*r,y=Math.max(W.H(x,z)+1.6,t.y+(M?3:6));c.position.set(x,y,z);c.lookAt(t.x,t.y+(M?(innerHeight>innerWidth?-.9:1.2):-.6),t.z);f=M?52:50}
- else{const t=S.T[S.me],g=canGuard()||S.phase==='settle'&&S.turn!==S.me,want=g?t.mg:scope?t.pit*.55-.01:t.pit*.55-.035;vp+=(want-vp)*Math.min(1,dt*(g?14:9));const s=shake*shake*.02+(calm?0:Math.min(Math.abs(t.sp),7)*.0006),b=dirOf(t.yaw,0);c.position.set(t.x-b.x*.25,t.y+3.02+(calm?0:Math.sin(clock*13)*Math.abs(t.sp)*.0035),t.z-b.z*.25);c.rotation.set(vp+rnd(-s,s),t.yaw+rnd(-s,s),rnd(-s,s)*.5);
+ else{const t=S.T[S.me],g=canGuard()||S.phase==='settle'&&S.turn!==S.me,own=S.turn===S.me&&!g,fl=own&&S.phase==='fly'&&sh,want=g?t.mg:fl?Math.atan2(sh.y-t.y-3,Math.hypot(sh.x-t.x,sh.z-t.z)):own&&S.phase==='settle'?eye:scope?t.pit*.08-.02:t.pit*.45-.035;vp+=(want-vp)*Math.min(1,dt*(g?14:9));rise+=((watchHit()?2:0)-rise)*Math.min(1,dt*4);const s=shake*shake*.02+(calm?0:Math.min(Math.abs(t.sp),7)*.0006),b=dirOf(t.yaw,0);c.position.set(t.x-b.x*.25,t.y+3.02+rise+(calm?0:Math.sin(clock*13)*Math.abs(t.sp)*.0035),t.z-b.z*.25);c.rotation.set(vp+rnd(-s,s),t.yaw+rnd(-s,s),rnd(-s,s)*.5);
   f=scope?17:S.phase==='fly'&&sh&&sh.by===S.me?clamp(50-sh.go*.3,27,50):S.phase==='settle'&&S.turn===S.me?30:50}
  if(c.aspect<.62)f*=1.12;fov+=(f-fov)*Math.min(1,dt*7);if(Math.abs(c.fov-fov)>.01){c.fov=fov;c.updateProjectionMatrix()}c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert()}
 /* instruments that glow on the glass: compass and barrel angle at the lower left, gun power at the very bottom */
@@ -201,7 +206,8 @@ function drawMap(){const on=radarOn();if(mc.hidden===on)mc.hidden=!on;if(!on)ret
  const t=S.T[me];for(const[q,col]of[[S.T[1-me],'#ffd23c'],[t,'#fff']]){c.save();c.translate(X(q.x),Z(q.z));c.rotate(-q.yaw+(me?PI:0));c.fillStyle=col;c.strokeStyle='#0d1a13';c.lineWidth=1.5;c.beginPath();c.moveTo(0,-7);c.lineTo(5,5);c.lineTo(-5,5);c.closePath();c.stroke();c.fill();c.restore()}
  /* oldest first; the newest shot is the biggest and red */
  const n=t.marks.length;t.marks.forEach((v,i)=>{const a=3-n+i,q=a===2?3.400:2.700;for(const[x,z]of v){const u=clamp(X(x),5,w-5),y=clamp(Z(z),5,h-5);for(const[col,lw]of[['#000',a===2?4:3.400],[MARK[a],a===2?2.200:1.700]]){c.strokeStyle=col;c.lineWidth=lw;c.lineCap='round';c.beginPath();c.moveTo(u-q,y-q);c.lineTo(u+q,y+q);c.moveTo(u+q,y-q);c.lineTo(u-q,y+q);c.stroke()}}})}
-function overlay(){drawMap();const g=!!(S.phase==='fly'&&sh&&canGuard());$('mgx').toggleAttribute('hidden',!canGuard());$('scopev').hidden=!scope;$('alarm').classList.toggle('on',g);$('hurt').style.opacity=hurtA;dials()}
+let lkey='';function shotList(){const on=radarOn(),t=S.T[S.me],m=on?t.marks:[],key=JSON.stringify([m.map(v=>[v.pw,v.pit,v.g]),on,LANG.now]),big=S.phase==='settle'&&S.turn===S.me;mc.classList.toggle('big',big&&!!m.length);$('last').hidden=!m.length||big||msgT>0;if(key===lkey)return;lkey=key;$('last').innerHTML=m.map((v,i)=>`<li><i style="background:${MARK[3-m.length+i]}"></i>${_t(GUNS[v.g].k)} <b>${_d(Math.round(v.pw*100))}%</b> <b>${_d((v.pit/DEG).toFixed(0))}°</b></li>`).reverse().join('')}
+function overlay(){drawMap();shotList();const g=!!(S.phase==='fly'&&sh&&canGuard());$('mgx').toggleAttribute('hidden',!canGuard());$('scopev').hidden=!scope;$('alarm').classList.toggle('on',g);$('hurt').style.opacity=hurtA;dials()}
 function clockView(){const e=$('clk'),on=(S.clk||S.ready)&&(S.phase==='move'||S.phase==='aim'||S.phase==='ai');const n=Math.ceil(S.tl);e.style.opacity=on?1:.55;if(!on){e.querySelector('b').textContent=S.clk||['fly','settle'].includes(S.phase)?'':'∞';e.classList.remove('low');e.style.setProperty('--a','0deg');return}e.style.setProperty('--a',S.tl/secs()*360+'deg');e.style.setProperty('--c',n<=3?'#d63a1f':S.rush?'#d9801f':'#2f8f5b');if(n!==lastSec){fireBtn();lastSec=n;e.querySelector('b').textContent=_d(n);e.classList.toggle('low',n<=3);if(n<=3&&n)SND.tick()}}
 function cracks(){const t=S.T[S.me],n=t?t.hp<=25?3:t.hp<=50?2:t.hp<=75?1:0:0,r=TW.mulberry(5);let d='';for(const[x,y]of[[330,90],[60,400],[90,70]].slice(0,n))for(let i=0;i<9;i++){let a=i*.7+r()*.4,X=x,Y=y;d+=`M${x} ${y}`;for(let j=0;j<4;j++){a+=(r()-.5)*.7;const l=10+r()*26;X+=Math.cos(a)*l;Y+=Math.sin(a)*l;d+=`L${X|0} ${Y|0}`}}$('crack').innerHTML=d?`<path d="${d}"/>`:''}
 function hud(){[S.me,1-S.me].forEach((i,j)=>{const e=$('h'+j),t=S.T[i],b=e.querySelectorAll('b span'),m=t.hp<=0?'ko':moodT[i]>0?moods[i]:t.hp<30?'worried':'normal',k=S.ch[i]+m,a=e.querySelector('.av');if(a.k!==k){a.k=k;a.innerHTML=face(S.ch[i],m)}b[0].textContent=name(i);b[1].textContent=_d(t.hp);const u=e.querySelector('u');u.style.width=t.hp+'%';u.style.background=i?'var(--p1)':'var(--p0)';e.classList.toggle('on',S.turn===i)})}
@@ -389,9 +395,9 @@ async function newer(){$('newv').hidden=!newest||!!net||S.phase!=='menu';if(!EDI
 $('newgo').onclick=()=>location.replace(location.pathname+'?r='+Date.now());setInterval(newer,5000);
 
 /* ===== start ===== */
-function draw(dt){camera(dt);const m=['menu','lobby','over'].includes(S.phase);S.T.forEach((t,i)=>W.place(i,t,!m&&i===S.me&&(canGuard()?'mg':'own'),dt));W.showShells(shells);W.render(dt,clock);if(!m){overlay();
+function draw(dt){camera(dt);const m=['menu','lobby','over'].includes(S.phase);S.T.forEach((t,i)=>W.place(i,t,!m&&i===S.me&&(canGuard()?'mg':watchHit()?'look':'own'),dt));W.showShells(shells);W.render(dt,clock);if(!m){overlay();
   if(!calm){const v=S.T[S.me].sp;$('desk').style.transform=Math.abs(v)>1?`translateY(${Math.sin(clock*31)*.5}px)`:''}}}
 try{W=TW.makeWorld($('gl'));}catch(e){console.error(e);$('menu').innerHTML='<div class="sheet"><h2>'+_t('3D is not available')+'</h2><p>'+_t('This game needs WebGL. Please open it in an up-to-date browser with graphics acceleration on.')+'</p></div>'}
-if(W){newField();const ro=new ResizeObserver(()=>{const p=$('port');W.resize(p.clientWidth,p.clientHeight)});ro.observe($('port'));view();let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;tick(dt);if(S.phase!=='hand')draw(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop);line=window.tankHall(hall.id,onHello,onTell,id=>{seen.delete(id);hallView()},hello);document.addEventListener('visibilitychange',()=>document.hidden||hello());setInterval(hallTick,400);byHash()}
+if(W){newField();const ro=new ResizeObserver(()=>{const p=$('port');W.resize(p.clientWidth,p.clientHeight)});ro.observe($('port'));view();let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;requestAnimationFrame(loop);tick(dt);if(S.phase!=='hand')draw(dt)};requestAnimationFrame(loop);line=window.tankHall(hall.id,onHello,onTell,id=>{seen.delete(id);hallView()},hello);document.addEventListener('visibilitychange',()=>document.hidden||hello());setInterval(hallTick,400);byHash()}
 window.tw2={hall,seen,get room(){return room},match,get net(){return net},get wait(){return wait},online,S,GUNS,tick,fire,turn,ready,shoot,trace,shots,power,sees,get W(){return W},get ai(){return ai},get sh(){return sh},get pw(){return pw},set pw(v){pw=v},get shells(){return shells},get belt(){return belt},set mg(v){mgOn=v},mgAngle,begin,draw,hurt,pad};
 }

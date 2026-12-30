@@ -17,7 +17,7 @@ const keep=k=>{if(bus[k])bus[k].gain.setTargetAtTime(lv(k),A.currentTime,.03);tr
 window.SND={music,hold,V,on,set(k,v){V[k]=v;on[k]=v>0;keep(k)},turn(k,v){on[k]=v;if(v&&!V[k])V[k]=.5;keep(k)},
  sting(n){music(null);if(A)load(n).then(b=>{if(!b)return;const s=A.createBufferSource();s.buffer=b;s.connect(bus.battle);s.start()})},
  click(){tone('triangle',.06,620,980,.15)},load(){wind(.06,2600,900,.4,{k:'bandpass',q:2});tone('square',.07,210,120,.14,{lp:900,t:.09});wind(.08,1800,500,.45,{k:'bandpass',q:2,t:.1})},
- fire(i,far){const b=[.8,1,1.35][i],v=far?.35:1;tone('sine',.4*b,170,34,v);wind(.5*b,far?900:3600,120,.9*v);if(!far){wind(.1,7000,3000,.3,{k:'highpass'});tone('triangle',.5,620,590,.07,{t:.03})}},
+ fire(i,far){const b=[.8,.95,1.05,1.4][i]||1,v=far?.35:1;tone('sine',.4*b,170,34,v);wind(.5*b,far?900:3600,120,.9*v);if(!far){wind(.1,7000,3000,.3,{k:'highpass'});tone('triangle',.5,620,590,.07,{t:.03})}},
  boom(r,v=1){tone('sine',.4+r*.09,110-r*5,26,(.5+r*.06)*v);wind(.5+r*.13,2600,65,(.45+r*.06)*v);for(let i=0;i<5;i++)wind(.06,3500,900,.12*v,{k:'bandpass',q:2,t:.2+Math.random()*.6})},
  hit(){for(const[f,v,l]of[[311,.25,.9],[523,.16,.7],[1187,.12,.5],[1893,.08,.3]])tone('triangle',l,f,f*.98,v);tone('sine',.5,90,30,.9)},brick(){for(let i=0;i<6;i++)wind(.09,1500-i*130,380,.35,{k:'bandpass',q:1.2,t:i*.05})},
  mg(){wind(.06,4200,700,.5);tone('square',.05,190,70,.2,{lp:900})},ting(){tone('triangle',.16,2300,1900,.14)},tick(){tone('square',.045,1150,1050,.08,{lp:3000})},late(){tone('square',.18,330,320,.12,{lp:1500});tone('square',.32,233,225,.12,{t:.2,lp:1500})},alarm(){for(let i=0;i<3;i++)tone('square',.13,880,860,.1,{t:i*.2,lp:2600})},

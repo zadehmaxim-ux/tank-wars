@@ -79,6 +79,8 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:9px 12px}dt{font:400
 @media(max-height:700px) and (orientation:portrait){.pad{width:128px;height:128px}.pad i{width:42px;height:42px}.pad i:nth-child(odd){left:43px}.pad i:nth-child(even){top:43px}.pad svg{left:44px;top:44px}#shells button{min-height:46px}#fire{min-height:50px}#mg{min-height:46px}}
 @media(prefers-reduced-motion:reduce){#alarm.on{animation:none}}
 
+#map{transition:width .25s,height .25s}#map.big{width:150px!important;height:238px!important;z-index:4}#last{position:absolute;z-index:3;right:20px;top:150px;list-style:none;margin:0;padding:3px 5px;border-radius:8px;background:#0d1a13b0;font:700 13px/1.35 var(--ui);color:#fff;direction:ltr;pointer-events:none}#last li{display:flex;gap:4px;align-items:center;white-space:nowrap}#last i{width:8px;height:8px;border-radius:2px}#last b{color:#ffe08a}#last[hidden],.menu #last{display:none}
+@media(orientation:landscape) and (max-height:600px){#last{right:110px;top:76px}#map.big{width:112px!important;height:178px!important}}
 /* ===== the menus of Tank Wars: slim dark glass with a fine gold line, gold for what is chosen ===== */
 :root{--sol:.15}html[lang=en] :is(.wrap,#ask,#toast,#newv,#hand){--big:'Lilita One','Arial Rounded MT Bold','Arial Black',sans-serif;--ui:Nunito,system-ui,sans-serif}
 .sheet{background:linear-gradient(160deg,rgb(13 26 46/calc(.52 + .46*var(--sol))),rgb(13 26 46/calc(.42 + .56*var(--sol))));border:1px solid #d8b56a80;border-radius:18px;box-shadow:0 10px 30px #0007,inset 0 1px 0 #ffffff26;backdrop-filter:blur(6px)}#pause .sheet,#how .sheet{background:#0d1a2ee8}
@@ -105,7 +107,7 @@ html[lang=fa] :is(#ask,#toast,#newv){direction:rtl}html[lang=ru] .tabs button{fo
 <div id="scopev" hidden><svg viewBox="0 0 280 280"><circle cx="140" cy="140" r="118"/><path d="M0 140H120M160 140H280M140 0V120M140 160V280M100 132v16M80 132v16M60 132v16M180 132v16M200 132v16M220 132v16M132 180h16M132 200h16M132 220h16"/></svg></div>
 <svg id="mgx" viewBox="0 0 84 84" hidden aria-hidden="true"><circle cx="42" cy="42" r="26"/><path d="M42 2V28M42 56V82M2 42H28M56 42H82"/><circle cx="42" cy="42" r="2"/></svg>
 
-<canvas id="map" aria-label="Map with your last hits"></canvas><canvas id="dials" aria-label="Compass, barrel angle and power"></canvas><div id="mode"></div><div id="msg" role="status"></div>
+<canvas id="map" aria-label="Map with your last hits"></canvas><ul id="last" hidden></ul><canvas id="dials" aria-label="Compass, barrel angle and power"></canvas><div id="mode"></div><div id="msg" role="status"></div>
 <button class="rnd" id="pz" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
 <button class="rnd" id="zoom" aria-label="Gun sight" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.500"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg></button>
 <div id="rush" hidden>Faster!<span>20 seconds to drive, 10 to fire</span></div>
@@ -129,5 +131,5 @@ html[lang=fa] :is(#ask,#toast,#newv){direction:rtl}html[lang=ru] .tabs button{fo
 </div>
 <div id="ask" role="alertdialog" hidden><span class="pf" id="askp"></span><span class="who"><b id="askn"></b><small id="askt"></small></span><button class="go" id="askyes">Accept</button><button id="askno">No</button><i id="askb"></i></div><div id="toast" role="status" hidden></div><div id="newv" role="alertdialog" hidden><b>A new version is ready</b><button class="go" id="newgo">Update</button></div>
 <div id="hand" hidden><h2 id="hn"></h2><p id="ht"></p><button class="go" id="hgo">Ready</button></div>
-<script src="three.min.js?v=3"></script><script src="world.js?v=3"></script><script src="sound.js?v=3"></script><script src="mqtt.min.js?v=3"></script><script src="link.js?v=3"></script><script src="lang.js?v=3"></script><script src="heroes.js?v=3"></script><script src="game.js?v=3"></script>
+<script src="three.min.js?v=4"></script><script src="world.js?v=4"></script><script src="sound.js?v=4"></script><script src="mqtt.min.js?v=4"></script><script src="link.js?v=4"></script><script src="lang.js?v=4"></script><script src="heroes.js?v=4"></script><script src="game.js?v=4"></script>
 </body></html>

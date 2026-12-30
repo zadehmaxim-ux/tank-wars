@@ -1,7 +1,7 @@
 /* Tanks War 2: how the phones reach each other. window.tankRoom(code): one battle. window.tankHall(...): everybody who has the game open.
    On a normal web page every message goes through two free public message servers at once (MQTT), so one of them may be down.
    Only nickname, face, room code and moves are sent. Inside Claude the page's own room is used instead. */
-window.tankV=3; // phones with different numbers cannot play together
+window.tankV=4; // phones with different numbers cannot play together
 {
 const hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join(''),ID=/^[0-9a-f]{16}$/;
 if(window.mqtt){
