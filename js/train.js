@@ -63,15 +63,9 @@ function newMark(k) {
   const y = m.air ? Math.max(rnd(...m.air), Math.max(gy(x - (m.dx || 0)), gy(x), gy(x + (m.dx || 0))) + 70) : 0;
   return { id: ++markNr, k, x: +x.toFixed(1), y: +y.toFixed(1), ph: +rnd(0, 6.28).toFixed(2), hp: 1, up: 0 };
 }
-/* always five of them: some that stand, some that move, now and then a star */
-function moreMarks() {
-  S.Q = marksLeft();
-  while (S.Q.length < 5) {
-    const n = k => S.Q.filter(q => q.k === k).length,
-      l = ['board', 'barrel', 'cart', 'balloon', 'drone'].filter(k => n(k) < 1 + (S.n > 5 && MK[k].dx ? 1 : 0));
-    S.Q.push(newMark(!n('star') && S.n > 1 && Math.random() < 0.3 ? 'star' : l.length ? l[(Math.random() * l.length) | 0] : 'cart'));
-  }
-}
+/* the targets of one round. What is hit is gone for good; when all are gone the round is won */
+const FIELD = ['board', 'barrel', 'cart', 'balloon', 'drone', 'star', 'board', 'cart'],
+  SPARE = 10; // points for every shot that is left then
 function pickMark(i) {
   if (!S.Q[i] || !(S.Q[i].hp > 0)) return;
   S.qi = i;
@@ -102,7 +96,7 @@ function trainStart() {
   t.deck = GUNS.map((_, i) => i);
   t.ammo = GUNS.map(() => 99);
   S.tr = { left: TSHOTS, pts: 0, hits: 0, combo: 0, help, was };
-  S.Q = ['board', 'barrel', 'balloon', 'cart', 'drone'].reduce((l, k) => {
+  S.Q = FIELD.reduce((l, k) => {
     S.Q = l;
     return [...l, newMark(k)];
   }, []);
@@ -190,11 +184,11 @@ function trainNext() {
   t.net = t.jam = t.ice = t.fog = t.burn = 0;
   S.F = S.F.filter(f => --f.n > 0);
   S.n++;
-  if (T.left <= 0) {
+  S.Q = marksLeft();
+  if (T.left <= 0 || !S.Q.length) {
     trainOver();
     return;
   }
-  moreMarks();
   const i = S.Q.indexOf(old);
   pickMark(i >= 0 ? i : 0);
   if (S.map !== 5) S.wind = clamp(S.wind + Math.round(rnd(-2, 2)) * 3, -24, 24);
@@ -202,7 +196,9 @@ function trainNext() {
 }
 function trainOver() {
   const T = S.tr,
-    record = T.pts > best9;
+    all = !marksLeft().length;
+  if (all) T.pts += SPARE * T.left;
+  const record = T.pts > best9;
   if (record) {
     best9 = T.pts;
     try {
@@ -210,8 +206,10 @@ function trainOver() {
     } catch {}
   }
   S.phase = 'over';
-  $('res').textContent = 'Score: ' + T.pts;
-  $('tally').textContent = (record ? 'New record!' : 'Record: ' + best9) + ' · Targets hit: ' + T.hits;
+  $('res').textContent = (all ? 'All targets hit! ' : '') + 'Score: ' + T.pts;
+  $('tally').textContent =
+    (record ? 'New record!' : 'Record: ' + best9) +
+    (all ? ' · Shots left over: +' + SPARE * T.left : ' · Targets hit: ' + T.hits + ' / ' + FIELD.length);
   say('', 0);
   view();
   $('over').classList.add('trn');
@@ -222,7 +220,7 @@ function trainCard() {
   const e = $('trs');
   if (!e) return;
   const T = S.tr;
-  e.innerHTML = `<div><small>Points</small><b>${fa(T.pts)}</b></div><div><small>Shots</small><b>${fa(T.left)}</b></div><button type="button" id="thelp" aria-pressed="${T.help}">${T.help ? 'Green on' : 'Green off ×2'}</button>`;
+  e.innerHTML = `<div><small>Points</small><b>${fa(T.pts)}</b></div><div><small>Targets</small><b>${fa(marksLeft().length)}</b></div><div><small>Shots</small><b>${fa(T.left)}</b></div><button type="button" id="thelp" aria-pressed="${T.help}">${T.help ? 'Green on' : 'Green off ×2'}</button>`;
   $('thelp').onclick = () => {
     if (!mine()) return;
     T.help = !T.help;

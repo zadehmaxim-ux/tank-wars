@@ -12,7 +12,7 @@ const b = await launch(),
   p = await phone(b, `http://localhost:${port}/`, 0, { ws: port + 1000, speed: 1, flat: true }),
   before = await p.evaluate(() => JSON.stringify([S.mode, S.clk, S.mv]));
 await p.evaluate(() => $('train').click());
-check('starts without an enemy', await p.evaluate(() => S.phase === 'aim' && S.T.length === 1 && S.Q.length === 5));
+check('starts without an enemy', await p.evaluate(() => S.phase === 'aim' && S.T.length === 1 && S.Q.length === FIELD.length));
 if (part !== 'round') {
   const r = await p.evaluate(P => {
     const out = {},
@@ -88,6 +88,22 @@ check('a tap chooses a target', await q.evaluate(() => S.qi === wanted));
 await q.evaluate(() => $('thelp').click());
 check('green can be switched off', await q.evaluate(() => !S.tr.help && (zoneView(), $('pow').children[1].hidden)));
 await q.evaluate(() => $('thelp').click());
+/* what is hit stays away, and the last one ends the round */
+const gone = await q.evaluate(() => {
+  const id = S.Q[0].id,
+    had = S.Q.length,
+    ids = S.Q.map(m => m.id);
+  S.Q[0].hp = 0;
+  trainNext();
+  const one = S.Q.length === had - 1 && !S.Q.some(m => m.id === id) && S.Q.every(m => ids.includes(m.id));
+  S.Q.forEach(m => (m.hp = 0));
+  trainNext();
+  const end = S.phase === 'over' && S.tr.pts === 10 * S.tr.left && $('res').textContent;
+  trainStart();
+  return [one, end];
+});
+check('a target that was hit does not come back', gone[0]);
+check('all hit ends the round', gone[1], gone);
 let popped = false;
 for (let i = 0; i < 12; i++) {
   if (pics && i === 3) await q.evaluate(() => (S.tr.left = 1)); // with pictures only the start and the end
@@ -110,8 +126,8 @@ for (let i = 0; i < 12; i++) {
   await until(() => q.evaluate(n => S.phase === 'over' || S.n > n, i), 15000, 100);
 }
 check(
-  'ends after twelve shots',
-  await q.evaluate(() => S.phase === 'over' && S.tr.left === 0),
+  'ends when the shots or the targets are used up',
+  await q.evaluate(() => S.phase === 'over' && (S.tr.left === 0 || !marksLeft().length)),
   await q.evaluate(() => [S.phase, S.n, S.tr && S.tr.left]),
 );
 await q.waitForTimeout(1800);
