@@ -2169,7 +2169,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
     frames = 0,
     lastT = 0;
   let strip = false;
-  let shellsNow = [];
+  let shellsNow = [],
+    boomAt = null, // where the last shell came down
+    flown = 0; // seconds since the shot
   function aimCamera(S, texts, dt, shake, calm, pad, show) {
     const many = S.T.length > 2,
       wide = many ? S.T.length * 310 + 20 - 555 : 340, // how much longer the battlefield is on each side
@@ -2191,7 +2193,52 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
     };
     let t = { cx: 430, cy: 10 - (pad + extra * 0.3 - vh / 2) / k0, h: vh / k0, p: 0.19 };
     /* an upright phone is too narrow for the long battlefield: show the shooter, the target and the shell */
-    if (!strip && ['aim', 'ai', 'charge', 'fly', 'roll'].includes(S.phase)) {
+    const busy = ['aim', 'ai', 'charge', 'fly', 'roll', 'settle', 'move', 'raid', 'guide', 'sync'].includes(S.phase);
+    flown = S.phase === 'fly' ? flown + dt : 0;
+    if (!strip && flatView && busy && S.A && S.T.length) {
+      /* the whole battlefield from the start: every tank, every air defence and all platforms. The camera only moves for a shot. */
+      const xs = [...S.T, ...S.A, ...(S.Q ? [{ x: 1100 }] : [])].map(q => q.x),
+        lo = Math.min(...xs) - 88,
+        hi = Math.max(...xs) + 88,
+        up = Math.max(S.Q ? 540 : 440, ...S.C.map(q => q.y + 60)),
+        kw = Math.min(vw / (hi - lo), free / up),
+        /* show the stretch from a to b and up to a height, never past the ends of the battlefield */
+        show2 = (a, b, tall, zoom) => {
+          const k = Math.max(kw, Math.min(vw / Math.max(1, b - a), free / tall, kw * zoom)),
+            half = vw / 2 / k,
+            c = (a + b) / 2;
+          return {
+            cx: hi - lo <= half * 2 ? (lo + hi) / 2 : Math.max(lo + half, Math.min(hi - half, c)),
+            cy: 10 - (pad + Math.max(0, free - 600 * k) * 0.3 - vh / 2) / k,
+            h: vh / k,
+            p: 0.17,
+          };
+        };
+      t = show2(lo, hi, up, 1);
+      const fly = shellsNow.filter(q => !(q.delay > 0));
+      if (S.phase === 'fly' && fly.length && !S.raid && !calm) {
+        const a = S.T[S.turn],
+          sx = fly.map(q => q.x),
+          top2 = Math.min(900, Math.max(...fly.map(q => q.y)) + 90);
+        if (flown < 0.4) t = show2(a.x - 170, a.x + 330, Math.max(330, top2), 1.35);
+        else {
+          /* from the shell to the tank and the air defence it flies to: the nearer it comes, the closer the picture */
+          const e = S.T[S.def >= 0 ? S.def : (a.tg ?? 1 - S.turn)] || a,
+            base = S.A[S.T.indexOf(e)],
+            to = [e.x, base ? base.x : e.x],
+            tall = Math.max(300, top2);
+          t = show2(Math.min(...sx, ...to) - 100, Math.max(...sx, ...to) + 100, tall, 1.75);
+        }
+      }
+      if (S.phase === 'settle' && !calm) {
+        const hits = texts
+            .filter(q => q.l > 0.8)
+            .map(q => (q.i < 10 ? S.T[q.i] : S.A[q.i - 10]))
+            .filter(Boolean),
+          x = hits.length ? hits.map(q => q.x) : boomAt !== null ? [boomAt] : [];
+        if (x.length) t = show2(Math.min(...x) - 210, Math.max(...x) + 210, 300, 1.9);
+      }
+    } else if (!strip && ['aim', 'ai', 'charge', 'fly', 'roll'].includes(S.phase)) {
       const a = S.T[S.turn],
         fly = S.phase === 'fly',
         list = (
@@ -2213,7 +2260,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
     }
     if (S.phase === 'menu') t = at(430 + Math.sin(lastT * 0.17) * 90, 190, k0 * 0.97, 0.2);
     const hit = S.phase === 'settle' && texts.filter(q => q.l > 1 && q.i < 10);
-    if (hit && hit.length === 1 && !calm) {
+    if (hit && hit.length === 1 && !calm && !(flatView && busy && !strip)) {
       const q = S.T[hit[0].i];
       t = at(q.x, q.y + 70, k0 * (strip ? 1.25 : 1.75), 0.2);
     }
@@ -2231,7 +2278,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       t = at(x, gyF(x) + 42, Math.min(free / 104, vw / 150), 0.07);
       t.cx = x + (flatView ? ((0.5 - 0.25) * vw) / (vh / t.h) : 12); // the hero on the left, the panel on the right
     }
-    const e = 1 - Math.exp(-dt * (S.phase === 'settle' ? 4.5 : 3.5));
+    const e = 1 - Math.exp(-dt * (S.phase === 'settle' ? 4.5 : S.phase === 'fly' ? 4 : 3));
     for (const k2 in t) view[k2] = view.init ? lerp(view[k2], t[k2], e) : t[k2];
     view.init = 1;
     const D = view.h / (2 * Math.tan((14 * PI) / 180)),
@@ -2673,6 +2720,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       } else if (e.k === 'cheer') FX.cheer(e.x, e.y);
       else if (e.k === 'clang') FX.clang(e.x, e.y, e.c || '#ffc266', e.n);
       else {
+        boomAt = e.x;
         const ground = gy(e.x),
           air = e.y - ground > Math.max(34, e.r * 0.5);
         flash.position.set(e.x, e.y + 20, 60);
