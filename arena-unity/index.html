@@ -18,14 +18,11 @@
   #cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: radial-gradient(circle at 50% 40%, #34424a, #141c1f 70%); color: #ece6d6; font: 700 17px/1.4 "Arial Narrow", "Roboto Condensed", Arial, sans-serif; text-align: center; transition: opacity .5s; }
   #cover h1 { margin: 0; font-size: clamp(34px, 9vmin, 72px); line-height: 1; letter-spacing: .02em; }
   #cover h1 span { color: #ffb52e; }
-  #intro { position: fixed; inset: 0; background: #141c1f; transition: opacity .5s; }
+  #intro { position: fixed; inset: 0; background: #141c1f; transition: opacity .5s; visibility: hidden; }
   #film { width: 100%; height: 100%; object-fit: cover; display: block; }
   #skip { position: absolute; right: calc(24px + env(safe-area-inset-right, 0px)); bottom: 26px; color: #ece6d6; font: 700 17px/1.4 "Arial Narrow", "Roboto Condensed", Arial, sans-serif; text-shadow: 0 1px 4px #000; pointer-events: none; }
   #loud { position: absolute; right: calc(20px + env(safe-area-inset-right, 0px)); top: 20px; width: 56px; height: 56px; padding: 13px; border: 2px solid #55656d; background: #141c1fcc; color: #ffb52e; cursor: pointer; }
   #loud:focus-visible { outline: 3px solid #ffb52e; }
-  #intro.end #skip, #intro.end #loud { display: none; }
-  #cover.film { background: none; justify-content: flex-end; gap: 8px; padding-bottom: 20px; box-sizing: border-box; pointer-events: none; text-shadow: 0 1px 4px #000; }
-  #cover.film h1 { display: none; }
   #bar { width: min(420px, 70vw); height: 14px; padding: 3px; border: 2px solid #55656d; background: #0c1113; }
   #fill { height: 100%; width: 0; background: repeating-linear-gradient(115deg, #ffb52e 0 12px, #d98f14 12px 16px); transition: width .2s; }
   #note { min-height: 1.4em; padding: 0 24px; max-width: 40em; }
@@ -36,7 +33,7 @@
 <body>
 <canvas id="game" tabindex="-1"></canvas>
 <div id="intro"><video id="film" src="intro.mp4" muted playsinline preload="auto"></video><div id="skip"></div><button id="loud" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6"/></svg></button></div>
-<div id="cover" class="film"><h1>TANK VALOR <span>ARENA</span></h1><div id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div><div id="note" role="status"></div></div>
+<div id="cover"><h1>TANK VALOR <span>ARENA</span></h1><div id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div><div id="note" role="status"></div></div>
 <div id="turn"></div>
 <script>
   // Safari and Chrome can pause a game in the middle of a call (JSPI). Unity 6.7 then crashes at the first touch, so it gets the older way that every browser knows.
@@ -51,20 +48,19 @@
   const touch = matchMedia("(pointer: coarse)").matches, version = "0.1.0", build = "Build/";
   if (lang === words.fa) for (const id of ["note", "turn"]) $(id).dir = "rtl";
   $("turn").textContent = lang[1]; $("note").textContent = lang[0];
-  const fail = e => { console.error(e); $("intro").style.display = "none"; $("film").pause(); $("cover").classList.remove("film"); $("bar").style.display = "none"; $("cover").style.opacity = 1; $("cover").style.display = "flex"; $("note").textContent = lang[2]; };
-  // the film runs while the game loads behind it. A touch skips it, the speaker turns its sound on: browsers allow sound only after a touch
+  const fail = e => { console.error(e); $("intro").style.display = "none"; $("film").pause(); $("bar").style.display = "none"; $("cover").style.opacity = 1; $("cover").style.display = "flex"; $("note").textContent = lang[2]; };
+  // first the game loads, then the film runs, then comes the menu. A touch skips the film, the speaker turns its sound on: browsers allow sound only after a touch
   const film = $("film"), intro = $("intro"), upright = matchMedia("(orientation: portrait) and (pointer: coarse)");
   let ready = false, seen = false;
   $("skip").textContent = lang[3]; $("loud").setAttribute("aria-label", lang[4]); if (lang === words.fa) $("skip").dir = "rtl";
-  const enter = () => { if (!ready || !seen) return; for (const id of ["cover", "intro"]) { $(id).style.opacity = 0; $(id).style.pointerEvents = "none"; setTimeout(() => $(id).style.display = "none", 500); } };
-  const over = () => { if (seen) return; seen = true; intro.classList.add("end"); film.pause(); if (film.duration) film.currentTime = Math.max(0, film.duration - .05); enter(); };
-  const noFilm = () => { if (seen) return; seen = true; intro.style.display = "none"; $("cover").classList.remove("film"); enter(); };
-  const roll = () => { if (!seen && !upright.matches) film.play().catch(noFilm); };
-  film.onended = over; film.onerror = noFilm; upright.addEventListener("change", roll); roll();
+  const fade = id => { $(id).style.opacity = 0; $(id).style.pointerEvents = "none"; setTimeout(() => $(id).style.display = "none", 500); };
+  const over = () => { if (seen) return; seen = true; film.pause(); if (ready) { fade("intro"); fade("cover"); } };
+  const roll = () => { if (ready && !seen && !upright.matches) film.play().then(() => { intro.style.visibility = "visible"; fade("cover"); }).catch(over); };
+  film.onended = film.onerror = over; upright.addEventListener("change", roll);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) roll(); });
   for (const e of ["pointerdown", "mousedown", "touchstart", "touchend", "click"]) intro.addEventListener(e, x => x.stopPropagation());
   intro.addEventListener("click", over);
-  $("loud").addEventListener("click", e => { e.stopPropagation(); film.muted = false; $("loud").style.display = "none"; roll(); });
+  $("loud").addEventListener("click", e => { e.stopPropagation(); film.muted = false; $("loud").style.display = "none"; });
   const script = document.createElement("script");
   script.src = build + "web.loader.js?v=" + version;
   script.onerror = fail;
@@ -76,7 +72,7 @@
     devicePixelRatio: Math.min(devicePixelRatio || 1, 1.5), matchWebGLToCanvasSize: true, autoSyncPersistentDataPath: true,
     showBanner: (text, kind) => kind === "error" ? fail(text) : console.warn(text)
   }, p => { $("fill").style.width = p * 100 + "%"; $("bar").setAttribute("aria-valuenow", Math.round(p * 100)); $("note").textContent = lang[0] + " " + Math.round(p * 100) + " %"; })
-    .then(game => { window.game = game; ready = true; if (!seen) $("cover").style.opacity = 0; enter(); })
+    .then(game => { window.game = game; ready = true; if (seen) { seen = false; over(); } else roll(); })
     .catch(fail);
   document.body.appendChild(script);
   // a phone shows the whole picture only in full screen, and a page may ask for it only after a touch
