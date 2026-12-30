@@ -140,6 +140,7 @@ function makeWorld(canvas){
   for(const q of W.tanks){q.dead=false;q.paint.color.set('#fff')}for(const p of parts)p.l=0;for(const d of debris)d.l=0};
 
  /* damage to the field. Returns what was hit so the game can say it */
+ W.bump=(b,h)=>{if(Math.abs(b.h-h)>.01){b.h=h;touch(b.x,b.z,b.r*2.3)}};
  W.crater=(x,z,r,d)=>{W.holes.push({x,z,r,d,rim:d*.22,burn:1});for(const b of W.blocks)if(b.hp>0&&!b.on&&Math.hypot(b.x-x,b.z-z)<r+2){const y=H(b.x,b.z)-.08;if(y<b.y){b.y=y;b.mesh.position.y=y}}touch(x,z,r*1.8+1)};
  W.dig=(x,z,r,dmg)=>{for(const b of W.bumps){const d=Math.hypot(b.x-x,b.z-z);if(b.h>.4&&d<b.r+r*.5){b.h=Math.max(.3,b.h-3.2*dmg/MAT.earth.hp);touch(b.x,b.z,b.r*2.3)}}};
  W.harm=(b,d,small)=>{if(b.hp<=0)return false;const was=b.hp/b.m>.62;b.hp-=d;if(b.hp<=0){b.mesh.visible=false;chunks(b,16);for(const u of W.blocks)if(u.on===b)W.harm(u,1e4);return true}chunks(b,small?1:5);if(was&&b.hp/b.m<=.62)dress(b);return false};

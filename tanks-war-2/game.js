@@ -25,13 +25,13 @@ let keepClk=S.clk;
 const save=()=>{try{localStorage.setItem('tw2',JSON.stringify({mode:S.mode,map:S.map,clk:S.prac||net?keepClk:S.clk,glass:S.glass,radar:S.radar,nradar:S.nradar,seen:S.seen,hero:S.hero}))}catch{}};
 let sh=null,shells=[],left=0,gapT=0,vol=[0,0],roam=null,clock=0,wait=0,rushT=0,lastSec=0,msgT=0,shake=0,paused=false,ai=null,mgOn=false,mgT=0,belt=BELT,scope=false,hurtA=0,fov=50,vp=0,pw=0,charging=false,nextStep=null,stat=null,orbit=0,swing=0,assist=0,acc=0,eye=0;
 let net=null,room=null;const two=()=>S.mode===3&&!net,bots=()=>S.mode!==3&&!net,half=()=>S.n>=FASTER||S.T.some(t=>t.hp<=50),secs=()=>S.ready?READY:(S.phase==='aim'||S.phase==='ai'?SHOT:TIME)[half()?1:0],g0=()=>MAPS[S.map].g,vk=()=>Math.sqrt(g0()/9.8);
-const name=i=>net&&i!==net.me&&net.nm?net.nm:_t(net?(i===net.me?'You':'Friend'):two()?'Player {0}':i?'Enemy':'You',i+1),human=i=>net?i===net.me:two()||i===0,mine=()=>(S.phase==='aim'||S.phase==='move'&&S.turn===S.me)&&!paused;
+const name=i=>net&&net.watch?net.nms[i]:net&&i!==net.me&&net.nm?net.nm:_t(net?(i===net.me?'You':'Friend'):two()?'Player {0}':i?'Enemy':'You',i+1),human=i=>net?i===(net.watch?S.me:net.me):two()||i===0,mine=()=>(S.phase==='aim'||S.phase==='move'&&S.turn===S.me)&&!paused&&!(net&&net.watch);
 const dirOf=(yaw,pit)=>({x:-Math.sin(yaw)*Math.cos(pit),y:Math.sin(pit),z:-Math.cos(yaw)*Math.cos(pit)});
 const canGuard=()=>!paused&&human(S.me)&&S.turn!==S.me&&(S.phase==='ai'||S.phase==='fly');
 
 const {CH,face,ACT,BIO}=HEROES,moods=['',''],moodT=[0,0];
-function newField(seed){W.build(S.map,seed||Math.random()*1e9|0);S.T=[0,1].map(i=>({x:0,z:(i?-1:1)*60,y:0,hull:i?PI:0,yaw:i?PI:0,pit:25*DEG,mg:0,hp:100,gun:0,ammo:GUNS.map(g=>g.n),fired:0,sp:0,heat:0,chip:0,marks:[],last:GUNS.map(()=>null)}));for(const t of S.T)t.y=W.H(t.x,t.z);S.T.forEach((t,i)=>W.place(i,t,false,1));S.F=[];shells=[];left=0;roam=null;sh=null;W.showShells([])}
-function begin(seed){newField(seed);S.ch=net?S.ch:[S.hero,(S.hero+1+(Math.random()*4|0))%5];S.n=0;S.rush=false;rushT=0;S.turn=S.first;S.first=1-S.first;S.me=net?net.me:two()?S.turn:0;scope=false;stat=[{h:0,s:0},{h:0,s:0}];$('rush').hidden=true;paused=pm=false;cracks();moodT[0]=moodT[1]=0;if(two())hand(S.turn,_t('Your turn. Drive, then aim and fire.'),turn);else turn()}
+function newField(seed){W.build(S.map,seed||Math.random()*1e9|0);S.T=[0,1].map(i=>({x:0,z:(i?-1:1)*60,y:0,hull:i?PI:0,yaw:i?PI:0,pit:25*DEG,mg:0,hp:100,gun:0,ammo:GUNS.map(g=>g.n),fired:0,sp:0,heat:0,chip:0,marks:[],last:GUNS.map(()=>null)}));for(const t of S.T)t.y=W.H(t.x,t.z);S.T.forEach((t,i)=>W.place(i,t,false,1));S.F=[];S.h0=W.holes.length;shells=[];left=0;roam=null;sh=null;W.showShells([])}
+function begin(seed){newField(seed);if(net)net.seed=seed;S.ch=net?S.ch:[S.hero,(S.hero+1+(Math.random()*4|0))%5];S.n=0;S.rush=false;rushT=0;S.turn=S.first;S.first=1-S.first;S.me=net?net.watch?S.me:net.me:two()?S.turn:0;scope=false;stat=[{h:0,s:0},{h:0,s:0}];$('rush').hidden=true;paused=pm=false;cracks();moodT[0]=moodT[1]=0;if(two())hand(S.turn,_t('Your turn. Drive, then aim and fire.'),turn);else turn()}
 /* two players share the phone: nobody sees the other side's view */
 function hand(i,t,fn){S.phase='hand';nextStep=()=>{S.me=i;fn()};$('hn').textContent=name(i);$('ht').textContent=t;view()}
 let msgKeep=0;function say(a,t=1.5,b=''){const e=$('msg');e.textContent=a;if(b){const s=document.createElement('small');s.textContent=b;e.append(s)}msgT=t}
@@ -68,12 +68,12 @@ function fire(){const i=S.turn,t=S.T[i],g=GUNS[t.gun];charging=false;pw=clamp(pw
  if(two())hand(1-i,_t('Player {0} fired {1} at you. '+(g.mg?'Stop it with the machine gun, then it is your turn.':'It is too fast to stop. After it, it is your turn.'),i+1,_t(g.k)),fly);else fly()}
 /* the computer uses its machine gun too */
 function planBot(s){const c=[.12,.24,.38][S.mode]*[0,.7,1,1.4][s.g],p=trace(s.by,s.g,s.yaw,s.pit,null,s.pw);return{at:p.go*rnd(.55,.85),from:p.go*.35,hit:Math.random()<c,n:0,on:s.g>0&&(p.r==='tank'||Math.hypot(p.x-S.T[1].x,p.z-S.T[1].z)<16)}}
-function stepShells(dt){const enemy=S.turn!==S.me,far=net&&!enemy,sl=dt*(enemy||far?GUNS[S.T[S.turn].gun].mg?.55:1:1.1);if(left>0&&(gapT-=sl)<=0)spawn();
+function stepShells(dt){const enemy=S.turn!==S.me,seeing=!!(net&&net.watch),far=net&&(!enemy||seeing),sl=dt*(enemy||far?GUNS[S.T[S.turn].gun].mg?.55:1:1.1);if(left>0&&(gapT-=sl)<=0)spawn();
  for(const s of[...shells]){s.acc+=sl;let r='';if(far){/* my shell at my friend: their phone decides what happens to it, this one only follows */const e=net.ev.find(q=>q.j===s.j);if(e&&s.go>=e.go-.5){s.x=e.x;s.y=e.y;s.z=e.z;if(e.k==='down'){down(1-s.by,s);continue}if(e.k==='block')s.b=W.blocks[e.b]||null;r=e.k}else{const lim=e?e.go:(net.prog[s.j]||0)+6;while(s.acc>0&&s.go<lim){const c={...s},q=advance(c);if(q&&!e){s.acc=0;break}Object.assign(s,c);s.acc-=s.dt}s.acc=Math.min(s.acc,.1)}}else while(s.acc>0&&!r){r=advance(s);s.acc-=s.dt}const g=GUNS[s.g],bot=s.bot;
   if(g.burn)W.puff(s.x,s.y,s.z,0,.3,0,.7,Math.random()<.5?'#ff8a2a':'#ffc14a',.8,.5,{grow:.6});W.puff(s.x,s.y,s.z,0,.3,0,.3*g.size,'#e9e4da',.5,.9,{grow:.8});if(enemy)W.puff(s.x,s.y,s.z,0,0,0,.55*g.size,g.c,.9,.12,{grow:0});
   if(!r&&bot&&bot.on&&s.go>bot.from&&(bot.n-=dt)<=0){bot.n=.09;const t=S.T[1-s.by],e=1.5,d={x:s.x-t.x+rnd(-e,e),y:s.y-t.y-2.7+rnd(-e,e),z:s.z-t.z+rnd(-e,e)},l=Math.hypot(d.x,d.y,d.z);W.tracer({x:t.x,y:t.y+2.7,z:t.z},{x:d.x/l,y:d.y/l,z:d.z/l},l);if(s.go>bot.at&&bot.hit){down(1-s.by,s);continue}}
-  if(r){if(net&&enemy)tell2(s,r);land(s,r)}}
- if(net&&enemy)progress();
+  if(r){if(net&&enemy&&!seeing)tell2(s,r);land(s,r)}}
+ if(net&&enemy&&!seeing)progress();
  sh=shells[0]||null;if(!shells.length&&left<=0)settle()}
 const drop=s=>{shells=shells.filter(q=>q!==s);sh=shells[0]||null};
 function down(i,s){if(net&&i===net.me)tell2(s,'down');W.boom(s.x,s.y,s.z,1.8,{air:1});SND.boom(2,.7);say(_t('Shell destroyed!'),1.8,_t(i===S.me?'Great shooting':net?'Your friend shot it down':'The enemy shot it down'));react(i,true);drop(s)}
@@ -93,10 +93,10 @@ function hurt(i,q,soft){const t=S.T[i];if(t.hp<=0)return;if(!soft){react(i,false
  if(t.hp<=0){W.boom(t.x,t.y+1,t.z,5.5);SND.boom(8);for(let k=0;k<22;k++)W.debris(t.x,t.y+1.5,t.z,12,i?'#a4512f':'#5f7a4b',.5);if(S.phase==='move'){say(_t(i===S.me?'You burned out':'The other tank burned out'),2);settle()}}}
 /* standing in fire hurts while the tanks can move */
 function burn(dt){for(const[i,t]of S.T.entries()){if(net&&i!==net.me)continue;if(!S.F.some(f=>Math.hypot(f.x-t.x,f.z-t.z)<f.r+1))continue;t.heat+=dt*FIRE.dps;if(t.heat>=1){const q=Math.floor(t.heat);t.heat-=q;hurt(i,q,true);if(i===S.me&&t.hp>0)say(_t('You are burning!'),.8,_t('Drive out of the fire'))}}}
-function finish(){if(net){if(net.me===S.turn){S.phase='sync';return}net.sum={id:net.id,n:S.n,hp:S.T.map(t=>t.hp),b:W.blocks.filter(b=>b.hp<b.m).map(b=>[b.id,Math.round(b.hp*10)/10]),f:S.F.map(f=>[+f.x.toFixed(1),+f.z.toFixed(1),f.n]),h:W.bumps.map(b=>+b.h.toFixed(2))};send({sum:net.sum})}close()}
+function finish(){if(net){if(net.watch||net.me===S.turn){S.phase='sync';return}net.sum={id:net.id,n:S.n,hp:S.T.map(t=>t.hp),b:W.blocks.filter(b=>b.hp<b.m).map(b=>[b.id,Math.round(b.hp*10)/10]),f:S.F.map(f=>[+f.x.toFixed(1),+f.z.toFixed(1),f.n]),h:W.bumps.map(b=>+b.h.toFixed(2))};send({sum:net.sum})}close()}
 function close(){const d=S.T.map(t=>t.hp<=0);if(d[0]||d[1]){over(d[0]&&d[1]?-1:d[0]?1:0);return}if(S.prac)S.T[0].ammo=GUNS.map(q=>q.n);else S.turn=1-S.turn;S.n++;if(two()&&S.me!==S.turn)hand(S.turn,_t('Your turn. Drive, then aim and fire.'),turn);else turn()}
-function over(w){if(w>=0)S.wins[w]++;S.phase='over';orbit=0;pm=false;const f=S.T[w<0?0:1-w],good=net?w===net.me:two()||w===0;S.focus=f;$('res').textContent=_t(w<0?'Both tanks destroyed':two()?'Player {0} wins!':good?'Victory!':'You lost',w+1);
- $('tally').textContent=(net?_t('You {0}, Friend {1}.',S.wins[net.me],S.wins[1-net.me]):_t(two()?'Player 1: {0}, Player 2: {1}.':'You {0}, Enemy {1}.',...S.wins))+' '+(two()?'':_t('You hit with {0} of {1} shots.',stat[S.me].h,stat[S.me].s));
+function over(w){if(w>=0)S.wins[w]++;S.phase='over';orbit=0;pm=false;const f=S.T[w<0?0:1-w],good=net?w===S.me:two()||w===0;S.focus=f;$('res').textContent=_t(w<0?'Both tanks destroyed':two()?'Player {0} wins!':good?'Victory!':'You lost',w+1);
+ if(net&&net.watch){$('res').textContent=w<0?_t('Both tanks destroyed'):put('{0} wins!',name(w));$('tally').textContent=name(0)+' '+_d(S.wins[0])+' : '+_d(S.wins[1])+' '+name(1)+'. '+_t('You are watching. The next battle starts soon')}else $('tally').textContent=(net?_t('You {0}, Friend {1}.',S.wins[net.me],S.wins[1-net.me]):_t(two()?'Player 1: {0}, Player 2: {1}.':'You {0}, Enemy {1}.',...S.wins))+' '+(two()?'':_t('You hit with {0} of {1} shots.',stat[S.me].h,stat[S.me].s));
  $('faces').innerHTML=w<0?S.ch.map(c=>`<i>${face(c,'ko')}</i>`).join(''):`<i class="w">${face(S.ch[w],'star')}</i><q>${_t(ACT[S.ch[w]].win)}</q><i>${face(S.ch[1-w],'cry')}</i>`;$('next').disabled=false;$('next').textContent=_t('Play again');SND.sting(w>=0&&good?'win':'lose');say('',0);view()}
 /* the heroes in the top corners react to what happens */
 function react(i,joy){const a=ACT[S.ch[i]],[m,t]=(joy?a.joy:a.bad)[Math.random()*3|0];moods[i]=m;moodT[i]=2.6;hud();const b=$('say'+(i===S.me?0:1));b.textContent=_t(t);b.hidden=false;clearTimeout(b.t);b.t=setTimeout(()=>b.hidden=true,2400)}
@@ -146,20 +146,20 @@ function tick(dt){clock+=dt;if(net)netTick(dt);for(const i of[0,1])if(moodT[i]>0
  if(S.phase==='menu'||S.phase==='lobby'){orbit+=dt*.07;return}if(S.phase==='sync'){quiet();return}
  if(S.phase==='over'){orbit+=dt*.25;for(const t of S.T)smoke(t,dt);quiet();return}
  const t=S.T[S.me],k=(a,b)=>(keys[a]?1:0)-(keys[b]?1:0);let dx=clamp(pad.drv[0]+k('KeyD','KeyA'),-1,1),dy=clamp(pad.drv[1]+k('KeyW','KeyS'),-1,1),gx=clamp(pad.gunp[0]+k('ArrowRight','ArrowLeft'),-1,1),gy=clamp(pad.gunp[1]+k('ArrowUp','ArrowDown'),-1,1);
- const guard=canGuard();for(const q of S.T)smoke(q,dt);
+ if(net&&net.watch)dx=dy=gx=gy=0;const guard=canGuard();for(const q of S.T)smoke(q,dt);
  if(S.phase==='move'||S.phase==='aim'||S.phase==='ai'){
   if(rushT>0){if((rushT-=dt)<=0)$('rush').hidden=true}
-  else if(S.clk||S.ready){S.tl=Math.max(0,S.tl-dt);if(!S.tl){if(S.phase==='move'){if(net&&S.turn!==net.me)hold();else shoot();return}if(S.phase==='aim'){if(charging)fire();else skip();return}}}}
- if(S.phase==='move'){const go=!(S.ready&&S.turn===S.me)&&!(net&&net.held);if(!go)dx=dy=0;
+  else if(S.clk||S.ready){S.tl=Math.max(0,S.tl-dt);if(!S.tl&&!(net&&net.watch)){if(S.phase==='move'){if(net&&S.turn!==net.me)hold();else shoot();return}if(S.phase==='aim'){if(charging)fire();else skip();return}}}}
+ if(S.phase==='move'&&!(net&&net.watch)){const go=!(S.ready&&S.turn===S.me)&&!(net&&net.held);if(!go)dx=dy=0;
   const c=Math.cos(t.yaw),s=Math.sin(t.yaw),h=drive(t,dx*c-dy*s,-dx*s-dy*c,dt,S.me?-1:1);if(h==='edge'&&(dx||dy)&&!msgT)say(_t('End of your field'),.6);if(bots()){if(S.turn===1)aiMove(dt);else aiRoam(dt)}burn(dt);if(S.phase!=='move')return}
- else for(const q of S.T){q.sp=0;if(net&&q!==S.T[net.me])continue;drive(q,0,0,dt,q===S.T[1]?-1:1)}
- if(charging&&S.phase==='aim')pw=Math.min(1,pw+dt/CHARGE);
+ else for(const q of S.T){if(net&&net.watch)break;q.sp=0;if(net&&q!==S.T[net.me])continue;drive(q,0,0,dt,q===S.T[1]?-1:1)}
+ if(charging&&S.phase==='aim'&&!(net&&net.watch))pw=Math.min(1,pw+dt/CHARGE);
  for(const f of S.F)for(let k=0;k<2;k++)if(Math.random()<dt*34){const a=rnd(0,6.3),r=Math.sqrt(Math.random())*f.r,x=f.x+Math.cos(a)*r,z=f.z+Math.sin(a)*r;W.puff(x,W.H(x,z)+.3,z,rnd(-.4,.4),rnd(1.5,4),rnd(-.4,.4),rnd(.6,1.3),['#ffd23f','#ff8a2a','#f2571c','#4b443d'][Math.random()*4|0],.8,rnd(.4,.9),{grow:.3})}
  const turret=S.phase==='aim'||S.phase==='move'||guard;if(turret){if(gx||gy){holdT+=dt;const v=(guard?26+Math.min(40,holdT*70):2.5+Math.min(30,holdT*holdT*26))*(scope?.4:1)*DEG;turnGun(t,-gx*v*dt,gy*v*dt,guard);swing=9}else holdT=0}
  if(S.phase==='ai'&&bots())aiShoot(dt);
  if(S.phase==='ai'||S.phase==='fly')mgStep(dt);
  if(S.phase==='fly'){
-  if(guard&&sh){const x=sh.x-t.x,y=sh.y-t.y-2.95,z=sh.z-t.z,Y=Math.atan2(-x,-z),P=Math.atan2(y,Math.hypot(x,z)),ey=angd(Y,t.yaw),ep=P-t.mg,off=Math.hypot(ey,ep)/DEG;
+  if(guard&&sh&&!(net&&net.watch)){const x=sh.x-t.x,y=sh.y-t.y-2.95,z=sh.z-t.z,Y=Math.atan2(-x,-z),P=Math.atan2(y,Math.hypot(x,z)),ey=angd(Y,t.yaw),ep=P-t.mg,off=Math.hypot(ey,ep)/DEG;
    /* the turret first swings roughly toward the shell, the rest is up to the player; close to it, it helps a little */
    if(swing<.9){swing+=dt;t.yaw+=clamp(ey,-1.7*dt,1.7*dt)*(off>9?1:0);t.mg+=clamp(ep,-1*dt,1*dt)*(off>9?1:0)}const pull=bots()?[2.2,1.1,0][S.mode]:1.6;if(off<8&&!drag){t.yaw+=ey*Math.min(1,pull*dt);t.mg+=ep*Math.min(1,pull*dt)}}
   if(S.phase==='fly')stepShells(dt)}
@@ -221,7 +221,7 @@ const show=(id,v)=>$(id).hidden=!v;
 function view(){const m=S.phase==='menu',o=S.phase==='over',l=S.phase==='lobby',out=m||o||l;$('app').classList.toggle('menu',out);const ppl=peopleOpen()&&!setOpen;show('menu',(m||setOpen||ppl)&&!howOpen);show('over',o&&!howOpen);show('lobby',l&&!ppl);show('pause',pm&&!howOpen&&!setOpen);show('how',howOpen);show('hand',S.phase==='hand');show('pz',!out&&!pm);show('zoom',!out&&mine()&&!pm);
  show('mode',['move','aim','ai'].includes(S.phase)&&!pm);$('mode').textContent=_t(S.phase==='move'?'Drive':S.phase==='aim'?'Aim and fire':net?'Friend aims':'Enemy aims');$('zoom').setAttribute('aria-pressed',scope);
  $('drv').classList.toggle('off',S.phase!=='move'||S.ready&&S.turn===S.me||!!(net&&net.held));$('gunp').classList.toggle('off',S.phase!=='aim'&&S.phase!=='move'&&!canGuard());
- if(l){lobbyKey='';lobbyView()}if(m||setOpen||ppl)menuView();if(m);else if(!l){hud();shellsView();fireBtn();clockView()}if(out)$('rush').hidden=true;show('room',o&&!!net);if(pm){for(const e of['resume','pgrid'])show(e,!asking);show('again',!net);show('ask2',!!asking);$('yes').textContent=_t(asking==='quit'?'Give up':'Leave');$('pt').textContent=_t(asking==='quit'?'Give up?':asking?'Leave the battle?':net?'Menu':'Paused');$('pn').textContent=_t(asking?net?'Your friend wins this battle.':asking==='quit'?'The enemy wins this battle.':'This battle will not be saved.':net?'The battle keeps running online.':'');show('pn',!!$('pn').textContent)}hallView();
+ if(l){lobbyKey='';lobbyView()}if(m||setOpen||ppl)menuView();if(m);else if(!l){hud();shellsView();fireBtn();clockView()}if(out)$('rush').hidden=true;show('room',o&&!!net&&!net.watch);show('next',!(net&&net.watch));const wt=!!(net&&net.watch);show('wbar',wt&&!out);if(wt){show('pz',false);$('wnm').textContent=name(S.me);$('wsw').textContent=put('View of {0}',name(1-S.me))}$('desk').classList.toggle('see',wt);if(pm){for(const e of['resume','pgrid'])show(e,!asking);show('again',!net);show('ask2',!!asking);$('yes').textContent=_t(asking==='quit'?'Give up':'Leave');$('pt').textContent=_t(asking==='quit'?'Give up?':asking?'Leave the battle?':net?'Menu':'Paused');$('pn').textContent=_t(asking?net?'Your friend wins this battle.':asking==='quit'?'The enemy wins this battle.':'This battle will not be saved.':net?'The battle keeps running online.':'');show('pn',!!$('pn').textContent)}hallView();
  if(!o)SND.music(m||l?'menu':S.rush?'rush':'battle')}
 const border=()=>_t('Border: {0}',LANG.now==='en'?MAPS[S.map].border.toLowerCase():_t(MAPS[S.map].border));
 const volView=()=>{for(const k in SND.V){const e=$('v_'+k),v=Math.round(SND.V[k]*100),on=SND.on[k];e.value=v;e.style.setProperty('--v',v+'%');e.nextElementSibling.textContent=on?_d(v):_t('off');e.parentElement.querySelector('button').setAttribute('aria-pressed',on)}$('v_glass').value=S.glass;$('v_glass').style.setProperty('--v',S.glass+'%');document.documentElement.style.setProperty('--sol',S.glass/100);$('mute').textContent=_t(Object.values(SND.on).some(Boolean)?'Mute all':'Turn all on')};
@@ -259,22 +259,22 @@ addEventListener('keydown',e=>{if(e.code==='Escape'&&['move','aim','ai','fly','s
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space'){e.preventDefault();mgOn=false;letGo()}});
 
 /* ===== online: two phones, one battle. Each phone drives its own tank. The one being shot at decides what the shell hits ===== */
-const SITE=!!window.mqtt,URL0=SITE?location.origin+location.pathname.replace(/index\.html$/,''):'https://claude.ai/artifact/W9gq5JeErmPjV7CZypwzjg',CODE=/^g-[a-z0-9]{3,12}$/,HID=/^[0-9a-f]{16}$/,num=(v,a,b)=>clamp(Number(v)||0,a,b),send=q=>{if(room)room.presence(q)},of=p=>p&&p.presence||{},list=(a,n)=>Array.isArray(a)?a.slice(0,n):[];
+const SITE=!!window.mqtt,URL0=SITE?location.origin+location.pathname.replace(/index\.html$/,''):'https://claude.ai/artifact/W9gq5JeErmPjV7CZypwzjg',CODE=/^g-[a-z0-9]{3,12}$/,HID=/^[0-9a-f]{16}$/,num=(v,a,b)=>clamp(Number(v)||0,a,b),send=q=>{if(room&&!(net&&net.watch))room.presence(q)},of=p=>p&&p.presence||{},list=(a,n)=>Array.isArray(a)?a.slice(0,n):[];
 const cleanName=s=>String(s??'').replace(/[<>&"'`\\\u0000-\u001f]/g,'').trim().slice(0,12)||'Player',put=(s,nm)=>_t(s,'\u0001').replace('\u0001',nm);
 const EMPTY={st:null,pos:null,ev:null,shot:null,held:null,fl:null,sum:null,again:null,quit:null};
 const setHash=h=>{try{history.replaceState(null,'',h||location.pathname+location.search)}catch{}};
 /* everyone in this room, the one who opened it first. If that one leaves, the next in line takes over */
-const folks=()=>room&&net?room.peers().filter(p=>of(p).g===net.code).sort((a,b)=>(of(b).h?1:0)-(of(a).h?1:0)||num(of(a).j,0,1e15)-num(of(b).j,0,1e15)||(a.peer<b.peer?-1:1)):[];
-const leader=()=>{const f=folks();return f.length&&(net.seen||of(f[0]).h)?f[0]:null},leading=()=>{const l=leader();return!!l&&l.sameTab},crew=()=>folks().slice(0,2);
+const folks=()=>room&&net?room.peers().filter(p=>of(p).g===net.code&&!of(p).w).sort((a,b)=>(of(b).h?1:0)-(of(a).h?1:0)||num(of(a).j,0,1e15)-num(of(b).j,0,1e15)||(a.peer<b.peer?-1:1)):[];
+const leader=()=>{const f=folks();return f.length&&(net.seen||of(f[0]).h)?f[0]:null},leading=()=>{const l=leader();return!!l&&l.sameTab},crew=()=>folks().slice(0,2),viewers=()=>room&&net?room.peers().filter(p=>of(p).g===net.code&&of(p).w):[];
 /* pub: the room is announced to everybody who has the game open */
-function online(code,pub=!code){let host=!code;if(code){try{host=localStorage.getItem('tw2host')===code}catch{}}if(room)room.close();S.prac=false;
+function online(code,pub=!code,watch=false){let host=!code;if(code){try{host=localStorage.getItem('tw2host')===code}catch{}}if(watch)host=false;if(room)room.close();S.prac=false;
  if(!code){code='g-'+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');try{localStorage.setItem('tw2host',code)}catch{}setHash('#'+code)}
- net={code,me:host?0:1,id:0,done:0,op:null,last2:null,seen:host,set:{map:S.map,radar:S.nradar,pub},nm:'',pane:'',gone:0,t:0,last:'',ok:false,ev:[],prog:{}};S.wins=[0,0];S.first=0;S.phase='lobby';howOpen=pm=setOpen=false;
+ net={code,watch,nms:['',''],see:'',ws:0,lag:0,met:new Set(),me:watch?-1:host?0:1,id:0,done:0,op:null,last2:null,seen:host,set:{map:S.map,radar:S.nradar,pub},nm:'',pane:'',gone:0,t:0,last:'',ok:false,ev:[],prog:{}};S.wins=[0,0];S.first=0;S.phase='lobby';howOpen=pm=setOpen=false;
  const url=URL0+'#'+code;$('link').textContent=url;$('wa').href='https://wa.me/?text='+encodeURIComponent(_t("Let's play Tanks War 2! Open this link:")+'\n'+url);
- room=window.tankRoom(code);send({...EMPTY,g:code,h:host?1:0,j:Date.now(),nm:cleanName(nick),ch:S.hero,hid:hall.id});lobbyKey='';view()}
+ room=window.tankRoom(code);room.presence({...EMPTY,w:watch?1:null,snap:null,g:code,h:host?1:0,j:Date.now(),nm:cleanName(nick),ch:S.hero,hid:hall.id});lobbyKey='';view()}
 let lobbyKey='';const nextMap=()=>{S.map=net.set.map=(S.map+1)%6};
 function lobbyView(){if(!room||!net)return;const c=crew(),lead=leading(),n=c.length,l=leader(),self=c.some(p=>p.sameTab),ok=room.ok(),others=people().length,run=!lead&&l&&of(l).lob&&!of(l).lob.open;
- const s=!ok?_t('Connecting…'):!self?_t('This room is full'):run?_t('A battle is running. You join the next one'):lead?n>1?_t('Ready!'):!net.set.pub?_t('Waiting for the other player'):others?_t('Request sent to {0} players online. Waiting for a yes',others):_t('Nobody else is online yet. Your request stays open'):l?put('Waiting for {0} to start',cleanName(of(l).nm)):_t('Waiting for the host…');if($('net').textContent!==s)$('net').textContent=s;
+ const s=!ok?_t('Connecting…'):net.watch?_t(net.last2?'You are watching. The next battle starts soon':'Opening the battle…'):!self?_t('This room is full'):run?_t('A battle is running. You join the next one'):lead?n>1?_t('Ready!'):!net.set.pub?_t('Waiting for the other player'):others?_t('Request sent to {0} players online. Waiting for a yes',others):_t('Nobody else is online yet. Your request stays open'):l?put('Waiting for {0} to start',cleanName(of(l).nm)):_t('Waiting for the host…');if($('net').textContent!==s)$('net').textContent=s;
  const key=JSON.stringify([c.map(p=>[p.peer,of(p).nm,of(p).ch]),lead,net.set,ok,LANG.now]);if(key===lobbyKey)return;lobbyKey=key;
  $('seats').innerHTML=[0,1].map(i=>{const p=c[i];return p?`<div class="seat t${i}"><span class="pf">${face(num(of(p).ch,0,4)|0,'normal')}</span><span class="who"><b>${cleanName(of(p).nm)}</b><small>${[p.sameTab?_t('You'):'',l&&p.peer===l.peer?_t('Host'):''].filter(Boolean).join(' · ')}</small></span></div>`:`<div class="seat free">${_t('Free place')}</div>`}).join('');
  $('mn2').textContent=_t(MAPS[net.set.map].k);$('mp2').disabled=$('mx2').disabled=!lead;$('rads').innerHTML=['With radar','Without radar'].map((q,i)=>`<button data-i="${i}" aria-pressed="${net.set.radar===!i}" ${lead?'':'disabled'}>${_t(q)}</button>`).join('');
@@ -291,7 +291,42 @@ function leave(){if(room)room.close();room=null;net=null;setHash('');try{S.clk=J
 function hold(){if(net.held)return;net.held=true;S.T[net.me].sp=0;send({held:{id:net.id,n:S.n}});view()}
 function tell2(s,k){net.ev.push({j:s.j,k,go:+s.go.toFixed(1),x:+s.x.toFixed(2),y:+s.y.toFixed(2),z:+s.z.toFixed(2),b:s.b?s.b.id:-1});net.t=0;progress()}
 function progress(){if(net.t>0)return;net.t=.1;send({fl:{id:net.id,n:S.n,p:shells.map(s=>[s.j,+s.go.toFixed(1)]),e:net.ev}})}
-function netTick(dt){if(!room)return;net.t-=dt;const ps=folks(),l=leader(),lead=!!l&&l.sameTab,self=ps.find(p=>p.sameTab),idle=S.phase==='lobby'||S.phase==='over';if(l&&of(l).h)net.seen=true;
+const heard=fl=>{net.ev=list(fl.e,3).map(e=>({j:num(e.j,0,2)|0,k:['down','tank','block','ground','out'].includes(e.k)?e.k:'ground',go:num(e.go,0,700),x:num(e.x,-400,400),y:num(e.y,-60,400),z:num(e.z,-400,400),b:num(e.b,-1,999)|0}));for(const q of list(fl.p,3))net.prog[num(q[0],0,2)|0]=num(q[1],0,700)};
+const agree=s=>{S.T.forEach((q,i)=>q.hp=num(list(s.hp,2)[i],0,100));for(const[i,hp]of list(s.b,400)){const b=W.blocks[num(i,0,999)|0];if(b&&b.hp>0){const h=num(hp,-1e5,500);if(h<b.hp-.05)W.harm(b,b.hp-h,true)}}S.F=list(s.f,12).map(f=>({x:num(f[0],-300,300),z:num(f[1],-300,300),r:FIRE.r,n:num(f[2],0,1e4)}));hud()};
+/* ===== watching: a third phone follows the battle from inside one of the two tanks. It never sends anything to the battle.
+   The host puts a picture of the battle into the room at the start of every turn while somebody watches; in between the watcher plays the same messages the two players exchange ===== */
+let eyesT=0;function audience(dt){if((eyesT-=dt)>0)return;eyesT=.3;const v=viewers(),n=net.id&&!['lobby'].includes(S.phase)?v.length:0,e=$('eyes');if(net.id)for(const p of v)if(!net.met.has(p.peer)){net.met.add(p.peer);toast('{0} is watching',cleanName(of(p).nm))}
+ e.hidden=!n;if(n)e.lastChild.textContent=_d(n);if(net.me!==0)return;if(!v.length||S.phase==='lobby'){if(net.snapK){net.snapK='';send({snap:null})}return}
+ if(!net.id||!['move','aim','ai'].includes(S.phase))return;const key=[net.id,S.n,v.map(p=>p.peer).join()].join('/');if(key===net.snapK)return;net.snapK=key;send({snap:picture()})}
+const r1=v=>+(+v).toFixed(1),r2=v=>+(+v).toFixed(2);
+function picture(){return{id:net.id,n:S.n,t:S.turn,sd:net.seed,map:S.map,ra:net.set.radar?1:0,ch:S.ch,wins:S.wins,tl:r1(S.tl),ru:S.rush?1:0,T:S.T.map(t=>({p:[r2(t.x),r2(t.z),r2(t.hull),r2(t.yaw),r2(t.pit)],hp:t.hp,g:t.gun,am:t.ammo,l:t.last.map(v=>v?r2(v):0),mk:t.marks.map(m=>[r2(m.pw),r2(m.pit),m.g,m.map(q=>[r1(q[0]),r1(q[1])])])})),
+ b:W.blocks.filter(b=>b.hp<b.m).map(b=>[b.id,r1(b.hp)]),h:W.bumps.map(b=>r2(b.h)),c:W.holes.slice(S.h0).slice(-200).map(q=>[r1(q.x),r1(q.z),r1(q.r),r2(q.d)]),f:S.F.map(f=>[r1(f.x),r1(f.z),f.n])}}
+/* everything in a picture comes from another phone, so every value is checked */
+function paint(d,ps){const T=list(d.T,2),xy=(q,a)=>[num(list(q,2)[0],-300,300),num(list(q,2)[1],-300,300)];if(T.length<2)return false;net.id=d.id;net.last2=1;S.map=num(d.map,0,5)|0;S.clk=true;net.set={map:S.map,radar:!!d.ra,pub:false};S.ch=[0,1].map(i=>num(list(d.ch,2)[i],0,4)|0);S.wins=[0,1].map(i=>num(list(d.wins,2)[i],0,999)|0);net.seed=num(d.sd,1,1e9)|0;
+ net.nms=[0,1].map(i=>ps[i]?cleanName(of(ps[i]).nm):_t('Player {0}',i+1));if(net.see){const i=ps.findIndex(p=>p&&of(p).hid===net.see);if(i>=0)S.me=i;net.see=''}else if(S.me!==1)S.me=0;
+ newField(net.seed);stat=[{h:0,s:0},{h:0,s:0}];moodT[0]=moodT[1]=0;paused=pm=setOpen=howOpen=false;list(d.h,60).forEach((v,i)=>{if(W.bumps[i])W.bump(W.bumps[i],num(v,0,8))});for(const q of list(d.c,200))W.crater(num(list(q,4)[0],-300,300),num(list(q,4)[1],-300,300),num(q[2],.1,6),num(q[3],0,3));
+ for(const q of list(d.b,400)){const b=W.blocks[num(list(q,2)[0],0,999)|0];if(b)W.harm(b,b.hp-num(q[1],-1e5,500),true)}S.F=list(d.f,12).map(f=>({x:num(list(f,3)[0],-300,300),z:num(f[1],-300,300),r:FIRE.r,n:num(f[2],0,1e4)}));
+ S.T.forEach((t,i)=>{const o=T[i]||{},q=list(o.p,5);t.x=num(q[0],-ZONE.x,ZONE.x);t.z=num(q[1],-ZONE.z1,ZONE.z1);t.hull=num(q[2],-1e3,1e3);t.yaw=num(q[3],-1e3,1e3);t.pit=num(q[4],-1,1);t.y=W.H(t.x,t.z);t.hp=num(o.hp,1,100);t.gun=num(o.g,0,3)|0;t.ammo=GUNS.map((_,k)=>num(list(o.am,4)[k],0,99)|0);t.last=GUNS.map((_,k)=>num(list(o.l,4)[k],0,1)||null);t.marks=list(o.mk,3).map(m=>Object.assign(list(list(m,4)[3],3).map(q=>xy(q)),{pw:num(m[0],0,1),pit:num(m[1],-1,1),g:num(m[2],0,3)|0}));W.place(i,t,false,1)});
+ S.n=num(d.n,0,1e4)|0;S.turn=d.t?1:0;S.rush=!!d.ru;const tl=num(d.tl,0,60);turn();if(tl)S.tl=tl;msgT=Math.min(msgT,1);net.lag=net.ws=net.gone=0;cracks();view();return true}
+function watchTick(dt){const ps=folks(),l=leader(),st=l&&of(l).st,run=st&&of(l).lob&&!of(l).lob.open,P=net.pl=run?[l,ps.find(p=>p.peer===st.op)]:net.pl||[],d=l&&of(l).snap;
+ if(S.phase==='lobby'&&(net.lv=(net.lv||0)-dt)<=0){net.lv=.3;lobbyView()}
+ net.ws=run&&(net.id===st.id&&S.phase!=='sync'||S.phase==='over')?0:net.ws+dt;if(net.ws>(l?45:net.last2?10:15)){const f=net.last2;leave();toast(f?'The battle is over':'Could not open the battle');return}
+ if(d&&typeof d==='object'&&run&&d.id===st.id){const n=num(d.n,0,1e4)|0,fresh=net.id!==d.id;if(fresh&&(S.phase!=='over'||S.T.length)||!fresh&&S.phase!=='over'&&(n>S.n+1||n===S.n+1&&(net.lag+=dt)>7)){if(!paint(d,P)){leave();toast('Could not open the battle')}return}
+  if(n===S.n){net.lag=0;if(net.chk!==d.id+'/'+n&&S.phase==='move'){net.chk=d.id+'/'+n;if(Math.min(200,W.holes.length-S.h0)!==list(d.c,200).length){paint(d,P);return}S.T.forEach((t,i)=>{const o=list(d.T,2)[i]||{};t.ammo=GUNS.map((_,k)=>num(list(o.am,4)[k],0,99)|0)});view()}}}
+ if(!net.id||S.phase==='lobby'||S.phase==='over')return;const o=[0,1].map(i=>of(ps.find(p=>P[i]&&p.peer===P[i].peer))),ok=q=>q&&q.id===net.id&&q.n===S.n;
+ for(const i of[0,1])if(P[i]&&(room.gone(P[i].peer)||o[i].quit===net.id)){endBy(i);return}
+ for(const i of[0,1]){const p=o[i].pos,t=S.T[i];if(!ok(p))continue;const k=Math.min(1,dt*9),x0=t.x,z0=t.z;if(['move','aim','ai'].includes(S.phase)){t.x+=(num(p.x,-ZONE.x,ZONE.x)-t.x)*k;t.z+=(num(p.z,-ZONE.z1,ZONE.z1)-t.z)*k;t.hull+=angd(num(p.h,-1e3,1e3),t.hull)*k;t.y+=(W.H(t.x,t.z)-t.y)*k;t.sp=clamp(Math.hypot(t.x-x0,t.z-z0)/Math.max(dt,.001),0,SPEED);if(t.sp<.3)t.sp=0;const g=num(p.g,0,3)|0;if(t.gun!==g&&t.ammo[g]>0){t.gun=g;if(i===S.me)shellsView()}}else t.sp=0;
+  if(S.phase!=='fly'||i!==S.turn){t.yaw+=angd(num(p.y,-1e3,1e3),t.yaw)*k;t.pit+=(num(p.p,-1,1)-t.pit)*k;t.mg+=(num(p.m,-1,1.3)-t.mg)*k}
+  if(i===S.me){const z=!!p.s&&(S.phase==='move'||S.phase==='aim');if(z!==scope){scope=z;view()}if(S.phase==='aim'){const c=num(p.c,0,1);charging=c>0;pw=c?Math.max(c,pw+(c-pw)*k):0}}
+  if(p.f&&i!==S.turn&&(net.mt=(net.mt||0)-dt)<=0){net.mt=.085;const d=dirOf(t.yaw+rnd(-.012,.012),t.mg+rnd(-.012,.012)),r=i===S.me?dirOf(t.yaw-PI/2,0):{x:0,z:0};W.tracer({x:t.x+r.x*.4+d.x*2,y:t.y+2.5+d.y*2,z:t.z+r.z*.4+d.z*2},d,150);SND.mg()}
+  if(S.phase==='move'){const hp=num(p.hp,0,100);if(hp<t.hp){t.hp=hp;hud();if(i===S.me)cracks();if(!hp){W.boom(t.x,t.y+1,t.z,5.5);SND.boom(8);settle();return}}}}
+ const a=o[S.turn],b=o[1-S.turn];
+ if(S.phase==='move'&&ok(a.ev)){if(a.ev.k==='ready'&&!S.ready)ready(true);if(a.ev.k==='stop')shoot()}
+ if(ok(a.shot)&&['move','aim','ai'].includes(S.phase)){const q=a.shot,t=S.T[S.turn];if(S.phase==='move')shoot();if(q.skip){skip();return}t.x=num(q.x,-ZONE.x,ZONE.x);t.z=num(q.z,-ZONE.z1,ZONE.z1);t.hull=num(q.hull,-1e3,1e3);t.yaw=num(q.yaw,-1e3,1e3);t.pit=num(q.pit,-1,1);t.y=W.H(t.x,t.z);const k=num(q.g,0,3)|0;t.gun=t.ammo[k]>0?k:0;pw=num(q.pw,.03,1);fire()}
+ if(S.phase==='fly'&&ok(b.fl))heard(b.fl);if(S.phase==='sync'&&ok(b.sum)){agree(b.sum);close()}}
+/* look through the eyes of the other player */
+$('wsw').onclick=()=>{if(!net||!net.watch)return;S.me=1-S.me;scope=false;if(S.phase==='aim'||S.phase==='ai')S.phase=S.turn===S.me?'aim':'ai';pw=0;charging=false;say('',0);cracks();view()};$('wout').onclick=()=>leave();
+function netTick(dt){if(!room)return;if(net.watch){watchTick(dt);return}audience(dt);net.t-=dt;const ps=folks(),l=leader(),lead=!!l&&l.sameTab,self=ps.find(p=>p.sameTab),idle=S.phase==='lobby'||S.phase==='over';if(l&&of(l).h)net.seen=true;
  if(S.phase==='lobby')net.me=lead?0:1;
  if(lead){if(!of(l).lob)tellLobby();if(S.phase==='over'){const op=ps.find(p=>p.peer===net.op);if(op&&of(op).again===net.id){nextMap();match();return}}}
  else if(l&&idle){const b=of(l).lob;if(b&&typeof b==='object'){const m=num(b.map,0,5)|0;if(S.phase==='lobby'&&m!==S.map){S.map=m;newField()}net.set={map:m,radar:b.radar!==false,pub:!!b.pub};if(b.open&&S.phase==='over'){toLobby();return}}
@@ -301,16 +336,16 @@ function netTick(dt){if(!room)return;net.t-=dt;const ps=folks(),l=leader(),lead=
  if(!op){if((net.gone+=dt)>3)say(_t('Friend disconnected'),.6,_t('Waiting…'));if(net.gone>25)endBy(1-net.me);return}net.gone=0;
  const o=of(op),me=S.T[net.me],t=S.T[1-net.me],mineNow=S.turn===net.me,ok=q=>q&&q.id===net.id&&q.n===S.n;if(o.quit===net.id){endBy(1-net.me);return}
  /* my tank to the friend, about ten times a second */
- if((net.pt=(net.pt||0)-dt)<=0){const q={id:net.id,n:S.n,x:+me.x.toFixed(2),z:+me.z.toFixed(2),h:+me.hull.toFixed(3),y:+me.yaw.toFixed(3),p:+me.pit.toFixed(3),m:+me.mg.toFixed(3),f:mgOn&&canGuard()?1:0,hp:me.hp,g:me.gun},s=JSON.stringify(q);if(s!==net.last){net.last=s;net.pt=.1;send({pos:q})}}
+ if((net.pt=(net.pt||0)-dt)<=0){const q={id:net.id,n:S.n,x:+me.x.toFixed(2),z:+me.z.toFixed(2),h:+me.hull.toFixed(3),y:+me.yaw.toFixed(3),p:+me.pit.toFixed(3),m:+me.mg.toFixed(3),f:mgOn&&canGuard()?1:0,hp:me.hp,g:me.gun,c:charging&&S.phase==='aim'?+pw.toFixed(2):0,s:scope?1:0},s=JSON.stringify(q);if(s!==net.last){net.last=s;net.pt=.1;send({pos:q})}}
  const p=o.pos;if(p&&p.id===net.id&&!['fly','settle','sync'].includes(S.phase)||p&&p.id===net.id&&mineNow){const k=Math.min(1,dt*9),stay=['fly','settle','sync'].includes(S.phase);if(!stay){t.x+=(num(p.x,-ZONE.x,ZONE.x)-t.x)*k;t.z+=(num(p.z,-ZONE.z1,ZONE.z1)-t.z)*k;t.hull+=angd(num(p.h,-1e3,1e3),t.hull)*k;t.y+=(W.H(t.x,t.z)-t.y)*k}t.yaw+=angd(num(p.y,-1e3,1e3),t.yaw)*k;t.pit+=(num(p.p,-1,1)-t.pit)*k;
   if(p.n===S.n&&S.phase==='move'){const hp=num(p.hp,0,100);if(hp<t.hp){t.hp=hp;hud();if(!hp){hurt(1-net.me,0);t.hp=0;W.boom(t.x,t.y+1,t.z,5.5);SND.boom(8);settle();return}}}
   if(p.f&&mineNow&&(net.mt=(net.mt||0)-dt)<=0){net.mt=.09;const d=dirOf(num(p.y,-1e3,1e3)+rnd(-.012,.012),num(p.m,-1,1.3));W.tracer({x:t.x,y:t.y+2.7,z:t.z},d,140)}}
- if(mineNow){net.ok=S.phase!=='aim'||ok(o.held)||(net.wait+=dt)>4;if(S.phase==='fly'&&ok(o.fl)){net.ev=list(o.fl.e,3).map(e=>({j:num(e.j,0,2)|0,k:['down','tank','block','ground','out'].includes(e.k)?e.k:'ground',go:num(e.go,0,700),x:num(e.x,-400,400),y:num(e.y,-60,400),z:num(e.z,-400,400),b:num(e.b,-1,999)|0}));for(const q of list(o.fl.p,3))net.prog[num(q[0],0,2)|0]=num(q[1],0,700)}
-  if(S.phase==='sync'&&ok(o.sum)){const s=o.sum;S.T.forEach((q,i)=>q.hp=num(list(s.hp,2)[i],0,100));for(const[i,hp]of list(s.b,400)){const b=W.blocks[num(i,0,999)|0];if(b&&b.hp>0){const h=num(hp,-1e5,500);if(h<b.hp-.05)W.harm(b,b.hp-h,true)}}S.F=list(s.f,12).map(f=>({x:num(f[0],-300,300),z:num(f[1],-300,300),r:FIRE.r,n:num(f[2],0,1e4)}));hud();close()}}
+ if(mineNow){net.ok=S.phase!=='aim'||ok(o.held)||(net.wait+=dt)>4;if(S.phase==='fly'&&ok(o.fl)){heard(o.fl)}
+  if(S.phase==='sync'&&ok(o.sum)){agree(o.sum);close()}}
  else{if(ok(o.ev)&&S.phase==='move'){if(o.ev.k==='ready'&&!S.ready&&!net.held)ready(true);if(o.ev.k==='stop'){if(!S.ready){hold();shoot()}else if(net.held)shoot()}}
   if(ok(o.shot)&&(S.phase==='ai'||S.phase==='move'&&net.held)){const q=o.shot;if(S.phase==='move')shoot();if(q.skip){skip();return}t.x=num(q.x,-ZONE.x,ZONE.x);t.z=num(q.z,-ZONE.z1,ZONE.z1);t.hull=num(q.hull,-1e3,1e3);t.yaw=num(q.yaw,-1e3,1e3);t.pit=num(q.pit,-1,1);t.y=W.H(t.x,t.z);const k=num(q.g,0,3)|0;t.gun=t.ammo[k]>0?k:0;pw=num(q.pw,.03,1);fire()}}}
 /* somebody left or gave up */
-function endBy(i){const t=S.T[i];t.hp=0;shells=[];sh=null;left=0;W.boom(t.x,t.y+1,t.z,5.5);SND.boom(8);over(1-i);$('tally').textContent=_t('Your friend left the battle.')+' '+$('tally').textContent}
+function endBy(i){const t=S.T[i];t.hp=0;shells=[];sh=null;left=0;W.boom(t.x,t.y+1,t.z,5.5);SND.boom(8);over(1-i);$('tally').textContent=_t(net&&net.watch?'A player left the battle.':'Your friend left the battle.')+' '+$('tally').textContent}
 $('copy').onclick=()=>{const done=()=>{$('copy').textContent=_t('Copied');setTimeout(()=>$('copy').textContent=_t('Copy link'),1500)},no=()=>status('Press and hold the link to copy it.');try{navigator.clipboard.writeText($('link').textContent).then(done,no)}catch{no()}};
 const byHash=()=>{const h=location.hash.slice(1);if(W&&CODE.test(h)&&!(net&&net.code===h))online(h)};addEventListener('hashchange',byHash);
 
@@ -321,12 +356,12 @@ let nick='';{const get=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')|
  hall.id=HID.test(o.id)?o.id:HID.test(t.id)?t.id:Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');for(const k of['fr','out','inn','no','past','cut'])hall[k]=ids(o[k]);hall.all=o.all!==false;for(const[k,v]of Object.entries(ids(t.fr)))if(!hall.fr[k]&&!hall.cut[k])hall.fr[k]={nm:cleanName(v&&v.nm),ch:num(v&&v.ch,0,4)|0};
  try{nick=localStorage.getItem('tw2name')||localStorage.getItem('tankname')||''}catch{}if(!nick)nick='Player'+(100+parseInt(hall.id.slice(0,6),16)%900);nick=cleanName(nick)}
 const keepHall=()=>{try{localStorage.setItem('tw2hall',JSON.stringify(hall))}catch{}};keepHall();
-const seen=new Map(),asked={},shut=new Set(),met=new Set();let bans=[],ban=null,line=null,hallKey='',sure='',wish='',wishAt=0,myRoom='',born=Date.now(),toastT=0,lastState='',beatT=0;
-const inBattle=()=>!!net&&!!net.id&&!['lobby','over'].includes(S.phase),company=()=>!!net&&crew().length>1,myState=()=>inBattle()?'battle':company()?'room':net||S.phase==='menu'?'free':'solo',openRoom=()=>net&&net.set.pub&&S.phase==='lobby'&&leading()&&crew().length<2?net.code:0;
+const seen=new Map(),asked={},shut=new Set(),met=new Set();let spy='',bans=[],ban=null,line=null,hallKey='',sure='',wish='',wishAt=0,myRoom='',born=Date.now(),toastT=0,lastState='',beatT=0;
+const inBattle=()=>!!net&&!!net.id&&!net.watch&&!['lobby','over'].includes(S.phase),company=()=>!!net&&!net.watch&&crew().length>1,myState=()=>net&&net.watch?'watch':inBattle()?'battle':company()?'room':net||S.phase==='menu'?'free':'solo',openRoom=()=>net&&net.set.pub&&S.phase==='lobby'&&leading()&&crew().length<2?net.code:0;
 const card=()=>({nm:cleanName(nick),ch:S.hero}),hello=()=>line&&line.hello({...card(),st:myState(),rq:openRoom()}),tell=(to,t,c)=>line&&line.tell(to,{...card(),t,c});
 function toast(s,nm){$('toast').textContent=nm===undefined?_t(s):put(s,nm);$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,3200)}
 const online2=id=>{const p=seen.get(id);return p&&Date.now()-p.at<GONE?p:null},people=()=>[...seen.keys()].filter(online2);
-function onHello(id,m){const was=online2(id),p={nm:cleanName(m.nm),ch:num(m.ch,0,4)|0,st:['free','solo','room','battle'].includes(m.st)?m.st:'free',rq:CODE.test(m.rq)?m.rq:0,old:m.v!==window.tankV,at:Date.now()};if(!seen.has(id)&&seen.size>300)return;seen.set(id,p);
+function onHello(id,m){const was=online2(id),p={nm:cleanName(m.nm),ch:num(m.ch,0,4)|0,st:['free','solo','room','battle','watch'].includes(m.st)?m.st:'free',rq:CODE.test(m.rq)?m.rq:0,old:m.v!==window.tankV,at:Date.now()};if(!seen.has(id)&&seen.size>300)return;seen.set(id,p);
  if(!was)setTimeout(hello,Math.random()*700);
  if(hall.fr[id]){if(hall.fr[id].nm!==p.nm||hall.fr[id].ch!==p.ch){hall.fr[id]={nm:p.nm,ch:p.ch};keepHall()}if(!was){if(Date.now()-born>8000&&!inBattle())toast('{0} is online',p.nm);if(!met.has(id)){met.add(id);tell(id,'same')}}}
  else if(hall.out[id]&&!met.has(id)){met.add(id);tell(id,'friend')}
@@ -341,16 +376,20 @@ function onTell(id,m){const nm=cleanName(m.nm),who={nm,ch:num(m.ch,0,4)|0};if(!o
  else if(m.t==='same'){if(hall.out[id])befriend(id,m);else if(!hall.fr[id]&&hall.cut[id])tell(id,'unfriend')}
  else if(m.t==='unfriend'){if(hall.fr[id]){delete hall.fr[id];hall.cut[id]=1;keepHall()}}
  else if(m.t==='play'&&CODE.test(m.c)){if(net&&net.code===m.c)tell(id,'yes',m.c);else if(inBattle()||company()){if(!document.hidden)tell(id,'busy',m.c)}else{only();bans.unshift({k:'play',id,c:m.c,nm,ch:who.ch})}}
- else if(m.t==='want'){if(net&&S.phase==='lobby'&&crew().length<2){only();bans.unshift({k:'want',id,c:net.code,nm,ch:who.ch})}else if(!net)tell(id,'alone');else if(!document.hidden)tell(id,'busy')}
+ else if(m.t==='want'){if(net&&S.phase==='lobby'&&crew().length<2){only();bans.unshift({k:'want',id,c:net.code,nm,ch:who.ch})}else if(!net||net.watch)tell(id,'alone');else if(!document.hidden)tell(id,'busy')}
  else if(m.t==='alone'){if(wish===id&&!company()){wish='';challenge(id)}}
  else if(m.t==='here'&&CODE.test(m.c)){if(wish===id&&!inBattle()&&!company()){wish='';joinRoom(id,m.c)}}
+ else if(m.t==='look'){if(inBattle()&&(hall.fr[id]||hall.all))tell(id,'see',net.code);else if(!document.hidden)tell(id,'nosee')}
+ else if(m.t==='see'&&CODE.test(m.c)){if(spy===id&&!inBattle()&&!company()){spy='';dropAsked();if(S.phase!=='menu'&&!net){S.phase='menu';paused=false}online(m.c,false,true);net.see=id;hello()}}
+ else if(m.t==='nosee'){if(spy===id)toast('This battle cannot be watched right now');spy=''}
  else if(m.t==='off')bans=bans.filter(b=>b.id!==id||b.k!=='play'&&b.k!=='want');
  else if(m.t==='yes'){delete asked[id];if(net&&net.via===id&&m.c===myRoom&&net.code!==myRoom&&!inBattle()&&hall.id<id){online(myRoom);setHash('#'+myRoom);hello()}if(net&&net.code===m.c){toast('{0} accepted!',nm);SND.load()}}
  else if(m.t==='no'||m.t==='busy'){if(asked[id]||wish===id)toast(m.t==='no'?'{0} said no':'{0} is busy right now',nm);if(wish===id)wish='';delete asked[id]}
  hallView()}
 function joinRoom(id,c){shut.add(id+c);bans=bans.filter(b=>b.k==='friend');tell(id,'yes',c);dropAsked();if(S.phase!=='menu'&&!net){S.phase='menu';paused=false}online(c);net.via=id;net.till=Date.now()+14000;setHash('#'+c);view();hello()}
 function dropAsked(){for(const id in asked){tell(id,'off');delete asked[id]}}
-function challenge(id){const p=online2(id);if(!p)return;if(!net){if(S.phase!=='menu')return;online('',false)}asked[id]={c:net.code,at:Date.now()};tell(id,'play',net.code);net.pane='';view();toast('Asked {0}. Waiting for the answer',p.nm);hello()}
+function challenge(id){const p=online2(id);if(!p)return;if(net&&net.watch)leave();if(!net){if(S.phase!=='menu')return;online('',false)}asked[id]={c:net.code,at:Date.now()};tell(id,'play',net.code);net.pane='';view();toast('Asked {0}. Waiting for the answer',p.nm);hello()}
+function spyOn(id){const p=online2(id);if(!p||company()||inBattle())return;spy=id;tell(id,'look');toast('Opening the battle…');setTimeout(()=>{if(spy===id){spy='';toast('No answer')}},9000)}
 function wantIn(id){const p=online2(id);if(!p||company())return;wish=id;wishAt=Date.now();tell(id,'want');toast('Asked {0} to let you in',p.nm)}
 function addFriend(id){const p=online2(id)||hall.past[id];if(!p||hall.fr[id])return;if(hall.inn[id]){answer({k:'friend',id},true);return}delete hall.no[id];hall.out[id]={nm:p.nm,ch:p.ch};if(online2(id)){met.add(id);tell(id,'friend')}keepHall();toast('Friend request sent to {0}',p.nm)}
 /* whoever shared a battle with me stays in the list for a while, so that we can become friends later */
@@ -372,12 +411,12 @@ function hallView(){banView();const on=people(),fon=on.filter(id=>hall.fr[id]).l
  $('lppl').textContent=_t('Players online: {0}',on.length);if(net){$('lpub').textContent=_t(net.set.pub?'Open to all: on':'Open to all: off');$('lpub').setAttribute('aria-pressed',net.set.pub);$('lpub').disabled=!leading()}
  if(!peopleOpen()){hallKey='';return}const up=!!line&&line.ok(),st=!up?'Connecting…':on.length?'':'Nobody else has the game open right now.';$('pstat').textContent=_t(st);$('pstat').hidden=!st;$('rqt').textContent=_t(hall.all?'Requests from everyone: on':'Requests from everyone: off');$('rqt').setAttribute('aria-pressed',hall.all);$('pback').hidden=!net;
  const fr=Object.entries(hall.fr).sort((a,b)=>(online2(b[0])?1:0)-(online2(a[0])?1:0)||(a[1].nm<b[1].nm?-1:1)),late=Object.entries(hall.past).filter(([id])=>!hall.fr[id]&&!hall.inn[id]).sort((a,b)=>b[1].at-a[1].at),rest=on.filter(id=>!hall.fr[id]&&!hall.inn[id]&&!hall.past[id]).map(id=>[id,seen.get(id)]),inn=Object.entries(hall.inn),o3=id=>{const p=online2(id);return p&&[p.st,p.rq,p.old,p.nm,p.ch]};
- const key=JSON.stringify([fr.map(([id,q])=>[id,q.nm,o3(id)]),rest.map(([id])=>[id,o3(id),!!hall.out[id]]),late.map(([id,q])=>[id,q.nm,o3(id),!!hall.out[id]]),inn,Object.keys(asked),wish,sure,net&&net.code,LANG.now]);if(key===hallKey)return;hallKey=key;
- const btn=(a,id,t,c='',dis)=>`<button data-a="${a}" data-p="${id}" class="${c}" ${dis?'disabled':''}>${_t(t)}</button>`,row=(id,q,kind)=>{const p=online2(id),free=p&&!p.old&&['free','solo'].includes(p.st),s=!p?'Offline':p.old?'Has to reload the page':{free:'Online',solo:'Online, playing alone',room:'In a room',battle:'In a battle'}[p.st],join=p&&!p.old&&p.rq&&!(net&&net.code===p.rq);
-  const a=kind==='inn'?btn('yes',id,'Accept','go')+btn('no',id,'No'):join?btn('join',id,'Join','go'):p?btn('play',id,asked[id]||wish===id?'Asked':p.st==='room'?'Join':'Play',free||p.st==='room'&&!p.old?'go':'dim'):'',b=kind==='fr'?btn('del',id,sure===id?'Remove?':'✕',sure===id?'red':'x'):kind==='on'?btn('add',id,hall.out[id]?'Friend asked':'+ Friend','',!!hall.out[id]):'';
+ const key=JSON.stringify([company(),fr.map(([id,q])=>[id,q.nm,o3(id)]),rest.map(([id])=>[id,o3(id),!!hall.out[id]]),late.map(([id,q])=>[id,q.nm,o3(id),!!hall.out[id]]),inn,Object.keys(asked),wish,sure,net&&net.code,LANG.now]);if(key===hallKey)return;hallKey=key;
+ const btn=(a,id,t,c='',dis)=>`<button data-a="${a}" data-p="${id}" class="${c}" ${dis?'disabled':''}>${_t(t)}</button>`,row=(id,q,kind)=>{const p=online2(id),free=p&&!p.old&&['free','solo','watch'].includes(p.st),s=!p?'Offline':p.old?'Has to reload the page':{free:'Online',solo:'Online, playing alone',room:'In a room',battle:'In a battle',watch:'Watching a battle'}[p.st],join=p&&!p.old&&p.rq&&!(net&&net.code===p.rq);
+  const a=kind==='inn'?btn('yes',id,'Accept','go')+btn('no',id,'No'):join?btn('join',id,'Join','go'):p&&!p.old&&p.st==='battle'&&!company()?btn('look',id,'Watch','go'):p?btn('play',id,asked[id]||wish===id?'Asked':p.st==='room'?'Join':'Play',free||p.st==='room'&&!p.old?'go':'dim'):'',b=kind==='fr'?btn('del',id,sure===id?'Remove?':'✕',sure===id?'red':'x'):kind==='on'?btn('add',id,hall.out[id]?'Friend asked':'+ Friend','',!!hall.out[id]):'';
   return`<div class="pp ${p?'on':''}"><span class="pf">${face(num((p||q).ch,0,4)|0,'normal')}</span><span class="who"><b>${cleanName((p||q).nm)}</b><small>${_t(kind==='inn'?'Wants to be your friend':s)}</small></span>${a}${b}</div>`},part=(t,l,k,none)=>l.length||none?`<h3>${_t(t)}</h3>`+(l.length?l.map(([id,q])=>row(id,q,k)).join(''):`<p>${_t(none)}</p>`):'';
  $('plist').innerHTML=part('Friend requests',inn,'inn')+part('Friends',fr,'fr','No friends yet. Press "+ Friend" next to a player who is online.')+part('Played with lately',late,'on')+part('Players online',rest,'on')}
-$('plist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.p,a=b.dataset.a,p=online2(id);if(a!=='del')sure='';if(a==='yes'||a==='no')answer({k:'friend',id},a==='yes');if(a==='add')addFriend(id);
+$('plist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.p,a=b.dataset.a,p=online2(id);if(a!=='del')sure='';if(a==='yes'||a==='no')answer({k:'friend',id},a==='yes');if(a==='add')addFriend(id);if(a==='look'&&p)spyOn(id);
  if(a==='play'&&p){if(p.old)toast('{0} has an old version and must open the page again',p.nm);else if(p.st==='battle')toast('{0} is in a battle right now',p.nm);else if(p.st==='room'){if(company())toast('{0} is in another room',p.nm);else wantIn(id)}else challenge(id)}
  if(a==='join'&&p&&p.rq&&!company())joinRoom(id,p.rq);if(a==='del'){if(sure===id){delete hall.fr[id];hall.cut[id]=1;sure='';keepHall();tell(id,'unfriend')}else sure=id}hallView()};
 $('rqt').onclick=()=>{hall.all=!hall.all;if(!hall.all)bans=bans.filter(b=>b.k!=='open');keepHall();hallView()};$('lpub').onclick=()=>{if(net){choose({pub:!net.set.pub});hello();hallView()}};$('lppl').onclick=()=>{if(net)net.pane='people';view()};$('pback').onclick=()=>{if(net)net.pane='';view()};
@@ -399,5 +438,5 @@ function draw(dt){camera(dt);const m=['menu','lobby','over'].includes(S.phase);S
   if(!calm){const v=S.T[S.me].sp;$('desk').style.transform=Math.abs(v)>1?`translateY(${Math.sin(clock*31)*.5}px)`:''}}}
 try{W=TW.makeWorld($('gl'));}catch(e){console.error(e);$('menu').innerHTML='<div class="sheet"><h2>'+_t('3D is not available')+'</h2><p>'+_t('This game needs WebGL. Please open it in an up-to-date browser with graphics acceleration on.')+'</p></div>'}
 if(W){newField();const ro=new ResizeObserver(()=>{const p=$('port');W.resize(p.clientWidth,p.clientHeight)});ro.observe($('port'));view();let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;requestAnimationFrame(loop);tick(dt);if(S.phase!=='hand')draw(dt)};requestAnimationFrame(loop);line=window.tankHall(hall.id,onHello,onTell,id=>{seen.delete(id);hallView()},hello);document.addEventListener('visibilitychange',()=>document.hidden||hello());setInterval(hallTick,400);byHash()}
-window.tw2={hall,seen,get room(){return room},match,get net(){return net},get wait(){return wait},online,S,GUNS,tick,fire,turn,ready,shoot,trace,shots,power,sees,get W(){return W},get ai(){return ai},get sh(){return sh},get pw(){return pw},set pw(v){pw=v},get shells(){return shells},get belt(){return belt},set mg(v){mgOn=v},mgAngle,begin,draw,hurt,pad};
+window.tw2={hall,seen,picture,get room(){return room},match,get net(){return net},get wait(){return wait},online,S,GUNS,tick,fire,turn,ready,shoot,trace,shots,power,sees,get W(){return W},get ai(){return ai},get sh(){return sh},get pw(){return pw},set pw(v){pw=v},get shells(){return shells},get belt(){return belt},set mg(v){mgOn=v},mgAngle,begin,draw,hurt,pad};
 }
