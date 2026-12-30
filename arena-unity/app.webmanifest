@@ -1,0 +1,1 @@
+{ "name": "Tank Valor Arena", "short_name": "Tank Valor", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape", "background_color": "#141c1f", "theme_color": "#141c1f", "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }] }
