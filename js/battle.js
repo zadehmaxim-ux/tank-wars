@@ -1054,6 +1054,7 @@ function dropBombs() {
 
 /* ===== turns ===== */
 function begin() {
+  S.seed = null;
   S.rush = false;
   S.raid = 0;
   S.pt = 0;
@@ -1168,22 +1169,43 @@ function rollTick(dt) {
   else if (ready && S.T.every(t => t.to == null)) onward();
 }
 const PICKT = 10; // seconds to choose an upgrade
+/* the order of the five defences in this battle: the same for every player, and none comes again before all have been there */
+function defOrder() {
+  let r = net ? net.id : (S.seed ??= (Math.random() * 1e9) | 0);
+  const l = Object.keys(DEF).map(Number);
+  for (let i = l.length - 1; i > 0; i--) {
+    r = (Math.imul(r ^ (r >>> 13), 1274126177) + 97531) >>> 0;
+    const j = r % (i + 1);
+    [l[i], l[j]] = [l[j], l[i]];
+  }
+  return l;
+}
+/* fair choices: two weapons and one defence. Everybody gets the same defence in the same round. A weapon comes back only after the
+   others of the deck have been shown, and never right after it was made stronger */
 function offers(i) {
-  const l = S.T[i].deck.filter(g => S.T[i].lv[g] < MAXLV),
-    o = [],
-    t = S.T[i],
-    d = Object.keys(DEF)
-      .map(Number)
-      .filter(
-        k =>
-          !(k === 22 && t.hp > t.max - 15) &&
-          !(k === 21 && t.arm > 1) &&
-          !(k === 20 && t.sh > 30) &&
-          !(k === 23 && S.A[i].hp <= 0) &&
-          !(k === 24 && t.mir > 1),
-      );
-  while (l.length && o.length < 2) o.push(l.splice((Math.random() * l.length) | 0, 1)[0]);
-  o.push(d[(Math.random() * d.length) | 0]); // two weapons and one defence
+  const t = S.T[i],
+    saw = (t.saw ??= {}), // how often each thing has been offered to this tank
+    round = Math.max(0, S.n / (2 * S.T.length) - 1) | 0,
+    order = defOrder(),
+    useful = k =>
+      !(k === 22 && t.hp > t.max - 15) &&
+      !(k === 21 && t.arm > 1) &&
+      !(k === 20 && t.sh > 30) &&
+      !(k === 23 && S.A[i].hp <= 0) &&
+      !(k === 24 && t.mir > 1),
+    turnOf = order.map((_, j) => order[(round + j) % order.length]).filter(useful),
+    rest = turnOf.filter(k => k !== t.took && !t.shown?.includes(k)), // what was taken last time has to wait
+    can = t.deck.filter(g => t.lv[g] < MAXLV),
+    fresh = can.filter(g => g !== t.took),
+    o = (fresh.length > 1 ? fresh : can)
+      .map(g => [(saw[g] || 0) + Math.random() * 0.9 + (t.shown?.includes(g) ? 9 : 0), g] /* not twice in a row */)
+      .sort((a, b) => a[0] - b[0])
+      .slice(0, 2)
+      .map(q => q[1]);
+  const d = rest[0] ?? turnOf[0];
+  if (d) o.push(d);
+  t.shown = o;
+  for (const g of o) saw[g] = (saw[g] || 0) + 1;
   return o;
 }
 function offerNow() {
@@ -1197,6 +1219,7 @@ function offerNow() {
 }
 function raise(i, g) {
   const t = S.T[i];
+  if (t && g >= 0) t.took = g;
   if (t && t.hp > 0 && DEF[g]) {
     if (g === 20) t.sh = Math.min(60, t.sh + 30);
     if (g === 21) t.arm = Math.min(2, t.arm + 1);
