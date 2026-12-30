@@ -9,6 +9,8 @@ The names since 30 December 2026. Both belong to one family, **Tank Valor**. The
 | **Tank Valor Duel** (the first game) | Tank Wars | the main folder |
 | **Tank Valor Arena** (the second game, seen from inside the tank) | Tanks War 2 | `tanks-war-2/` |
 
+**Use only the new names.** Tank Wars and Tanks War 2 must not appear in anything a player sees: titles, menus, texts, invite messages, app name, pictures, link previews. Use the new names in commit messages and when talking to the people who work here, too. The old names may stay only in the table above and inside addresses, folder names and internal keys (`localStorage`, MQTT topics); do not rename those keys, or players lose their friends.
+
 Write the names in Latin letters in every language. The title on the start screen has the same style in both games: "Tank" white, "Valor" yellow, and Duel or Arena on a red ribbon.
 
 | Game | Where | Live |

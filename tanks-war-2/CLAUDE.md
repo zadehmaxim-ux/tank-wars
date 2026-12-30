@@ -1,6 +1,6 @@
 # Tank Valor Arena: how to change it
 
-This game was called Tanks War 2 until version 8. The folder and the link keep that name.
+This game was called Tanks War 2 until version 8. The folder and the link keep that name. Players must only ever see the name Tank Valor Arena.
 
 This folder is the one and only source of Tank Valor Arena. More than one person works on it, each with their own Claude. There is no build step: what is in this folder on `main` is the live game, about one minute after a push.
 
