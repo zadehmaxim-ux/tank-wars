@@ -1,42 +1,43 @@
 /* ===== five big faces per character, to send during a battle, and the choice at the end of one ===== */
 const EMO = ['mad', 'star', 'tease', 'cry', 'threat'],
   /* every hero has five little scenes of their own: words, mood of the face, how the face moves,
-     the thing (and how it moves), what flies about (and where to) */
+     the thing (and how it moves), what flies about (and where to), and for some one short word in fancy letters.
+     The picture has to say it all; the sentence is only read out to people who cannot see it */
   EMOX = [
     [
       ['My moustache is on fire!', 'mad', 'rage', '🔥', 'lip', '💨', 'up'],
       ['Give me a medal!', 'star', 'hop', '🎖️', 'swing', '✨', 'out'],
-      ['Popcorn! What a show!', 'tease', 'chew', '🍿', 'hold', '🍿', 'arc'],
+      ['Popcorn! What a show!', 'tease', 'chew', '🍿', 'hold', '🍿', 'arc', 'Munch!'],
       ['Who ate my sausage?', 'cry', 'melt', '🌭', 'away', '💧', 'down'],
-      ['Hammer time!', 'angry', 'bang', '🔨', 'hit', '💥', 'out'],
+      ['Hammer time!', 'angry', 'bang', '🔨', 'hit', '💥', 'out', 'Boom!'],
     ],
     [
       ['My lipstick broke!', 'mad', 'rage', '💄', 'drop', '💢', 'up'],
-      ['Selfie with the winner!', 'star', 'pose', '📸', 'flash', '✨', 'out'],
-      ['Wake me when you hit!', 'tease', 'sway', '💅', 'hold', '💤', 'up'],
-      ['Sorry, Daddy!', 'cry', 'nod', '🏳️', 'offer', '💧', 'down'],
+      ['Selfie with the winner!', 'star', 'pose', '📸', 'flash', '✨', 'out', 'Click!'],
+      ['Wake me when you hit!', 'tease', 'sway', '💅', 'hold', '💤', 'up', 'Zzz…'],
+      ['Sorry, Daddy!', 'cry', 'nod', '🏳️', 'offer', '💧', 'down', 'Sorry, Daddy!'],
       ['Target locked!', 'cool', 'pose', '🎯', 'aim', '❗', 'up'],
     ],
     [
-      ['I am a volcano!', 'mad', 'grow', '🌋', 'hat', '🔥', 'arc'],
+      ['I am a volcano!', 'mad', 'grow', '🌋', 'hat', '🔥', 'arc', 'Grrr!'],
       ['Unicorn power!', 'star', 'spin', '🦄', 'orbit', '🌈', 'out'],
-      ['Slip on this!', 'tease', 'slide', '🍌', 'drop', '😂', 'up'],
-      ['Sorry, Daddy!', 'cry', 'nod', '🧸', 'offer', '💧', 'down'],
-      ['Tomato attack!', 'angry', 'bang', '🍅', 'orbit', '🍅', 'arc'],
+      ['Slip on this!', 'tease', 'slide', '🍌', 'drop', '😂', 'up', 'Oops!'],
+      ['Sorry, Daddy!', 'cry', 'nod', '🧸', 'offer', '💧', 'down', 'Sorry, Daddy!'],
+      ['Tomato attack!', 'angry', 'bang', '🍅', 'orbit', '🍅', 'arc', 'Splat!'],
     ],
     [
-      ['A crab pinched me!', 'mad', 'jolt', '🦀', 'lip', '💢', 'up'],
+      ['A crab pinched me!', 'mad', 'jolt', '🦀', 'lip', '💢', 'up', 'Ouch!'],
       ['Party on deck!', 'star', 'slide', '🎺', 'swing', '🎉', 'arc'],
-      ['I win while asleep!', 'happy', 'melt', '🌙', 'hat', '💤', 'up'],
+      ['I win while asleep!', 'happy', 'melt', '🌙', 'hat', '💤', 'up', 'Zzz…'],
       ['My teeth flew away!', 'cry', 'chew', '🦷', 'away', '💨', 'out'],
       ['Feed the shark!', 'angry', 'bang', '🦈', 'orbit', '🌊', 'arc'],
     ],
     [
-      ['Who pulled the plug?', 'mad', 'jolt', '🔌', 'away', '⚡', 'out'],
-      ["Rock 'n' roll!", 'star', 'bang', '🎸', 'swing', '🎵', 'arc'],
+      ['Who pulled the plug?', 'mad', 'jolt', '🔌', 'away', '⚡', 'out', 'Zap!'],
+      ["Rock 'n' roll!", 'star', 'bang', '🎸', 'swing', '🎵', 'arc', 'Yeah!'],
       ['Watch my moonwalk!', 'cool', 'slide', '🕺', 'hold', '🎶', 'up'],
       ['The saddest song ever!', 'cry', 'sway', '🎻', 'fiddle', '🎵', 'down'],
-      ['Bass cannon ready!', 'angry', 'grow', '📢', 'hit', '🔊', 'out'],
+      ['Bass cannon ready!', 'angry', 'grow', '📢', 'hit', '🔊', 'out', 'Boom!'],
     ],
   ],
   EMOHIT = ['🔨', '🎯', '🍅', '🦈', '🔊']; // the last scene really goes over to the other player
@@ -124,7 +125,7 @@ function emoPop(ch, k, id, right, top, edge) {
   const old = $(id);
   if (old) old.remove();
   const e = document.createElement('div'),
-    [say2, mood, move, thing, how, bit, way] = EMOX[ch][k];
+    [, mood, move, thing, how, bit, way, word] = EMOX[ch][k];
   e.id = id;
   e.className = `emo ${EMO[k]} m-${move} w-${way}` + (right ? ' r' : '');
   e.style.top = top + 'px';
@@ -132,7 +133,7 @@ function emoPop(ch, k, id, right, top, edge) {
   e.innerHTML =
     `<div class="fc">${face(ch, mood)}</div><b class="pr p-${how}">${thing}</b>` +
     `<i>${bit}</i>`.repeat(6) +
-    `<q${say2 === 'Sorry, Daddy!' ? ' translate="no"' : ''}>${say2}</q>`;
+    (word ? `<q${word === 'Sorry, Daddy!' ? ' translate="no"' : ''}>${word}</q>` : '');
   document.body.append(e);
   setTimeout(() => e.remove(), 2800);
   sfx.face(k, ch);
