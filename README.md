@@ -71,6 +71,7 @@ Eine offene Seite lädt im Menü von selbst neu, wenn eine höhere Nummer `?v=` 
 ### Zielen, Gesichter, noch einmal spielen
 
 - Der grüne Bereich (`findZone` in `js/ui.js`) wird für genau den Winkel berechnet, den das Rohr gerade hat; loslassen im Grünen trifft. Gelb gestrichelt: gerade ist eine Plattform im Weg.
+- `tests/robot.mjs <Spieler 1-4> <Minuten> [3d] [Sekunden zwischen Störungen]`: ein Roboter tippt auf die echten Knöpfe, spielt allein oder online gegen andere Roboter und schreibt jeden Fehler auf. `tests/green.mjs` misst, ob jeder Schuss aus dem Grünen trifft.
 - Die Luftabwehr zielt auf die Stelle, von der ein Gegner zuletzt geschossen hat (`t.fx`). Test: `tests/raid.mjs`.
 - `js/emote.js`: vier Gesichter je Figur und die Wahl des Schlachtfelds nach dem Kampf. Test: `tests/rematch.mjs`.
 - Wer zusammen gespielt hat, steht unter "Played with lately" (`hall.past`).

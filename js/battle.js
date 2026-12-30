@@ -1473,7 +1473,8 @@ function fire(p) {
   trail = [[s.x, s.y]];
   S.def = net && !demo && S.turn !== net.me && net.df != null ? net.df : defender();
   if (net) net.df = null;
-  if (net && !demo && S.turn === net.me) logShot({ a: t.a, k: crushed, p, g: t.gun, pt: S.pt, d: t.dir, df: S.def, x: t.x, t: t.tg });
+  if (net && !demo && S.turn === net.me)
+    logShot({ a: t.a, k: crushed, p, g: t.gun, pt: S.pt, d: t.dir, df: S.def, x: t.x, t: t.tg, xs: S.T.map(q => q.x) });
   S.phase = 'fly';
   held = 0;
   botPlan();

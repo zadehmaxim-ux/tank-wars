@@ -523,17 +523,20 @@ const load = () => {
       power();
     }
   };
+let fireFinger = null; // only the finger on the button lets the shell go, not another one that is lifted meanwhile
 $('fire').addEventListener('pointerdown', e => {
   e.preventDefault();
+  if (S.phase === 'charge') return;
+  fireFinger = e.pointerId;
   try {
     $('fire').setPointerCapture(e.pointerId);
   } catch {}
   load();
 });
-addEventListener('pointerup', () => {
+addEventListener('pointerup', e => {
   held = 0;
   stopRide();
-  shoot();
+  if (e.pointerId === fireFinger) shoot();
 });
 addEventListener('pointercancel', drop);
 addEventListener('blur', drop);

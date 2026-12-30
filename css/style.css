@@ -3507,3 +3507,73 @@ body.pro #fire:not(.rd) small,
     margin-top: 0;
   }
 }
+
+/* small phones: long German names on the deck cards */
+@media (max-width: 800px) {
+  .guns:not(.hand) .nm {
+    font-size: 11px;
+    letter-spacing: -0.5px;
+  }
+}
+/* a speech bubble never takes a tap away from the button under it */
+.say {
+  pointer-events: none;
+}
+/* the smallest phones: more room for the cards in the middle, names in full */
+@media (orientation: landscape) and (max-width: 720px) and (max-height: 540px) {
+  #play {
+    grid-template-columns: 138px minmax(0, 1fr) 128px;
+    gap: 5px 10px;
+  }
+  #aim {
+    grid-template-columns: 48px 42px 48px;
+  }
+  #deg {
+    font-size: 20px;
+  }
+  #aim button {
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+  }
+  #fire {
+    font-size: 21px;
+    padding: 4px;
+  }
+  #fire small {
+    font-size: 11px;
+  }
+  #info {
+    font-size: 12px;
+  }
+  .hand .card .nm span {
+    left: 0;
+    right: 0;
+    font-size: 9.5px;
+    letter-spacing: -0.4px;
+    text-overflow: clip;
+  }
+}
+/* phones without 3D: the same plain cards, a name and the number of shells */
+.guns button:not(.card) .top em {
+  display: none;
+}
+.hand button:not(.card) .nm span {
+  display: block;
+  font-size: 10px;
+  letter-spacing: -0.5px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.hand button:not(.card) .top {
+  justify-content: center;
+}
+.hand button:not(.card) .top svg {
+  display: block;
+  width: 24px;
+  height: 14px;
+}
+.hand button:not(.card) {
+  padding: 3px 1px;
+}

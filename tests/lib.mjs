@@ -27,9 +27,13 @@ export async function servers(root, port, wsPort) {
     })
     .listen(port);
 }
-export const launch = () =>
-  chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-export async function phone(b, url, i, { flat = true, ws = 9001, vp = { width: 844, height: 390 }, speed = 6 } = {}) {
+export const launch = plain =>
+  chromium.launch({
+    args: plain
+      ? ['--disable-gpu']
+      : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  });
+export async function phone(b, url, i, { flat = true, ws = 9001, vp = { width: 844, height: 390 }, speed = 6, fps = 0 } = {}) {
   const c = await b.newContext({ viewport: vp, hasTouch: true });
   const p = await c.newPage();
   p.errs = [];
@@ -39,7 +43,8 @@ export async function phone(b, url, i, { flat = true, ws = 9001, vp = { width: 8
   });
   await c.route(/googleapis|gstatic/, r => r.abort());
   await p.addInitScript(
-    ({ ws, flat, i }) => {
+    ({ ws, flat, i, fps }) => {
+      if (fps) window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 1000 / fps); // a slow phone
       window.tankServers = ['ws://localhost:' + ws];
       if (flat)
         Object.defineProperty(window, 'makeScene', {
@@ -52,7 +57,7 @@ export async function phone(b, url, i, { flat = true, ws = 9001, vp = { width: 8
         localStorage.setItem('tankname', ['Max', 'Lena', 'Tom', 'Sara', 'Fifth'][i]);
       } catch {}
     },
-    { ws, flat, i },
+    { ws, flat, i, fps },
   );
   await p.goto(url.replace(/(\?in)?(#|$)/, '?in$2')); // the game itself, without the page that turns it
   if (speed > 1)

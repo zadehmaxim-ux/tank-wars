@@ -623,7 +623,7 @@ function guardView() {
     (las
       ? 'Lasers cannot be stopped!'
       : hot
-        ? 'Green ring? Tap!'
+        ? 'Tap in the green ring!'
         : airUsed && S.phase === 'fly'
           ? 'Defence used'
           : 'Get ready: aim your laser');
@@ -874,11 +874,12 @@ let zone = [0, 0, 0.5, 'no'],
 /* the shell leaves the barrel this much later, when the bar has filled up to p */
 const later = p => Math.max(0, p - (S.phase === 'charge' ? pow : 0)) * CHARGE;
 const lim0 = (g, base) => Math.max(g === 12 ? 9 : 0, znear[0] === base ? znear[1] : 0); // the bomber only has to land close by
+let steady = false; // look for the green as if the barrel did not shake
 function findZone() {
   const t = S.T[S.turn],
     i = S.turn,
     g = t.gun,
-    a = +(t.a + (GUNS[t.gun].laser ? 0 : wob(t))).toFixed(2), // a shaking barrel shakes the green too
+    a = +(t.a + (GUNS[t.gun].laser || steady ? 0 : wob(t))).toFixed(2), // a shaking barrel shakes the green too
     base = [
       S.n,
       i,
@@ -976,8 +977,7 @@ function seekGreen() {
     menuOpen ||
     soundOpen ||
     (net && net.hold) ||
-    $('play').hidden ||
-    t.jam
+    $('play').hidden
   )
     return (seek = null);
   if (seek && seek.to != null) {
@@ -1015,7 +1015,14 @@ function seekGreen() {
   zkey = '';
   findZone();
 }
-setInterval(seekGreen, 40);
+setInterval(() => {
+  steady = !!(S.T[S.turn] && S.T[S.turn].jam);
+  try {
+    seekGreen();
+  } finally {
+    steady = false;
+  }
+}, 40);
 /* the green on the bar is at least this wide, so that a finger can hit it */
 const GREEN = 0.056,
   greenOf = () => {
@@ -1037,7 +1044,37 @@ function sure2(p) {
   if (!seen || p < l || p > r) return p;
   findZone(); // the barrel may have shaken a little since the green was drawn
   const [lo, hi, , k] = zone;
-  return k ? p : clamp(lo + ((hi - lo) * (p - l)) / (r - l), lo + (hi - lo) * 0.1, hi - (hi - lo) * 0.1);
+  if (k) return p;
+  const want = clamp(lo + ((hi - lo) * (p - l)) / (r - l), lo + (hi - lo) * 0.1, hi - (hi - lo) * 0.1);
+  /* a platform may just touch this path: take the nearest one in the green that is clear */
+  const p2 = arrives(want) ? want : inGreen(lo, hi, want).find(arrives);
+  if (p2 != null) return p2;
+  /* the whole green is blocked at this very moment: raise or lower the barrel a little and go past the platform */
+  const a0 = t.a;
+  for (const d of [2, -2, 4, -4, 7, -7, 10, -10, 14, -14]) {
+    t.a = clamp(a0 + d, -5, 88);
+    findZone();
+    const p3 = zone[3] ? null : inGreen(zone[0], zone[1], zone[2]).find(arrives);
+    if (p3 != null) return p3;
+  }
+  t.a = a0;
+  return want;
+}
+/* the powers of the green zone, from the one that was meant outwards */
+const inGreen = (lo, hi, want) =>
+  Array.from({ length: 13 }, (_, j) => lo + (hi - lo) * (0.06 + 0.88 * (j / 12))).sort((x, y) => Math.abs(x - want) - Math.abs(y - want));
+/* does the shell really arrive with this power, moving platforms included? */
+function arrives(p) {
+  const i = S.turn,
+    t = S.T[i],
+    g = t.gun,
+    a = +(t.a + wob(t)).toFixed(2),
+    many = g === 3 ? count(3, t.lv[3]) : salvo(i, g),
+    lim = lim0(g, zbase);
+  if (many % 2) return trial(i, a, p, g) <= lim;
+  return g === 3
+    ? Math.min(trial(i, a, p, g, -17), trial(i, a, p, g, 17)) <= lim
+    : Math.min(trial(i, ...aside(a, p, g, -0.5), g), trial(i, ...aside(a, p, g, 0.5), g)) <= lim;
 }
 let zShown = '';
 function zoneView() {
@@ -1057,8 +1094,14 @@ function zoneView() {
   let wall = false;
   if (!zone[3]) {
     const old = ahead;
-    ahead = Math.max(0, zone[2] - (S.phase === 'charge' ? pow : 0)) * CHARGE;
-    wall = trial(S.turn, t.a, zone[2], t.gun) > 60;
+    /* some power must be clear when the bar comes into the green and also when it leaves it */
+    const now = S.phase === 'charge' ? pow : 0;
+    wall =
+      !GUNS[t.gun].laser &&
+      ![l, (l + r) / 2, r].every(e => {
+        ahead = Math.max(0, e - now) * CHARGE;
+        return [0.5, 0.25, 0.75, 0.06, 0.94].some(f => arrives(zone[0] + (zone[1] - zone[0]) * f));
+      });
     ahead = old;
   }
   u.classList.toggle('wait', wall);

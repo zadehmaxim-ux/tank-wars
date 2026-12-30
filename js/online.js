@@ -854,6 +854,16 @@ function netTick(dt) {
       net.hold = 'connection';
       say('Connecting again…', 0.5);
     } else if (w.length) say('Waiting for ' + net.hold + '…', 0.5);
+    /* after a broken line two phones may both have closed the driving: the places of the first player count */
+    const chief = folks().find(p => net.pl.includes(p.peer));
+    if (chief && !chief.sameTab) {
+      const m = logOf(chief, 'mvd').find(q => q.n === S.n),
+        own = net.mvd.find(q => q.n === S.n);
+      if (m && own && Array.isArray(m.x) && Array.isArray(own.x) && String(m.x) !== String(own.x)) {
+        S.T.forEach((o, i) => i !== S.turn && (o.x = num(m.x[i], ...S.lim[i])));
+        net.mvd = net.mvd.map(q => (q === own ? m : q));
+      }
+    }
     const t = S.T[S.turn],
       sub = others()
         .flatMap(p => logOf(p, 'log'))
@@ -879,6 +889,8 @@ function netTick(dt) {
       lg = logOf(p, 'log').filter(q => q.by == null),
       q = lg.find(e => e.n === S.n);
     if (q) {
+      /* the shot counts as the shooter has seen it: all tanks stand where they stood on that phone */
+      if (Array.isArray(q.xs) && q.xs.length === S.T.length) S.T.forEach((o, i) => (o.x = num(q.xs[i], ...S.lim[i])));
       if (q.x != null) t.x = num(q.x, ...S.lim[S.turn]);
       squash(q.k);
       if (q.skip) {
