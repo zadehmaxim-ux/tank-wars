@@ -1,5 +1,7 @@
 # Two games in one repository
 
+> **Read [`IN-WORK.md`](IN-WORK.md) first.** It says who is working on what right now, so that two people do not build the same thing. Write yourself in before a bigger piece of work, and take yourself out when it is live.
+
 More than one person works here, each with their own Claude. First find out which of the two games is meant, and change only that one.
 
 The names since 30 December 2026. Both belong to one family, **Tank Valor**. The repository, the folders and the links keep their old names, because the links are already in use.
@@ -18,6 +20,7 @@ Write the names in Latin letters in every language. The title on the start scree
 | Tank Valor Duel (the first game) | everything outside `tanks-war-2/` (`index.html`, `js/`, `css/`, `audio/`, `icons/`) | https://zadehmaxim-ux.github.io/tank-wars/ |
 | Tank Valor Duel, page for trying things out | `test/` | https://zadehmaxim-ux.github.io/tank-wars/test/ |
 | Tank Valor Arena (seen from inside the tank) | `tanks-war-2/` | https://zadehmaxim-ux.github.io/tank-wars/tanks-war-2/ |
+| Tank Valor Arena, Unity version | `arena-unity/`: finished build only, every new build replaces the folder, never edit inside it | https://zadehmaxim-ux.github.io/tank-wars/arena-unity/ |
 
 Everything on `main` is live about one minute after a push.
 
