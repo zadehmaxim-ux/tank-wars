@@ -559,17 +559,9 @@ function draw3() {
   if (S.phase === 'aim' || S.phase === 'charge') {
     const t = S.T[S.turn];
     if ((S.phase === 'charge' || mine()) && zone && !t.fog) {
-      const q = path()[0],
-        t0 = S.T[S.turn],
-        gap = GUNS[t.gun].laser ? 1 : 2;
-      let was = -99;
-      for (let j = 0; j < q.length; j += gap) {
-        const d = Math.hypot(q[j][0] - t0.x, q[j][1] - t0.y - 33) - 52;
-        if (d > SEE) break;
-        if (d < 4 || d - was < 19) continue;
-        was = d;
-        const [u, v] = P(q[j][0], q[j][1]);
-        c.globalAlpha = (1 - d / SEE) ** 0.8;
+      for (const [X, Y, al] of aimDots()) {
+        const [u, v] = P(X, Y);
+        c.globalAlpha = al;
         c.fillStyle = AE;
         c.beginPath();
         c.arc(u, v, 3.5, 0, 7);
@@ -808,17 +800,11 @@ function draw() {
   if (S.phase === 'aim' || S.phase === 'charge') {
     const t = S.T[S.turn];
     if ((S.phase === 'charge' || mine()) && zone && !t.fog) {
-      const q = path()[0];
-      let was = -99;
       c.fillStyle = AF;
       c.strokeStyle = AE;
       c.lineWidth = 2;
-      for (const [X, Y] of q) {
-        const d = Math.hypot(X - t.x, Y - t.y - 33) - 52;
-        if (d > SEE) break;
-        if (d < 4 || d - was < 19) continue;
-        was = d;
-        c.globalAlpha = (1 - d / SEE) ** 0.8;
+      for (const [X, Y, al] of aimDots()) {
+        c.globalAlpha = al;
         c.beginPath();
         c.arc(X, -Y, 4.8, 0, 7);
         c.stroke();

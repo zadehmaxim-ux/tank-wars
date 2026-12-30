@@ -582,7 +582,7 @@ function launch(i, ang, p, gi) {
     tm: S.pt + ahead,
   };
 }
-const SKYM = 620; // height of the mirror for the laser
+const SKYM = 620; // height of the mirror for both lasers
 function advance(s) {
   const g = GUNS[s.g];
   if (s.delay > 0) {
@@ -613,7 +613,7 @@ function advance(s) {
   }
   s.x += s.vx * DT;
   s.y += s.vy * DT;
-  if (g.laser === 1 && !s.sky && s.vy > 0 && s.y > SKYM) {
+  if (g.laser && !s.sky && s.vy > 0 && s.y > SKYM) {
     /* the mirror in the sky sends the beam back down */
     s.sky = s.x;
     s.y = 2 * SKYM - s.y;

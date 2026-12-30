@@ -1132,7 +1132,41 @@ setInterval(() => {
   if (['aim', 'charge'].includes(S.phase) && !demo && !$('play').hidden) zoneView();
 }, 110);
 // how much of the path is drawn, by level: easy, medium, hard, two players and online
-const SEE = 125; // the aiming dots only show the direction: they fade out this far from the barrel
+/* the aiming dots. Hard, practice, two players and online: a few that fade out and only show the direction.
+   Medium: about half of the way. Easy: the whole way to the target */
+const SEE = 125,
+  REACH = () => (net || S.Q || S.mode > 1 ? 0 : S.mode === 1 ? 0.5 : 1);
+function aimDots() {
+  const t = S.T[S.turn],
+    part = REACH(),
+    old = noPl;
+  /* green means that the shell gets past the platforms; only when it is yellow the dots show where it is stopped */
+  if (part && !$('pow').children[1].classList.contains('wait')) noPl = true;
+  const q = path()[0],
+    out = [];
+  noPl = old;
+  if (!part) {
+    let was = -99;
+    for (const [x, y] of q) {
+      const d = Math.hypot(x - t.x, y - t.y - 33) - 52;
+      if (d > SEE) break;
+      if (d < 4 || d - was < 19) continue;
+      was = d;
+      out.push([x, y, (1 - d / SEE) ** 0.8]);
+    }
+    return out;
+  }
+  let all = 0;
+  const way = q.map(([x, y], j) => (all += j ? Math.hypot(x - q[j - 1][0], y - q[j - 1][1]) : 0)),
+    end = part === 1 ? all : Math.min(all, Math.max(260, Math.abs(S.T[target(S.turn)].x - t.x) * 0.6));
+  let next = 10;
+  for (let j = 0; j < q.length && way[j] <= end; j++) {
+    if (way[j] < next) continue;
+    next = way[j] + 28;
+    out.push([...q[j], part === 1 ? 0.95 : 0.95 * (1 - way[j] / end) ** 0.5]);
+  }
+  return out;
+}
 function path() {
   const t = S.T[S.turn],
     s = launch(S.turn, t.a + wob(t), S.phase === 'charge' ? Math.max(0.03, pow) : zone[2], t.gun),

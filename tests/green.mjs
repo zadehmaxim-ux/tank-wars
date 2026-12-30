@@ -1,25 +1,28 @@
-// let go anywhere in the green: every shell must arrive, also with the moving platforms.  node green.mjs [seconds]
+// let go anywhere in the green: every shell must arrive, also with the moving platforms.  node green.mjs [seconds] [number of one shell]
 import { servers, launch, phone } from './lib.mjs';
 const port = 8450 + (process.pid % 200);
 await servers(new URL('..', import.meta.url).pathname, port, port + 1000);
 const b = await launch(true),
   p = await phone(b, `http://localhost:${port}/`, 0, { ws: port + 1000, speed: 1 });
 const r = await p.evaluate(
-  ms => {
+  ([ms, only]) => {
     const out = {},
       T0 = performance.now();
     window.requestAnimationFrame = () => 0;
     localStorage.setItem('tankshots', 9);
     while (performance.now() - T0 < ms)
       for (let g = 0; g < 15 && performance.now() - T0 < ms; g++) {
+        if (only >= 0 && g !== +only) continue;
         S.map = (Math.random() * 6) | 0;
         S.mode = 3;
         S.clk = false;
         S.R = DUEL();
         land();
+        const dig = Math.random() < 0.4 ? Math.random() * 110 : 0; // sometimes the tanks sit in deep craters
         S.T.forEach((t, i) => {
-          t.x += (Math.random() - 0.5) * 300;
+          t.x += (Math.random() - 0.5) * 300 + (i ? -1 : 1) * Math.random() * 350;
           t.x = clamp(t.x, ...S.lim[i]);
+          S.H = S.H.map((h, j) => Math.max(20, h - dig * Math.exp(-(((j * STEP - EXT - t.x) / 90) ** 2))));
           t.y = level2(t);
           t.hp = 100;
           t.ammo = GUNS.map(() => 9);
@@ -72,6 +75,7 @@ const r = await p.evaluate(
         const hp = S.T[1 - S.turn].hp,
           foe = 1 - S.turn;
         S.A.forEach(q => (q.ammo = 0));
+        if (t.jam && zone[3]) continue; // shaken off the target at this very moment, no green is shown
         const pw = sure2(Math.min(pow, q)),
           a0 = t.a,
           why = [
@@ -102,7 +106,7 @@ const r = await p.evaluate(
       }
     return out;
   },
-  +(process.argv[2] || 45) * 1000,
+  [+(process.argv[2] || 45) * 1000, process.argv[3] ?? -1],
 );
 for (const m of await p.evaluate(() => window.missed || [])) console.log('  ', m);
 const sum = f => Object.values(r).reduce((a, q) => a + q[f], 0);
