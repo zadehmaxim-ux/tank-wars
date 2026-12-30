@@ -1,4 +1,4 @@
-/* Tanks War 2: the rules, the computer enemy, the inside of the tank. */
+/* Tank Valor Arena: the rules, the computer enemy, the inside of the tank. */
 {
 const $=i=>document.getElementById(i),{MAPS,ZONE,MAT,clamp}=TW,rnd=(a,b)=>a+Math.random()*(b-a),PI=Math.PI,DEG=PI/180;
 const{tr:_t,digits:_d}=LANG;
@@ -344,7 +344,7 @@ const leader=()=>{const f=folks();return f.length&&(net.seen||of(f[0]).h)?f[0]:n
 function online(code,pub=!code,watch=false){let host=!code;if(code){try{host=localStorage.getItem('tw2host')===code}catch{}}if(watch)host=false;if(room)room.close();trainStop();trnOpen=false;
  if(!code){code='g-'+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');try{localStorage.setItem('tw2host',code)}catch{}setHash('#'+code)}
  net={code,watch,nms:['',''],see:'',ws:0,lag:0,met:new Set(),me:watch?-1:host?0:1,id:0,done:0,op:null,last2:null,seen:host,set:{map:S.map,radar:S.nradar,help:S.nhelp,pub},nm:'',pane:'',gone:0,t:0,last:'',ok:false,ev:[],prog:{}};S.wins=[0,0];S.first=0;S.phase='lobby';howOpen=pm=setOpen=false;
- const url=URL0+'#'+code;$('link').textContent=url;$('wa').href='https://wa.me/?text='+encodeURIComponent(_t("Let's play Tanks War 2! Open this link:")+'\n'+url);
+ const url=URL0+'#'+code;$('link').textContent=url;$('wa').href='https://wa.me/?text='+encodeURIComponent(_t("Let's play Tank Valor Arena! Open this link:")+'\n'+url);
  room=window.tankRoom(code);room.presence({...EMPTY,w:watch?1:null,snap:null,g:code,h:host?1:0,j:Date.now(),nm:cleanName(nick),ch:S.hero,hid:hall.id});lobbyKey='';view()}
 let lobbyKey='';const nextMap=()=>{S.map=net.set.map=(S.map+1)%6};
 function lobbyView(){if(!room||!net)return;const c=crew(),lead=leading(),n=c.length,l=leader(),self=c.some(p=>p.sameTab),ok=room.ok(),others=people().length,run=!lead&&l&&of(l).lob&&!of(l).lob.open;
@@ -423,10 +423,10 @@ function endBy(i){const t=S.T[i];t.hp=0;shells=[];sh=null;left=0;W.boom(t.x,t.y+
 $('copy').onclick=()=>{const done=()=>{$('copy').textContent=_t('Copied');setTimeout(()=>$('copy').textContent=_t('Copy link'),1500)},no=()=>status('Press and hold the link to copy it.');try{navigator.clipboard.writeText($('link').textContent).then(done,no)}catch{no()}};
 const byHash=()=>{const h=location.hash.slice(1);if(W&&CODE.test(h)&&!(net&&net.code===h))online(h)};addEventListener('hashchange',byHash);
 
-/* ===== everybody who has the game open: open requests, friends, direct challenges, the same as in Tank Wars =====
+/* ===== everybody who has the game open: open requests, friends, direct challenges, the same as in Tank Valor Duel =====
    Each phone keeps a random number as its name tag and tells the others every few seconds that it is there. Friends are saved on the phone itself. */
 const GONE=17000,ASKT=25,hall={id:'',fr:{},out:{},inn:{},no:{},past:{},cut:{},all:true}; // GONE: ms without a sign of life until somebody counts as away. ASKT: seconds a request stays on the screen
-let nick='';{const get=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch{return{}}},ids=q=>Object.fromEntries(Object.entries(q&&typeof q==='object'?q:{}).filter(([k])=>HID.test(k)).slice(0,100)),o=get('tw2hall'),t=get('tankhall'); // friends made in Tank Wars on this phone count here too
+let nick='';{const get=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch{return{}}},ids=q=>Object.fromEntries(Object.entries(q&&typeof q==='object'?q:{}).filter(([k])=>HID.test(k)).slice(0,100)),o=get('tw2hall'),t=get('tankhall'); // friends made in Tank Valor Duel on this phone count here too
  hall.id=HID.test(o.id)?o.id:HID.test(t.id)?t.id:Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');for(const k of['fr','out','inn','no','past','cut'])hall[k]=ids(o[k]);hall.all=o.all!==false;for(const[k,v]of Object.entries(ids(t.fr)))if(!hall.fr[k]&&!hall.cut[k])hall.fr[k]={nm:cleanName(v&&v.nm),ch:num(v&&v.ch,0,4)|0};
  try{nick=localStorage.getItem('tw2name')||localStorage.getItem('tankname')||''}catch{}if(!nick)nick='Player'+(100+parseInt(hall.id.slice(0,6),16)%900);nick=cleanName(nick)}
 const keepHall=()=>{try{localStorage.setItem('tw2hall',JSON.stringify(hall))}catch{}};keepHall();

@@ -1,4 +1,4 @@
-/* the five heroes of Tank Wars: faces, words and stories */
+/* the five heroes of Tank Valor Duel: faces, words and stories */
 {
 const CH=[
  {n:'Bruno',s:'#d99f68',bg:'#6f8f4a',b:'#1f1a17'},{n:'Sofia',s:'#f0c199',bg:'#e2574c',b:'#4a2618'},{n:'Emma',s:'#f8d2b0',bg:'#3fa7c9',b:'#c7541b'},

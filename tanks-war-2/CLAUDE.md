@@ -1,12 +1,14 @@
-# Tanks War 2: how to change it
+# Tank Valor Arena: how to change it
 
-This folder is the one and only source of Tanks War 2. More than one person works on it, each with their own Claude. There is no build step: what is in this folder on `main` is the live game, about one minute after a push.
+This game was called Tanks War 2 until version 8. The folder and the link keep that name.
+
+This folder is the one and only source of Tank Valor Arena. More than one person works on it, each with their own Claude. There is no build step: what is in this folder on `main` is the live game, about one minute after a push.
 
 Live: https://zadehmaxim-ux.github.io/tank-wars/tanks-war-2/
 
 ## Every change, in this order
 1. **Get the latest first:** `git pull --rebase origin main`. Never copy older files over this folder.
-2. A change to this game stays in `tanks-war-2/`. The first game, Tank Wars, lives in the rest of the repository; how to change that one is in `../CLAUDE.md`.
+2. A change to this game stays in `tanks-war-2/`. The first game, Tank Valor Duel, lives in the rest of the repository; how to change that one is in `../CLAUDE.md`.
 3. Try it out: `npx http-server -c-1 .` in this folder, then open it in a browser.
 4. `./new-version.sh` raises the version number (`window.tankV` in `link.js` and `?v=` in `index.html`). Without it phones keep the old files. Phones with different numbers cannot play each other.
 5. Commit with a short sentence that says what changed, `git pull --rebase origin main` again, then `git push origin main`. If somebody else raised the version meanwhile, keep both changes and take the next higher number. Never force-push.
@@ -29,7 +31,7 @@ For something big or uncertain use a branch and a pull request instead, so that 
 - Four shells. The numbers are in `GUNS` in `game.js`: Swift and Triple reach the far end of the enemy field, Heavy only from close to the border.
 - Same place, shell, power and angle always give the same hit. No luck in the shells or the machine gun.
 - Radar and aiming help can be switched on or off; online the host chooses them for both players.
-- Messages stay small and do not cover the picture. Menus look like those of Tank Wars.
+- Messages stay small and do not cover the picture. Menus look like those of Tank Valor Duel.
 - Friends saved on a phone must survive every update: keep the `localStorage` keys `tw2`, `tw2hall`, `tw2name`, `tw2train`, `tw2audio`, `tw2lang`.
 
 ## Good to know

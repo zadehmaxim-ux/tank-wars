@@ -1,4 +1,6 @@
-# Tanks War 2
+# Tank Valor Arena
+
+This game was called Tanks War 2 until version 8. The folder and the link keep that name.
 
 Play: https://zadehmaxim-ux.github.io/tank-wars/tanks-war-2/
 

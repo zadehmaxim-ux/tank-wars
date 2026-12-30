@@ -1,4 +1,4 @@
-/* Tanks War 2: sound. Music files plus effects made in code. */
+/* Tank Valor Arena: sound. Music files plus effects made in code. */
 {
 let A=null,bus={},hiss=null,tunes={},now=null,cur=null;const V={menu:.5,battle:.5,fx:.85},on={menu:true,battle:true,fx:true},lv=k=>on[k]?V[k]**1.6:0;
 try{const o=JSON.parse(localStorage.getItem('tw2audio')||'{}');for(const k in V){if(typeof o[k]==='number')V[k]=Math.max(0,Math.min(1,o[k]));if(o.on)on[k]=o.on[k]!==false}}catch{}

@@ -1,4 +1,15 @@
-# Tank Wars
+# Tank Valor
+
+Two games, one family:
+
+| Game | Was called | Play | Folder |
+|---|---|---|---|
+| **Tank Valor Duel** | Tank Wars | https://zadehmaxim-ux.github.io/tank-wars/ | this folder |
+| **Tank Valor Arena**, seen from inside the tank | Tanks War 2 | https://zadehmaxim-ux.github.io/tank-wars/tanks-war-2/ | [`tanks-war-2/`](tanks-war-2/) |
+
+How to change them: [`CLAUDE.md`](CLAUDE.md). The rest of this page is about the first game.
+
+# Tank Valor Duel
 
 3D-Panzerschlachten im Browser für 2 bis 4 Spieler. Kein Konto, keine Installation: Raum öffnen, Link schicken, spielen.
 

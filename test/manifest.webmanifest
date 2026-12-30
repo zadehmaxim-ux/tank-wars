@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Tank Wars",
-  "short_name": "Tank Wars",
+  "name": "Tank Valor Duel",
+  "short_name": "Tank Valor Duel",
   "description": "3D tank battles for 2 to 4 players",
   "start_url": "./",
   "scope": "./",

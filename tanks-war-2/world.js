@@ -1,4 +1,4 @@
-/* Tanks War 2: the battlefield. Land, natural border, shelters, tanks, smoke and light. No game rules here. */
+/* Tank Valor Arena: the battlefield. Land, natural border, shelters, tanks, smoke and light. No game rules here. */
 {
 const T=THREE;T.ColorManagement.legacyMode=false;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)},mixn=(a,b,t)=>a+(b-a)*t;

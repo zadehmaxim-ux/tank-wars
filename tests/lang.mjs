@@ -66,7 +66,7 @@ const look = async (p, name) => {
     return { out, left, lost: [...tankLost] };
   });
   if (r.out.length) fail(name + ' sticks out', r.out);
-  const names = /Max|Lena|Tom|Sara|Bruno|Sofia|Leo|Emma|Otto|WhatsApp|Tank Wars/g,
+  const names = /Max|Lena|Tom|Sara|Bruno|Sofia|Leo|Emma|Otto|WhatsApp|Tank Valor Duel/g,
     eng = r.left.filter(t => /[a-z]{3}/i.test(t.replace(names, '')));
   if (eng.length) fail(name + ' still English', eng);
   if (pics) await p.screenshot({ path: `${pics}/${L}-${name}.png` });
