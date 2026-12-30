@@ -103,8 +103,8 @@ function over(w){if(w>=0)S.wins[w]++;S.phase='over';orbit=0;pm=false;const f=S.T
 function react(i,joy){const a=ACT[S.ch[i]],[m,t]=(joy?a.joy:a.bad)[Math.random()*3|0];moods[i]=m;moodT[i]=2.6;hud();const b=$('say'+(i===S.me?0:1));b.textContent=_t(t);b.hidden=false;clearTimeout(b.t);b.t=setTimeout(()=>b.hidden=true,2400)}
 
 /* ===== driving: hold a direction, the tank turns its tracks that way and goes ===== */
-function drive(t,wx,wz,dt,f){const l=Math.hypot(wx,wz);if(l<.1){t.sp*=Math.max(0,1-dt*6);}
- else{wx/=l;wz/=l;let want=Math.atan2(-wx,-wz),rev=false;if(Math.abs(angd(want,t.hull))>PI/2+.05){want+=PI;rev=true}const d=angd(want,t.hull),tr=clamp(d,-2.4*dt,2.4*dt);t.hull+=tr;const go=Math.max(0,Math.cos(d))**3*SPEED*(rev?.85:1);t.sp+=(go*(rev?-1:1)-t.sp)*Math.min(1,dt*4)}
+function drive(t,wx,wz,dt,f,amt=1){const l=Math.hypot(wx,wz);if(l<.1){t.sp*=Math.max(0,1-dt*6);}
+ else{wx/=l;wz/=l;let want=Math.atan2(-wx,-wz),rev=false;if(Math.abs(angd(want,t.hull))>PI/2+.05){want+=PI;rev=true}const d=angd(want,t.hull),tr=clamp(d,-2.4*dt,2.4*dt);t.hull+=tr;const go=Math.max(0,Math.cos(d))**3*SPEED*amt*(rev?.85:1);t.sp+=(go*(rev?-1:1)-t.sp)*Math.min(1,dt*4)}
  let hitE=false;if(Math.abs(t.sp)>.05){const fx=-Math.sin(t.hull),fz=-Math.cos(t.hull),slope=(W.H(t.x+fx*Math.sign(t.sp),t.z+fz*Math.sign(t.sp))-t.y),k=clamp(1-slope*.6,.45,1.15);const p={x:t.x+fx*t.sp*k*dt,z:t.z+fz*t.sp*k*dt};if(W.push(p,1.95))hitE=true;
   const nx=clamp(p.x,-ZONE.x,ZONE.x),az=clamp(p.z*f,ZONE.z0,ZONE.z1);if(nx!==p.x||az!==p.z*f)hitE='edge';t.x=nx;t.z=az*f;if(Math.random()<dt*24)W.puff(t.x-fx*Math.sign(t.sp)*2.6+rnd(-1.4,1.4),t.y+.3,t.z-fz*Math.sign(t.sp)*2.6,rnd(-1,1),rnd(.6,1.6),rnd(-1,1),.7,MAPS[S.map].land[2],.38,1.4)}
  const y=W.H(t.x,t.z);t.y+=(y-t.y)*Math.min(1,dt*12);return hitE}
@@ -118,7 +118,7 @@ function shots(gi,from,to){return ANG[gi].map(d=>({a:d*DEG,p:power(gi,d*DEG,from
 /* aiming help (a choice): with the barrel as it stands now, the power that carries this shell into the enemy tank. It is tried out with the same steps as the real shot.
    k: hit = let go in the green and it hits, turn / cover / up / down / far = why there is no green yet. lo..hi is the zone on the gauge */
 const HELPW=.04,HELPY=1.2*DEG;let hp0=null,hpk='',hpt=0;
-function aimHelp(now){const t=S.T[S.me],f=foe(),key=[t.x,t.z,t.yaw,t.pit,f.x,f.z].map(v=>v.toFixed(4)).join()+t.gun+S.n+S.qi;if(key===hpk||!now&&clock-hpt<.1)return hp0;hpk=key;hpt=clock;
+function aimHelp(now){const t=S.T[S.me],f=foe(),key=[t.x,t.z,t.yaw,t.pit,f.x,f.z].map(v=>v.toFixed(4)).join()+t.gun+S.n+S.qi;if(key===hpk||!now&&hp0&&clock-hpt<.1)return hp0;hpk=key;hpt=clock;
  const Y=Math.atan2(-(f.x-t.x),-(f.z-t.z)),e=angd(Y,t.yaw),c=power(t.gun,t.pit,t,f);if(!c){const up=power(t.gun,44*DEG,t,f);return hp0={k:!up?'far':t.pit<44*DEG?'up':'down'}}
  const z={k:'turn',e,p:c,yaw:t.yaw,lo:Math.max(0,c-HELPW),hi:Math.min(1,c+HELPW)};if(Math.abs(e)<HELPY+Math.atan2(1.5,Math.hypot(f.x-t.x,f.z-t.z))){z.k='cover';out:for(const yaw of Math.abs(e)<HELPY?[t.yaw,Y]:[t.yaw])for(const d of[0,.006,-.006,.012,-.012,.02,-.02,.03,-.03]){const p=+(c+d).toFixed(4);if(p<.03||p>1)continue;const u=trace(S.me,t.gun,yaw,t.pit,null,p);if(S.Q?u.r==='mark'&&u.mk===S.qi:u.r==='tank'){Object.assign(z,{k:'hit',p,yaw});break out}}}
  return hp0=z}
@@ -181,7 +181,7 @@ function trainCard(){const T=S.tr;if(!T)return;const q=S.Q[S.qi],f=q&&!q.hit?foe
 /* ----- the lessons. go: prepares the field, tick: true once it is done, shot: the same, asked after every shell ----- */
 const put3=(k,z,o={})=>{const t=S.T[0];S.Q=[];for(const x of[0,8,-8,16,-16,24,-24,32,-32]){const q=mark(k,x,z,o);if(q){S.Q=[q];break}}S.qi=0;hpk=''},gunIs=g=>{S.T[0].gun=g},hitBy=g=>T=>T.good>0&&T.shot&&T.shot.g===g;
 const LESSONS=[
- {t:'Drive',d:'Use the arrows on the left. Two arrows together go diagonally. Drive 15 metres.',go(T){T.a=[S.T[0].x,S.T[0].z];T.b=0},tick(T){const t=S.T[0];T.b+=Math.hypot(t.x-T.a[0],t.z-T.a[1]);T.a=[t.x,t.z];return T.b>15}},
+ {t:'Drive',d:'Push the stick on the left. A small push drives slowly. Drive 15 metres.',go(T){T.a=[S.T[0].x,S.T[0].z];T.b=0},tick(T){const t=S.T[0];T.b+=Math.hypot(t.x-T.a[0],t.z-T.a[1]);T.a=[t.x,t.z];return T.b>15}},
  {t:'Turn the barrel',d:'Use the arrows on the right, left and right. The compass at the bottom left shows the direction. Turn 40 degrees.',go(T){T.a=S.T[0].yaw},tick:T=>Math.abs(angd(S.T[0].yaw,T.a))>40*DEG},
  {t:'Raise the barrel',d:'Arrow up raises the barrel, the number beside the compass is the angle. Near 45 degrees a shell flies farthest. Raise it to 45.',go(){S.T[0].pit=10*DEG},tick:()=>Math.abs(S.T[0].pit-45*DEG)<2*DEG},
  {t:'Look closer',d:'Tap the magnifier to search the field. Tap it again to go back.',go(){scope=false},tick(T){if(scope)T.a=1;return T.a===1&&!scope}},
@@ -215,7 +215,7 @@ function tick(dt){clock+=dt;if(net)netTick(dt);for(const i of[0,1])if(moodT[i]>0
   if(rushT>0){if((rushT-=dt)<=0)$('rush').hidden=true}
   else if(S.clk||S.ready){S.tl=Math.max(0,S.tl-dt);if(!S.tl&&!(net&&net.watch)){if(S.phase==='move'){if(net&&S.turn!==net.me)hold();else shoot();return}if(S.phase==='aim'){if(charging)fire();else skip();return}}}}
  if(S.phase==='move'&&!(net&&net.watch)){const go=!(S.ready&&S.turn===S.me)&&!(net&&net.held);if(!go)dx=dy=0;
-  const c=Math.cos(t.yaw),s=Math.sin(t.yaw),h=drive(t,dx*c-dy*s,-dx*s-dy*c,dt,S.me?-1:1);if(h==='edge'&&(dx||dy)&&!msgT)say(_t('End of your field'),.6);if(bots()){if(S.turn===1)aiMove(dt);else aiRoam(dt)}burn(dt);if(S.phase!=='move')return}
+  const c=Math.cos(t.yaw),s=Math.sin(t.yaw),h=drive(t,dx*c-dy*s,-dx*s-dy*c,dt,S.me?-1:1,clamp(Math.hypot(dx,dy),.35,1));if(h==='edge'&&(dx||dy)&&!msgT)say(_t('End of your field'),.6);if(bots()){if(S.turn===1)aiMove(dt);else aiRoam(dt)}burn(dt);if(S.phase!=='move')return}
  else for(const q of S.T){if(net&&net.watch)break;q.sp=0;if(net&&q!==S.T[net.me])continue;drive(q,0,0,dt,q===S.T[1]?-1:1)}
  if(charging&&S.phase==='aim'&&!(net&&net.watch))pw=Math.min(1,pw+dt/CHARGE);
  for(const f of S.F)for(let k=0;k<2;k++)if(Math.random()<dt*34){const a=rnd(0,6.3),r=Math.sqrt(Math.random())*f.r,x=f.x+Math.cos(a)*r,z=f.z+Math.sin(a)*r;W.puff(x,W.H(x,z)+.3,z,rnd(-.4,.4),rnd(1.5,4),rnd(-.4,.4),rnd(.6,1.3),['#ffd23f','#ff8a2a','#f2571c','#4b443d'][Math.random()*4|0],.8,rnd(.4,.9),{grow:.3})}
@@ -241,27 +241,32 @@ function camera(dt){const c=W.cam;let f=50;
  else{const t=S.T[S.me],g=canGuard()||S.phase==='settle'&&S.turn!==S.me,own=S.turn===S.me&&!g,fl=own&&S.phase==='fly'&&sh,want=g?t.mg:fl?Math.atan2(sh.y-t.y-3,Math.hypot(sh.x-t.x,sh.z-t.z)):own&&S.phase==='settle'?eye:scope?t.pit*.08-.02:Math.min(t.pit,.9)*.45-.035;vp+=(want-vp)*Math.min(1,dt*(g?14:9));rise+=((watchHit()?2:0)-rise)*Math.min(1,dt*4);const s=shake*shake*.02+(calm?0:Math.min(Math.abs(t.sp),7)*.0006),b=dirOf(t.yaw,0);c.position.set(t.x-b.x*.25,t.y+3.02+rise+(calm?0:Math.sin(clock*13)*Math.abs(t.sp)*.0035),t.z-b.z*.25);c.rotation.set(vp+rnd(-s,s),t.yaw+rnd(-s,s),rnd(-s,s)*.5);
   f=scope?17:S.phase==='fly'&&sh&&sh.by===S.me?clamp(50-sh.go*.3,27,50):S.phase==='settle'&&S.turn===S.me?30:50}
  if(c.aspect<.62)f*=1.12;fov+=(f-fov)*Math.min(1,dt*7);if(Math.abs(c.fov-fov)>.01){c.fov=fov;c.updateProjectionMatrix()}c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert()}
-/* instruments that glow on the glass: compass and barrel angle at the lower left, gun power at the very bottom */
+/* instruments that glow on the glass: compass and barrel angle. The gun power has a strip of its own (#pow), so that no button can cover it.
+   On a phone held sideways the compass stands between the shells and the fire button: place() measures that gap, and a narrow gap puts the two dials on top of each other */
 const hc=$('dials'),hx=hc.getContext('2d'),GLOW='#9dffc4';
+const pc=$('pow'),px2=pc.getContext('2d'),WIDE=matchMedia('(orientation:landscape) and (max-height:600px)');
+function place(){let l='',w='';if(WIDE.matches){const a=$('shells').getBoundingClientRect(),b=$('fire').getBoundingClientRect(),d=$('drv').getBoundingClientRect();if(b.width){l=Math.round(a.right+6)+'px';w=Math.max(0,Math.round(b.left-a.right-12))+'px';pc.style.left=Math.round(d.left)+'px';pc.style.width=Math.round(a.right-d.left)+'px'}}else pc.style.left=pc.style.width='';if(hc.style.left!==l)hc.style.left=l;if(hc.style.width!==w)hc.style.width=w}
+const fit=(e,c)=>{const w=e.clientWidth,h=e.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!w||!h)return null;if(e.width!==(w*d|0)||e.height!==(h*d|0)){e.width=w*d;e.height=h*d}c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);c.lineCap=c.lineJoin='round';c.shadowColor='#04110a';c.shadowBlur=5;return[w,h]};
+const glow=c=>(s,x,y,z,a='left',col=GLOW,max)=>{c.font=`700 ${z}px "Saira Condensed","Vazirmatn","Roboto Condensed","Arial Narrow",sans-serif`;c.textAlign=a;c.fillStyle=col;c.fillText(s,x,y,max);c.fillText(s,x,y,max)};
 const heading=y=>((-y/DEG)%360+360)%360;
-function dials(){const w=hc.clientWidth,h=hc.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!w)return;if(hc.width!==(w*d|0)||hc.height!==(h*d|0)){hc.width=w*d;hc.height=h*d}const c=hx,t=S.T[S.me],g=canGuard(),pit=g?t.mg:t.pit,head=heading(t.yaw);c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);c.lineCap='round';c.lineJoin='round';c.shadowColor='#04110a';c.shadowBlur=5;
- const F=(s,x,y,z,a='left',col=GLOW)=>{c.font=`700 ${z}px "Saira Condensed","Vazirmatn","Roboto Condensed","Arial Narrow",sans-serif`;c.textAlign=a;c.fillStyle=col;c.fillText(s,x,y);c.fillText(s,x,y)};
+function dials(){place();powerBar();const q=fit(hc,hx);if(!q)return;const[w,h]=q,c=hx,F=glow(c),t=S.T[S.me],g=canGuard(),pit=g?t.mg:t.pit,head=heading(t.yaw);
  /* compass: the ring turns with the barrel, the small tank shows how the tracks stand under it */
- const slim=w<255,R=slim?36:Math.min(46,(h-36)/2),X=R+4,Y=R+8;c.save();c.translate(X,Y);c.strokeStyle=c.fillStyle=GLOW;c.lineWidth=1.500;c.globalAlpha=.9;c.beginPath();c.arc(0,0,R,0,7);c.stroke();
+ const tall=w<150,R=tall?Math.min(32,w/2-5):w<255?38:Math.min(46,(h-36)/2),X=tall?w/2:R+4,Y=tall?h-R-22:h-R-26;c.save();c.translate(X,Y);c.strokeStyle=c.fillStyle=GLOW;c.lineWidth=1.500;c.globalAlpha=.9;c.beginPath();c.arc(0,0,R,0,7);c.stroke();
  for(let i=0;i<36;i++){const a=(i*10-head)*DEG-PI/2,l=i%9?i%3?4:7:9;c.beginPath();c.moveTo(Math.cos(a)*R,Math.sin(a)*R);c.lineTo(Math.cos(a)*(R-l),Math.sin(a)*(R-l));c.stroke()}
  for(const[i,s]of['N','E','S','W'].entries()){const a=(i*90-head)*DEG-PI/2;F(s,Math.cos(a)*(R-17),Math.sin(a)*(R-17)+5,15,'center',i?GLOW:'#ff8f6a')}
  c.fillStyle='#ffe08a';c.beginPath();c.moveTo(0,-R+3);c.lineTo(-5,-R-6);c.lineTo(5,-R-6);c.fill();c.save();c.rotate(angd(t.yaw,t.hull));c.strokeStyle=GLOW;c.lineWidth=1.500;c.strokeRect(-6,-9,12,18);c.beginPath();c.moveTo(-3,-6);c.lineTo(0,-10);c.lineTo(3,-6);c.stroke();c.restore();c.lineWidth=2.500;c.strokeStyle='#ffe08a';c.beginPath();c.moveTo(0,0);c.lineTo(0,-R*.5);c.stroke();c.restore();
  F(head.toFixed(1).padStart(5,'0')+'°',X,Y+R+18,17,'center');
  /* barrel height, on an arc beside the compass */
- const ex=X+R+20,ey=Y+R-6,er=R*1.25,[lo,hi]=g?MGP:PIT;c.strokeStyle=GLOW;c.lineWidth=1.500;c.beginPath();c.arc(ex,ey,er,-hi*DEG,-lo*DEG);c.stroke();for(let a=0;a<=hi;a+=5){const q=-a*DEG,l=a%15?4:8;c.beginPath();c.moveTo(ex+Math.cos(q)*er,ey+Math.sin(q)*er);c.lineTo(ex+Math.cos(q)*(er-l),ey+Math.sin(q)*(er-l));c.stroke()}
- c.strokeStyle='#ffe08a';c.lineWidth=3;c.beginPath();c.moveTo(ex,ey);c.lineTo(ex+Math.cos(pit)*er,ey-Math.sin(pit)*er);c.stroke();F((pit/DEG).toFixed(1)+'°',ex+er*.55,Y+R+18,17,'center');
- /* power: fills while you hold the button. The small mark is your own last shot with this shell */
- const px=slim?2:ex+er+16,pwd=w-px-3,py=slim?h-14:Y+R-11,n=Math.max(8,Math.floor(pwd/7)),on=S.phase==='aim'||S.turn===S.me&&S.phase!=='settle',v=on?pw:0,k=pwd/n;for(let i=0;i<n;i++){const f=(i+1)/n<=v+.001;c.globalAlpha=f?1:.33;c.fillStyle=f?i/n>.8?'#ff7a4d':i/n>.5?'#ffd23f':GLOW:GLOW;const q=slim?9:10+i/n*16;c.fillRect(px+i*k,py+12-q,k-2.500,q)}c.globalAlpha=1;
+ const er=R*1.25,ex=tall?w/2-er/2:X+R+20,ey=tall?Y-R-30:Y+R-6,[lo,hi]=g?MGP:PIT;c.strokeStyle=GLOW;c.lineWidth=1.500;c.beginPath();c.arc(ex,ey,er,-hi*DEG,-lo*DEG);c.stroke();for(let a=0;a<=hi;a+=5){const q=-a*DEG,l=a%15?4:8;c.beginPath();c.moveTo(ex+Math.cos(q)*er,ey+Math.sin(q)*er);c.lineTo(ex+Math.cos(q)*(er-l),ey+Math.sin(q)*(er-l));c.stroke()}
+ c.strokeStyle='#ffe08a';c.lineWidth=3;c.beginPath();c.moveTo(ex,ey);c.lineTo(ex+Math.cos(pit)*er,ey-Math.sin(pit)*er);c.stroke();F((pit/DEG).toFixed(1)+'°',ex+er*.55,tall?ey+17:Y+R+18,17,'center')}
+/* power: fills while you hold the button. The small mark is your own last shot with this shell */
+function powerBar(){pc.style.visibility=WIDE.matches&&S.phase!=='aim'?'hidden':'';const q=fit(pc,px2);if(!q)return;const[w]=q,c=px2,F=glow(c),t=S.T[S.me],px=5,pwd=w-10,py=23,ph=15,on=S.phase==='aim'||S.turn===S.me&&S.phase!=='settle',v=on?pw:0,n=Math.max(8,Math.floor(pwd/7)),k=pwd/n;
+ for(let i=0;i<n;i++){const f=(i+1)/n<=v+.001;c.globalAlpha=f?1:.33;c.fillStyle=f?i/n>.8?'#ff7a4d':i/n>.5?'#ffd23f':GLOW:GLOW;c.fillRect(px+i*k,py,k-2.500,ph)}c.globalAlpha=1;
+ F(_t('Power'),px,17,16);F(Math.round(v*100)+'%',w-5,18,20,'right',v?'#ffe08a':GLOW);
  if(helping()){const z=aimHelp(),ok=z.k==='hit',s={hit:pw>=z.lo&&pw<=z.hi&&on&&pw?'Let go now!':'Let go in the green',turn:z.e>0?'◀ Turn left':'Turn right ▶',cover:'Cover in the way',up:'Raise the barrel',down:'Lower the barrel',far:'Too far, drive closer'}[z.k];
-  if(z.p){const a=px+z.lo*pwd,b=Math.max(8,(z.hi-z.lo)*pwd),q=slim?15:28;c.globalAlpha=ok?.55:.18;c.fillStyle=ok?'#2bff6a':'#fff';c.fillRect(a,py+13-q,b,q);c.globalAlpha=1;c.lineWidth=2;c.strokeStyle=ok?'#8dffb0':'#ffffffa0';c.setLineDash(ok?[]:[4,3]);c.strokeRect(a,py+13-q,b,q);c.setLineDash([])}
-  F(_t(s),w-3,slim?h-31:py-48,15,'right',ok?'#6dff9a':'#ffd98a')}
- const L=t.last[t.gun];if(L&&!g){const q=px+L*pwd;c.fillStyle='#fff';c.beginPath();c.moveTo(q,py+13);c.lineTo(q-5,py+21);c.lineTo(q+5,py+21);c.fill()}
- F(Math.round(v*100)+'%',w-3,slim?26:py-20,24,'right',v?'#ffe08a':GLOW);F(_t('Power'),slim?w-3:px,slim?44:py-20,16,slim?'right':'left')}
+  if(z.p){const a=px+z.lo*pwd,b=Math.max(8,(z.hi-z.lo)*pwd);c.globalAlpha=ok?.55:.18;c.fillStyle=ok?'#2bff6a':'#fff';c.fillRect(a,py-2,b,ph+4);c.globalAlpha=1;c.lineWidth=2;c.strokeStyle=ok?'#8dffb0':'#ffffffa0';c.setLineDash(ok?[]:[4,3]);c.strokeRect(a,py-2,b,ph+4);c.setLineDash([])}
+  F(_t(s),w/2,17,15,'center',ok?'#6dff9a':'#ffd98a',w-120)}
+ const L=t.last[t.gun];if(L&&!canGuard()){const q=px+L*pwd;c.fillStyle='#fff';c.beginPath();c.moveTo(q,py+ph-3);c.lineTo(q-5,py+ph+6);c.lineTo(q+5,py+ph+6);c.fill()}}
 /* the map from above, own field at the bottom: shelters, my tank and where my last three shots landed. The enemy tank is the yellow arrow */
 const mc=$('map'),mx=mc.getContext('2d'),MARK=['#8fa3b5','#4fd0ff','#ff3b2e'];
 /* online it is chosen together with the battlefield, the same for both */
@@ -317,8 +322,9 @@ tap('zoom',()=>{if(mine()){scope=!scope;view()}});tap('shells',e=>{const q=e.tar
 for(const k in SND.V){const e=$('v_'+k);e.oninput=()=>{SND.set(k,e.value/100);volView()};e.onchange=()=>{if(k==='fx')SND.boom(3)};e.parentElement.querySelector('button').onclick=()=>{SND.turn(k,!SND.on[k]);volView()}}$('mute').onclick=()=>{const v=!Object.values(SND.on).some(Boolean);for(const k in SND.V)SND.turn(k,v);volView()};$('v_glass').oninput=()=>{S.glass=+$('v_glass').value;save();volView()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!net&&['move','aim','ai','fly','settle'].includes(S.phase)&&!paused)setPause(true)});
 function release(){for(const id in pad){pad[id]=[0,0];lit(id)}for(const k in keys)keys[k]=false;drag=null;if(charging){charging=false;pw=0}}
-const lit=id=>{const[x,y]=pad[id],i=$(id).children;i[0].className=y>0?'on':'';i[1].className=x>0?'on':'';i[2].className=y<0?'on':'';i[3].className=x<0?'on':''};
-for(const id in pad){const e=$(id),at=v=>{const b=e.getBoundingClientRect(),x=(v.clientX-b.left)/b.width*2-1,y=1-(v.clientY-b.top)/b.height*2,l=Math.hypot(x,y);if(l<.2)pad[id]=[0,0];else{const a=Math.round(Math.atan2(y,x)/(PI/4))*(PI/4);pad[id]=[Math.round(Math.cos(a)),Math.round(Math.sin(a))]}lit(id)};
+/* the left pad is a stick: any direction, and a small push drives slowly. The right pad keeps its four arrows */
+const lit=id=>{const[x,y]=pad[id];if(id==='drv'){const k=$('knob');k.style.left=50+x*30+'%';k.style.top=50-y*30+'%';$('drv').classList.toggle('on',!!(x||y));return}const i=$(id).children;i[0].className=y>0?'on':'';i[1].className=x>0?'on':'';i[2].className=y<0?'on':'';i[3].className=x<0?'on':''};
+for(const id in pad){const e=$(id),at=v=>{const b=e.getBoundingClientRect(),x=(v.clientX-b.left)/b.width*2-1,y=1-(v.clientY-b.top)/b.height*2,l=Math.hypot(x,y);if(l<(id==='drv'?.12:.2))pad[id]=[0,0];else if(id==='drv'){const m=Math.min(1,l/.6)/l;pad[id]=[x*m,y*m]}else{const a=Math.round(Math.atan2(y,x)/(PI/4))*(PI/4);pad[id]=[Math.round(Math.cos(a)),Math.round(Math.sin(a))]}lit(id)};
  e.addEventListener('pointerdown',v=>{v.preventDefault();try{e.setPointerCapture(v.pointerId)}catch{}e.on=v.pointerId;at(v)});e.addEventListener('pointermove',v=>{if(e.on===v.pointerId)at(v)});for(const q of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(q,v=>{if(e.on===v.pointerId){e.on=null;pad[id]=[0,0];lit(id)}})}
 const cv=$('gl');cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch{}drag={id:e.pointerId,x:e.clientX,y:e.clientY}});cv.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const x=e.clientX-drag.x,y=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;const g=canGuard();if(!(mine()||g||S.phase==='move'&&!paused))return;swing=9;const k=W.cam.fov*DEG/cv.clientHeight*(g?1.5:1.1);turnGun(S.T[S.me],-x*k,-y*k*(g?1:.8),g)});for(const q of['pointerup','pointercancel'])cv.addEventListener(q,()=>drag=null);
 const F=$('fire'),press=()=>{if(canStop()){ready();return}if(S.phase==='aim'&&!paused&&!(net&&!net.ok)){charging=true;pw=0}},letGo=()=>{if(charging){charging=false;if(S.phase==='aim'&&!paused)fire()}},undo=()=>{charging=false;pw=0},burst=()=>{if(canGuard()){mgOn=true;mgT=0}};F.addEventListener('pointerdown',e=>{e.preventDefault();try{F.setPointerCapture(e.pointerId)}catch{}F.on=e.pointerId;press()});F.addEventListener('pointerup',e=>{if(F.on===e.pointerId)letGo()});F.addEventListener('pointercancel',undo);F.addEventListener('click',e=>{if(e.detail===0&&canStop())ready()});$('mg').addEventListener('pointerdown',e=>{e.preventDefault();try{$('mg').setPointerCapture(e.pointerId)}catch{}$('mg').on=e.pointerId;burst()});for(const q of['pointerup','pointercancel','lostpointercapture'])$('mg').addEventListener(q,e=>{if($('mg').on===e.pointerId)mgOn=false});addEventListener('blur',()=>mgOn=false);
