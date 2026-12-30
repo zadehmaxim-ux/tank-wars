@@ -4425,3 +4425,51 @@ body:not(.crowd):not(.drill) #clk {
     grid-column: 1/-1;
   }
 }
+
+#upd {
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 14px;
+  margin-inline-start: auto;
+}
+/* without 3D the cards are plain buttons: the points stay on their own card */
+.guns button {
+  position: relative;
+}
+.guns button:not(.card) {
+  padding-inline: 3px;
+}
+.guns button:not(.card) .nm {
+  font-size: 11px;
+  letter-spacing: -0.2px;
+}
+/* the online room: everything, the Start button too, fits on a low phone */
+@media (orientation: landscape) and (max-height: 540px) {
+  #lobby:not([hidden]) {
+    gap: 5px;
+    padding: 7px 10px;
+    max-height: calc(100vh - 12px);
+  }
+  #lobby .hd button,
+  #lobby .hd input,
+  #lobby .two > *,
+  #lobby #fmt button,
+  #lobby .step button {
+    min-height: 34px;
+    height: 34px;
+    padding-block: 0;
+  }
+  #lobby .seat {
+    min-height: 40px;
+    padding: 2px 4px;
+  }
+  #lobby .seat button {
+    min-height: 30px;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  #lobby .two:last-child > * {
+    min-height: 40px;
+    height: 40px;
+  }
+}

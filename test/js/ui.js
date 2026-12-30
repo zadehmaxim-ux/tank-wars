@@ -783,6 +783,7 @@ function audioView() {
   const any = AU.on.menu || AU.on.battle || AU.on.fx;
   $('mute').textContent = any ? 'Mute all' : 'Sound on';
   $('aclose').hidden = !soundOpen;
+  $('upd').hidden = S.phase !== 'menu' || !!net; // never in the middle of a battle
   $('ver').textContent = typeof EDITION === 'number' && EDITION ? 'Version ' + EDITION : '';
   $('langs').innerHTML = Object.entries(LANGS)
     .map(([k, n]) => `<button type="button" lang="${k}" data-l="${k}" aria-pressed="${k === lang}">${n}</button>`)

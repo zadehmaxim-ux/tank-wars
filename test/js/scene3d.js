@@ -1924,7 +1924,22 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       const Gr = ['#7b8276', { r: 0.6, m: 0.35, w: 0.85, camo: 0.3 }],
         Dk = ['#3b4040', { r: 0.55, m: 0.5, w: 0.8 }],
         Gl = ['#7fdcf5', { r: 0.05, e: '#0a8fb8', ei: 0.9, w: 0 }];
-      if (map !== 5) {
+      /* the bunker under it: steel ring, armoured plates, lit slits, a dome, a tank with pipes and a solar panel */
+      const Pl = ['#a9afb8', { r: 0.5, m: 0.3 }];
+      a(still, cyl(33, 37, 7, 8), Dk, [0, 3, -6]);
+      a(still, cyl(27, 32, 20, 8), Pl, [0, 16, -6]);
+      a(still, cyl(29, 29, 4, 8), Gr, [0, 27, -6]);
+      a(still, cyl(13, 16, 10, 24), Dk, [0, 32, -2]);
+      for (const x of [-9, 0, 9]) a(still, box(6, 3, 3, 0.8), Gl, [x, 18, 21.5]);
+      for (const x of [-14, 14]) a(still, box(2.4, 17, 3, 0.8), Gr, [x, 15, 21.5]);
+      a(still, sph(10, 24, 16), Pl, [31, 7, 8]);
+      a(still, tor(10, 1.2), Dk, [31, 7, 8], [PI / 2, 0, 0]);
+      a(still, cap(5, 14), Pl, [-34, 7, 12], [0, 0, PI / 2]);
+      a(still, cap(1.1, 16), Dk, [-24, 12, 14], [0, 0, 0.9]);
+      a(still, cap(1, 20), Dk, [-31, 14, -14]);
+      a(still, box(22, 13, 1.2, 0.4), ['#23407f', { r: 0.2, m: 0.5 }], [-33, 28, -14], [-0.5, 0.25, 0.12]);
+      flag(20, 28);
+      {
         a(gun, cyl(9, 11, 9, 20), Dk, [0, -9, 0]);
         a(gun, cyl(11.5, 11.5, 2, 24), Gr, [0, -4.4, 0]);
         for (const z of [-7.6, 7.6]) {

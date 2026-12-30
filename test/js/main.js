@@ -30,6 +30,7 @@ function view() {
     lob = S.phase === 'lobby',
     gd = !home && dtry == null && (demo || S.phase === 'guide'),
     dk = dtry != null || S.phase === 'deck' || (home && tab === 'deck');
+  if (!G) $('cv').parentElement.style.background = M().soil[1]; // the flat drawing ends above the panel: earth goes on below it
   $('nav').hidden = !home;
   $('heroes').hidden = !(home && tab === 'heroes');
   document.body.classList.toggle('look', home && tab === 'heroes');
