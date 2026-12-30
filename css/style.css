@@ -13,7 +13,9 @@
   --sun: #ffd23f;
   --p1: #22cdb9;
   --p2: #ff6a3d;
-  --big: 'Lilita One', Lalezar, 'Arial Rounded MT Bold', 'Arial Black', sans-serif;
+  --big:
+    'Lilita One', Lalezar, 'Russo One', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', 'Arial Rounded MT Bold',
+    'Arial Black', sans-serif;
   --pad: 200px;
   --out: 0 2px 0 var(--navy), 2px 0 0 var(--navy), -2px 0 0 var(--navy), 0 -2px 0 var(--navy);
 }
@@ -2391,6 +2393,23 @@ html[lang='fa'] .lock::after {
 html[lang='de'] .lock::after {
   content: 'Immer';
 }
+html[lang='ru'] .lock::after {
+  content: 'Всегда';
+}
+html[lang='zh'] .lock::after {
+  content: '必带';
+}
+html[lang='ru'] .fast #clk::after {
+  content: 'БЫСТРО';
+}
+html[lang='zh'] .fast #clk::after {
+  content: '加速';
+}
+/* the round letters of the game have no Chinese: the phone's own font, bold */
+html[lang='zh'] body * {
+  font-weight: 900 !important;
+  letter-spacing: 0;
+}
 html[lang='fa'] .fast #clk::after {
   content: 'سریع';
 }
@@ -3576,4 +3595,38 @@ body.pro #fire:not(.rd) small,
 }
 .hand button:not(.card) {
   padding: 3px 1px;
+}
+/* five languages in one row */
+#audio #langs {
+  grid-template-columns: repeat(5, auto);
+  gap: 2px;
+}
+#audio #langs button {
+  padding-left: 4px;
+  padding-right: 4px;
+  font-size: 14px;
+}
+#audio .lng {
+  gap: 8px;
+}
+@media (max-width: 800px) {
+  #audio #langs button {
+    font-size: 12px;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+}
+@media (max-width: 800px) {
+  html[lang='ru'] .hand button:not(.card) {
+    font-size: 12px;
+  }
+}
+@media (max-width: 800px) {
+  html[lang='ru'] #dslots .red,
+  html[lang='ru'] #again button,
+  html[lang='ru'] #again span,
+  html[lang='ru'] #train {
+    font-size: 11px !important;
+    letter-spacing: -0.2px;
+  }
 }

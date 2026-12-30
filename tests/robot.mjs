@@ -10,7 +10,7 @@ fs.mkdirSync(out, { recursive: true });
 await servers(new URL('..', import.meta.url).pathname, port, port + 1000);
 const b = await launch(look3 !== '3d'),
   U = `http://localhost:${port}/`,
-  LG = ['fa', 'de', 'en', 'fa'],
+  LG = ['fa', 'ru', 'zh', 'de'],
   VP = [
     { width: 844, height: 390 },
     { width: 667, height: 320 },

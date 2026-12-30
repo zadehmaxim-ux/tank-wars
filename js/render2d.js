@@ -700,7 +700,7 @@ function draw3() {
     c.globalAlpha = clamp(q.l * 2, 0, 1);
     c.strokeStyle = '#4a0010';
     c.fillStyle = '#ff3b3b';
-    c.font = big + 'px "Lilita One",Lalezar,"Arial Black",sans-serif';
+    c.font = big + 'px "Lilita One",Lalezar,"Russo One","PingFang SC","Microsoft YaHei","Noto Sans SC","Arial Black",sans-serif';
     c.lineWidth = big * 0.24;
     c.direction = 'ltr';
     const a = digits((q.plus ? '+' : '−') + q.d);
@@ -709,7 +709,9 @@ function draw3() {
     c.fillStyle = q.plus ? '#0a8f3c' : '#d3001f';
     c.fillText(a, x, y);
     if (q.why) {
-      c.font = Math.round(big * 0.52) + 'px "Lilita One",Lalezar,"Arial Black",sans-serif';
+      c.font =
+        Math.round(big * 0.52) +
+        'px "Lilita One",Lalezar,"Russo One","PingFang SC","Microsoft YaHei","Noto Sans SC","Arial Black",sans-serif';
       c.lineWidth = big * 0.16;
       c.strokeText(trc(q.why), x, y - big * 0.9);
       c.fillText(trc(q.why), x, y - big * 0.9);
@@ -727,7 +729,7 @@ function tags(P, z) {
     if (t.hp <= 0) return;
     const [x, y0] = P(t.x, t.y - 26),
       y = y0 + (t.ord ? 17 : 0);
-    c.font = '15px "Lilita One",Lalezar,"Arial Black",sans-serif';
+    c.font = '15px "Lilita One",Lalezar,"Russo One","PingFang SC","Microsoft YaHei","Noto Sans SC","Arial Black",sans-serif';
     c.lineWidth = 4;
     c.strokeStyle = '#0b1f45';
     c.fillStyle = net && i === net.me ? '#fff' : COLS[t.col];
@@ -888,14 +890,14 @@ function draw() {
     c.globalAlpha = clamp(q.l * 2, 0, 1);
     c.strokeStyle = '#fff';
     c.fillStyle = q.plus ? '#0a8f3c' : '#d3001f';
-    c.font = big + 'px "Lilita One",Lalezar,"Arial Black",sans-serif';
+    c.font = big + 'px "Lilita One",Lalezar,"Russo One","PingFang SC","Microsoft YaHei","Noto Sans SC","Arial Black",sans-serif';
     c.lineWidth = 11;
     c.direction = 'ltr';
     const a = digits((q.plus ? '+' : '−') + q.d);
     c.strokeText(a, x, y);
     c.fillText(a, x, y);
     if (q.why) {
-      c.font = '28px "Lilita One",Lalezar,"Arial Black",sans-serif';
+      c.font = '28px "Lilita One",Lalezar,"Russo One","PingFang SC","Microsoft YaHei","Noto Sans SC","Arial Black",sans-serif';
       c.lineWidth = 8;
       c.strokeText(trc(q.why), x, y - big * 0.95);
       c.fillText(trc(q.why), x, y - big * 0.95);

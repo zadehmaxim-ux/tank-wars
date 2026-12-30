@@ -1,10 +1,10 @@
 // Every screen in one language: no English left over, nothing sticks out of its button, no page errors.
-// node tests/lang.mjs <en|de|fa> <menu|battle|room> [folder for pictures] [folder with the web fonts]
+// node tests/lang.mjs <en|de|fa|ru|zh> <menu|battle|room> [folder for pictures] [folder with the web fonts]
 import fs from 'node:fs';
 import { servers, launch, phone, robot, state, until } from './lib.mjs';
 const [L = 'fa', part = 'menu', pics, fonts] = process.argv.slice(2),
-  k = ['en', 'de', 'fa'].indexOf(L),
-  port = 8061 + k + 3 * ['menu', 'battle', 'room'].indexOf(part),
+  k = ['en', 'de', 'fa', 'ru', 'zh'].indexOf(L),
+  port = 8061 + k + 5 * ['menu', 'battle', 'room'].indexOf(part),
   small = process.env.SMALL ? { width: 667, height: 320 } : { width: 844, height: 390 };
 await servers(new URL('..', import.meta.url).pathname, port, port + 1000);
 const b = await launch(),
@@ -60,7 +60,8 @@ const look = async (p, name) => {
         ]);
       if (c.left < -1 || c.right > innerWidth + 1) out.push([n.data, 'screen']);
       if (e.scrollWidth > e.clientWidth + 2 && o.overflow === 'hidden') out.push([n.data, 'cut']);
-      if (document.documentElement.lang === 'fa' && /[a-z]{3}/i.test(n.data) && !e.closest('body [translate="no"]')) left.push(n.data);
+      if (['fa', 'ru', 'zh'].includes(document.documentElement.lang) && /[a-z]{3}/i.test(n.data) && !e.closest('body [translate="no"]'))
+        left.push(n.data);
     }
     return { out, left, lost: [...tankLost] };
   });
@@ -142,7 +143,7 @@ if (part === 'battle') {
   await look(p, 'pause');
   await tap(p, '#psound');
   /* changing it in the middle of a battle and back */
-  for (const l of ['fa', 'de', 'en', L]) await tap(p, `#langs [data-l="${l}"]`);
+  for (const l of ['fa', 'ru', 'zh', 'de', 'en', L]) await tap(p, `#langs [data-l="${l}"]`);
   await look(p, 'settings2');
   await tap(p, '#aclose');
   await tap(p, '#pexit');
@@ -204,7 +205,7 @@ if (part === 'room') {
   if (!/^http\S+$/.test(link)) fail('link', link);
   for (let i = 1; i < 4; i++) {
     const q = await open(link, i);
-    await q.evaluate(l => setLang(l), i === 3 ? L : ['de', 'fa', 'en'][(k + i) % 3]); // everybody has another language
+    await q.evaluate(l => setLang(l), i === 3 ? L : ['de', 'fa', 'en', 'ru', 'zh'][(k + i) % 5]); // everybody has another language
     ps.push(q);
   }
   if (!(await until(() => p.evaluate(() => document.querySelectorAll('.seat:not(.free)').length === 4), 15000))) fail('room');
