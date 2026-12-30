@@ -845,33 +845,48 @@ function plan2(i, g) {
   return b;
 }
 /* green zone: exactly the powers that hit the enemy tank with this shell, from here, at the angle the barrel has now.
-   [from, to, best, kind]: kind '' = there is one, 'up' / 'down' = turn the barrel that way first, 'no' = no way through from here */
+   [from, to, best, kind]: kind '' = there is one, 'no' = none at this angle: seekGreen turns the barrel to the nearest angle that has one */
 let zone = [0, 0, 0.5, 'no'],
   zkey = '',
-  zbest = null,
-  zbkey = '';
+  zbase = '',
+  zd = 1e9, // how close the best power at this angle comes
+  znear = ['', 0]; // no angle hits exactly from here: take what comes this close
+const lim0 = (g, base) => Math.max(g === 12 ? 9 : 0, znear[0] === base ? znear[1] : 0); // the bomber only has to land close by
 function findZone() {
   const t = S.T[S.turn],
     i = S.turn,
     g = t.gun,
-    a = +t.a.toFixed(2),
+    a = +(t.a + (GUNS[t.gun].laser ? 0 : wob(t))).toFixed(2), // a shaking barrel shakes the green too
     base = [S.n, i, target(i), t.dir, g, t.lv[g], Math.round(t.x * 10), S.wind, S.rs, S.B.map(b => b.hp > 0).join('')].join(),
     key = base + '/' + a;
   if (key === zkey) return;
   zkey = key;
+  zbase = base;
   if (GUNS[g].laser) {
-    zone = [0, 1, 0.2, ''];
+    /* a beam needs no power, but a steady hand: let go in the green and it goes exactly where the barrel points */
+    const c = clamp(0.36 + Math.abs(S.T[target(i)].x - t.x) / 4200 + wob(t) * 0.03, 0.2, 0.86);
+    const was = noPl;
+    noPl = true;
+    zd = trial(i, a, 1, g);
+    noPl = was;
+    zone = [c - 0.06, c + 0.06, c, zd <= lim0(g, base) ? '' : 'no'];
     return;
   }
+  zd = 1e9;
   const was = noPl;
   noPl = true;
   try {
     const L = [],
       N = 80,
       at = k => 0.03 + (0.97 * k) / N,
-      many = salvo(i, g),
+      many = g === 3 ? count(3, t.lv[3]) : salvo(i, g),
       off = many % 2 ? 0 : 0.5, // an even number has no shell in the middle: go by the two next to it
-      hit = p => (off ? Math.min(trial(i, ...aside(a, p, g, -off), g), trial(i, ...aside(a, p, g, off), g)) : trial(i, a, p, g));
+      hit = p =>
+        !off
+          ? trial(i, a, p, g)
+          : g === 3
+            ? Math.min(trial(i, a, p, g, -17), trial(i, a, p, g, 17))
+            : Math.min(trial(i, ...aside(a, p, g, -off), g), trial(i, ...aside(a, p, g, off), g));
     for (let k = 0; k <= N; k++) L.push(hit(at(k)));
     /* look closer round the best three places */
     const low = L.map((d, k) => [d, k])
@@ -888,13 +903,14 @@ function findZone() {
             const d = hit(q);
             if (d < d0) [p0, d0] = [q, d];
           }
-      if (d0 > 0 && !(g === 12 && d0 < 9)) continue; // the bomber only has to land close by
-      const lim = g === 12 ? 9 : 0;
+      zd = Math.min(zd, d0);
+      const lim = lim0(g, base);
+      if (d0 > lim) continue;
       let lo = p0,
         hi = p0;
       while (lo - 0.002 >= 0.03 && hit(lo - 0.002) <= lim) lo -= 0.002;
       while (hi + 0.002 <= 1 && hit(hi + 0.002) <= lim) hi += 0.002;
-      if (!best || hi - lo > best[1] - best[0]) best = [lo, hi, g === 12 ? p0 : (lo + hi) / 2, ''];
+      if (!best || hi - lo > best[1] - best[0]) best = [lo, hi, lim ? p0 : (lo + hi) / 2, ''];
     }
     if (best) {
       zone = best;
@@ -903,31 +919,79 @@ function findZone() {
   } finally {
     noPl = was;
   }
-  if (zbkey !== base) {
-    zbkey = base;
-    zbest = plan(i, g);
-  }
-  zone = [0, 0, 0.5, zbest[0] > 30 ? 'no' : zbest[1] > a ? 'up' : 'down'];
+  zone = [0, 0, 0.5, 'no'];
 }
+/* there is always a green: when this shell cannot hit at the angle of the barrel, the barrel goes to the nearest angle that can */
+let seek = null,
+  aimHold = false; // a finger is on the battlefield
+function seekGreen() {
+  const t = S.T[S.turn];
+  if (!mine() || demo || !t || held || ride || aimHold || menuOpen || soundOpen || (net && net.hold) || $('play').hidden || t.jam)
+    return (seek = null);
+  if (seek && seek.to != null) {
+    const d = seek.to - t.a;
+    t.a = Math.abs(d) < 3 ? seek.to : t.a + Math.sign(d) * Math.max(3, Math.abs(d) * 0.3);
+    if (t.a === seek.to) seek = null;
+    deg();
+    return;
+  }
+  findZone();
+  if (!zone[3]) return (seek = null);
+  const laser = !!GUNS[t.gun].laser;
+  if (!seek || seek.base !== zbase || seek.a !== t.a) {
+    const l = [];
+    for (let a = -5; a <= 88; a += laser ? 0.5 : 2) l.push(a);
+    seek = { base: zbase, a: t.a, wait: 6, l: l.sort((x, y) => Math.abs(x - t.a) - Math.abs(y - t.a)), best: [1e9, t.a] };
+  }
+  if (seek.wait-- > 0) return; // still turning: wait a moment
+  const a0 = t.a,
+    T1 = performance.now();
+  while (seek.l.length && performance.now() - T1 < 9) {
+    t.a = seek.l.shift();
+    findZone();
+    if (zd < seek.best[0]) seek.best = [zd, t.a];
+    if (!zone[3]) {
+      seek.to = t.a;
+      break;
+    }
+  }
+  if (seek.to == null && !seek.l.length) {
+    znear = [seek.base, seek.best[0] + 1];
+    seek.to = seek.best[1];
+  }
+  t.a = a0;
+  zkey = '';
+  findZone();
+}
+setInterval(seekGreen, 40);
 /* the green on the bar is at least this wide, so that a finger can hit it */
 const GREEN = 0.056,
   greenOf = () => {
-    const w = Math.max(0, GREEN - (zone[1] - zone[0])) / 2;
+    const w = Math.max(0, GREEN * (S.T[S.turn].fog ? 0.5 : 1) - (zone[1] - zone[0])) / 2;
     return [Math.max(0, zone[0] - w), Math.min(1, zone[1] + w)];
   };
 /* let go anywhere in the green and the shell hits: the place in the green is carried over to the powers that really hit */
 function sure2(p) {
-  const [lo, hi, , k] = zone,
-    [l, r] = greenOf();
-  if (k || GUNS[S.T[S.turn].gun].laser || S.T[S.turn].fog || p < l || p > r) return p;
-  return clamp(lo + ((hi - lo) * (p - l)) / (r - l), lo + (hi - lo) * 0.1, hi - (hi - lo) * 0.1);
+  const t = S.T[S.turn],
+    [l, r] = greenOf(),
+    seen = !zone[3];
+  if (GUNS[t.gun].laser) {
+    /* outside the green the beam goes too low or too high */
+    if (p < l || p > r) t.a = clamp(t.a + (p < l ? p - l : p - r) * 18, -5, 88);
+    else t.jam = 0;
+    return p;
+  }
+  if (!seen || p < l || p > r) return p;
+  findZone(); // the barrel may have shaken a little since the green was drawn
+  const [lo, hi, , k] = zone;
+  return k ? p : clamp(lo + ((hi - lo) * (p - l)) / (r - l), lo + (hi - lo) * 0.1, hi - (hi - lo) * 0.1);
 }
 let zShown = '';
 function zoneView() {
   const on = mine() || (S.phase === 'charge' && (!net || S.turn === net.me)),
     u = $('pow').children[1],
     t = S.T[S.turn];
-  if (!on || t.fog > 0) {
+  if (!on) {
     u.hidden = true;
     return;
   }
@@ -938,27 +1002,23 @@ function zoneView() {
   u.style.width = (r - l) * 100 + '%';
   /* a moving platform will be in the way if the shot is fired now: yellow instead of green */
   let wall = false;
-  if (!zone[3] && !GUNS[t.gun].laser) {
+  if (!zone[3]) {
     const old = ahead;
     ahead = Math.max(0, zone[2] - (S.phase === 'charge' ? pow : 0)) * CHARGE;
     wall = trial(S.turn, t.a, zone[2], t.gun) > 60;
     ahead = old;
   }
   u.classList.toggle('wait', wall);
-  if (S.phase === 'aim' && !t.ice) infoView();
+  if (S.phase === 'aim' && !t.ice && !t.fog) infoView(wall);
 }
-function infoView() {
+function infoView(wall) {
   const t = S.T[S.turn],
     n = gunName(t.gun, t.lv[t.gun]) + ' ' + hurtText(t.gun, t.lv[t.gun]),
-    x = GUNS[t.gun].laser
-      ? n + ': set the angle and fire'
-      : zone[3] === 'up'
-        ? 'No green yet: raise the barrel'
-        : zone[3] === 'down'
-          ? 'No green yet: lower the barrel'
-          : zone[3]
-            ? 'No way through from here. Try another shell.'
-            : n + (crowd() ? ' at ' + S.T[target(S.turn)].nm + ' · tap others' : ': set the angle, let go in the green');
+    x = zone[3]
+      ? 'The barrel turns to where this shell can hit'
+      : wall
+        ? 'Yellow: a platform is in the way, wait a moment'
+        : n + (crowd() ? ' at ' + S.T[target(S.turn)].nm + ' · tap others' : ': set the angle, let go in the green');
   if (zShown !== x || $('info').dataset.x !== x) {
     zShown = x;
     $('info').dataset.x = x;

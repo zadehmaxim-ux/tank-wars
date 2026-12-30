@@ -94,7 +94,7 @@ function view() {
   $('info').textContent = gunName(t.gun, t.lv[t.gun]) + ' ' + hurtText(t.gun, t.lv[t.gun]);
   zoneView();
   if (on && t.ice) $('info').textContent = 'Frozen! Only the standard shell works this turn';
-  if (on && t.fog) $('info').textContent = 'Dust everywhere! No help with aiming this turn';
+  if (on && t.fog) $('info').textContent = 'Dust everywhere! The green is only half as wide';
   for (const b of ['up', 'dn']) $(b).disabled = !on;
   const rd = S.phase === 'roll' && !offer,
     go2 = canRide();
@@ -573,7 +573,11 @@ const point = e => {
   t.a = clamp((Math.atan2(y, Math.max(x, 0.01)) * 180) / Math.PI, -5, 88);
   deg();
 };
-cv.addEventListener('pointerdown', point);
+cv.addEventListener('pointerdown', e => {
+  aimHold = true;
+  point(e);
+});
+for (const q of ['pointerup', 'pointercancel']) addEventListener(q, () => (aimHold = false));
 cv.addEventListener('pointermove', point);
 addEventListener('keydown', e => {
   if (!$('guard').hidden) {
@@ -603,6 +607,105 @@ addEventListener('keyup', e => {
   if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) stopRide();
 });
 
+/* ===== nobody may ever be stuck ===== */
+let faults = 0,
+  blind = 0,
+  revived = 0,
+  stuckKey = '',
+  stuckT = 0;
+window.tankFaults = [];
+const report = e => {
+  if (tankFaults.length < 20) tankFaults.push(String((e && e.stack) || e).slice(0, 300));
+  if (faults + blind < 2) console.error(e);
+};
+/* how many seconds one step of a battle may take at most before it is pushed on */
+const LONGEST = { charge: 5, fly: 40, settle: 6, sync: 9, roll: 13, ai: 14 };
+function watchdog(dt) {
+  const w = LONGEST[S.phase],
+    key = [S.phase, S.n, S.turn, S.raid, net && net.id].join();
+  if (key !== stuckKey || !w || demo || dtry != null || ((menuOpen || soundOpen) && !net)) {
+    stuckKey = key;
+    stuckT = 0;
+    return;
+  }
+  if ((stuckT += dt) > w + (S.phase === 'roll' && pickNow() ? PICKT : 0)) {
+    stuckT = 0;
+    unstick();
+  }
+}
+function unstick() {
+  const ph = S.phase;
+  tankFaults.push('unstick ' + ph + ' ' + S.n);
+  try {
+    if (ph === 'charge') fire(sure2(Math.max(0.03, pow)));
+    else if (ph === 'ai' || (ph === 'aim' && !net)) skip();
+    else if (ph === 'fly') {
+      shells = [];
+      plane = null;
+      S.phase = 'settle';
+      wait = 0.3;
+    } else if (ph === 'settle' || ph === 'sync' || ph === 'roll') {
+      if (net) net.force = S.n; // the referee does not answer: this phone goes on by itself
+      if (ph === 'settle') finish();
+      else if (ph === 'roll' && !net) onward();
+    }
+  } catch (e) {
+    report(e);
+  }
+}
+/* phones take the graphics away from a page in the background: build the 3D picture again, or draw flat */
+function flatNow() {
+  G = null;
+  $('gl')?.remove();
+  document.body.classList.add('flat');
+  size();
+  view();
+}
+function graphics() {
+  const e = $('gl');
+  if (!e || !G) return;
+  e.addEventListener('webglcontextlost', q => {
+    q.preventDefault();
+    const again3 = () => {
+      if (document.hidden) {
+        document.addEventListener('visibilitychange', again3, { once: true });
+        return;
+      }
+      if (++revived > 4) return flatNow();
+      const n = document.createElement('canvas');
+      n.id = 'gl';
+      n.setAttribute('aria-hidden', 'true');
+      $('gl').replaceWith(n);
+      try {
+        G = makeScene(n, { W, MAPS, GUNS });
+        seenLand = -1;
+        warmed.clear();
+        size();
+        view();
+        graphics();
+      } catch {
+        flatNow();
+      }
+    };
+    setTimeout(again3, 300);
+  });
+}
+/* faces are painted ahead of time, one by one, so that no face makes the battle stutter */
+const warmed = new Set();
+setInterval(() => {
+  if (!G || document.hidden || !['menu', 'lobby', 'deck', 'guide', 'aim', 'roll', 'ai'].includes(S.phase) || held || ride) return;
+  const l = S.phase === 'menu' || !S.T.length ? [decks.ch[0]] : [...new Set(S.T.map(t => t.ch))];
+  for (const ch of l)
+    for (const m of ['normal', 'happy', 'angry', 'hurt', 'tease', 'sad', 'worried', 'ko', 'mad', 'star', 'cry', 'cool', 'shock']) {
+      if (warmed.has(ch + m)) continue;
+      warmed.add(ch + m);
+      try {
+        G.portrait(ch, m);
+      } catch {}
+      return;
+    }
+}, 220);
+
 /* ===== start ===== */
 function boot() {
   S.wind = S.map === 5 ? 0 : 9;
@@ -622,11 +725,25 @@ function boot() {
     last = n;
     hush = dtry != null && runs > 0;
     requestAnimationFrame(loop); // first, so that a fault in one picture can never stop the game
-    tick(dt);
+    try {
+      tick(dt);
+      faults = 0;
+    } catch (e) {
+      report(e);
+      if (++faults % 30 === 0) unstick(); // the same fault again and again: go on with the next step of the battle
+    }
     hush = false;
-    draw();
+    try {
+      draw();
+      blind = 0;
+    } catch (e) {
+      report(e);
+      if (G && ++blind > 40) flatNow();
+    }
+    watchdog(dt);
   };
   requestAnimationFrame(loop);
+  graphics();
   byHash();
   hallStart();
 }

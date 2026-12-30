@@ -49,7 +49,7 @@ const GUNS = [
     wind: 0.7,
     n: 4,
     col: '#ff6a4d',
-    t: 'Strongest hit, big blast. A direct hit covers the enemy in dust: it aims blind next turn',
+    t: 'Strongest hit, big blast. A direct hit covers the enemy in dust: its green is only half as wide next turn',
   },
   { k: 'Triple', v: 1, d: 12, r: 42, wind: 1, n: 4, col: '#ffd23f', t: 'Splits into three at the top of its flight' },
   { k: 'Driller', v: 1.05, d: 25, r: 56, wind: 0.8, n: 4, col: '#c9a2ff', t: 'Digs through the hill and comes out the other side' },
@@ -77,7 +77,7 @@ const GUNS = [
     laser: 1,
     tempo: 8,
     col: '#ff2bd6',
-    t: 'Instant beam that bounces off the sky plates. Shocks the enemy: no laser defence against the next shot',
+    t: 'Instant beam. A mirror high in the sky sends it down on the enemy. Shocks the enemy: no laser defence against the next shot',
   },
   {
     k: 'Megaray',
@@ -582,6 +582,7 @@ function launch(i, ang, p, gi) {
     tm: S.pt + ahead,
   };
 }
+const SKYM = 620; // height of the mirror for the laser
 function advance(s) {
   const g = GUNS[s.g];
   if (s.delay > 0) {
@@ -612,6 +613,13 @@ function advance(s) {
   }
   s.x += s.vx * DT;
   s.y += s.vy * DT;
+  if (g.laser === 1 && !s.sky && s.vy > 0 && s.y > SKYM) {
+    /* the mirror in the sky sends the beam back down */
+    s.sky = s.x;
+    s.y = 2 * SKYM - s.y;
+    s.vy = -s.vy;
+    s.boing = true;
+  }
   for (let i = 0; i < S.T.length; i++) {
     const t = S.T[i];
     if (i === s.by ? s.age < 0.3 : ally(i, s.by)) continue;
@@ -621,7 +629,7 @@ function advance(s) {
     const q = S.A[i];
     if (q.hp > 0 && !ally(i, s.by) && Math.abs(s.x - q.x) < 54 && s.y < gy(q.x) + 75 && g.laser !== 2) return 'base' + i;
   }
-  if (!s.bomb && !s.raid && !noPl)
+  if (!s.bomb && !s.raid && !noPl && !g.laser)
     for (let i = 0; i < S.C.length; i++) {
       const q = S.C[i];
       if (q.hp <= 0 || (q.side === S.T[s.by].side && !(s.hits > 0)) || s.past === i) continue;
@@ -648,7 +656,7 @@ function advance(s) {
       }
     }
   if (g.laser && s.y > 1600) return 'out';
-  for (let i = 0; i < S.B.length && g.laser !== 2; i++) {
+  for (let i = 0; i < S.B.length && g.laser !== 2 && !s.sky; i++) {
     const b = S.B[i];
     if (
       b.hp > 0 &&
@@ -681,16 +689,20 @@ function advance(s) {
     s.boing = true;
     return;
   }
-  if (s.y <= gy(s.x) && !(s.dig > 0) && g.laser !== 2) return 'ground';
+  if (s.y <= gy(s.x) - (g.laser ? 70 : 0) && !(s.dig > 0) && g.laser !== 2) return 'ground'; // a beam burns through a thin edge
   if (s.x < -EXT + 20 || s.x > W + EXT - 20 || s.age > 25) return 'out';
 }
 let hunt = false;
-function trial(i, ang, p, gi) {
+function trial(i, ang, p, gi, kv = 0) {
   const j = target(i),
     s = launch(i, ang, p, gi),
     e = hunt ? { x: S.A[j].x, y: gy(S.A[j].x) } : S.T[j];
   let r;
-  while (!(r = advance(s)));
+  while (!(r = advance(s)))
+    if (kv && s.top) {
+      s.vx += kv; // a piece of the splitting shell, beside the middle
+      kv = 0;
+    }
   if (gi === 12 && r !== 'out' && Math.abs(s.x - e.x) < 130) return Math.abs(s.x - e.x) * 0.3;
   if (hunt && r === 'base' + j) return 0;
   return r === 'tank' + j && !hunt ? 0 : r === 'tank' + i ? 9999 : Math.hypot(s.x - e.x, s.y - e.y - 18);

@@ -3,9 +3,9 @@
    laser. After each shot one phone (the referee) sends the official result and the others take it over, so all stay equal.
    Shots and results are kept as short lists, so a phone that was asleep for a moment can catch up. */
 const LOG = 14,
-  AWAY = 60,
+  AWAY = 30,
   GRACE = 4, // seconds the others wait for a phone that has dropped out before they play on
-  PREP = 75; // LOG: how many shots back a phone can catch up, AWAY: seconds until a missing player is out for good, PREP: seconds to choose a deck
+  PREP = 40; // LOG: how many shots back a phone can catch up, AWAY: seconds until a missing player is out for good, PREP: seconds to choose a deck
 const send = p => {
     if (room) room.presence(p);
   },
@@ -44,10 +44,12 @@ const leading = () => {
 const crew = () => folks().slice(0, 4);
 const teamOf = (p, i) => net.tm[p.peer] ?? i % 2;
 const peerAt = i => (room ? room.peers().find(p => p.peer === net.pl[i] && of(p).g === net.code) : null);
+/* heard from a moment ago: every phone speaks at least every 2.5 seconds */
+const fresh2 = p => p.sameTab || Date.now() - (p.at || 0) < 6000;
 /* in the room and awake */
 const here = i => {
   const p = peerAt(i);
-  return p && (p.sameTab || !of(p).zz) ? p : null;
+  return p && (p.sameTab || (!of(p).zz && fresh2(p))) ? p : null;
 };
 const fighting = () => !!net && !!net.id && !net.watch && !['lobby', 'over', 'menu'].includes(S.phase);
 window.tankStill = () => fighting() && (document.hidden || Date.now() - (net.at || Date.now()) > 2500);
@@ -55,8 +57,8 @@ window.tankStill = () => fighting() && (document.hidden || Date.now() - (net.at 
 const viewers = () => (room && net ? room.peers().filter(p => of(p).g === net.code && of(p).w) : []);
 /* the referee: first in line among those who play this battle and are awake. A phone that has just woken up catches up first */
 const referee = () => {
-  const f = folks().find(p => net.pl.includes(p.peer) && (p.sameTab ? !(net.back > 0) : !of(p).zz));
-  return !!f && f.sameTab;
+  const f = folks().find(p => net.pl.includes(p.peer) && (p.sameTab ? !(net.back > 0) : !of(p).zz && fresh2(p)));
+  return (!!f && f.sameTab) || (!net.watch && net.force === S.n);
 };
 
 const setHash = h => {
@@ -111,6 +113,8 @@ function online(code, pub = !code, watch = false) {
     fresh: false, // has seen the room before the battle began
     holes: [],
     met: new Set(),
+    force: -1, // the step in which the referee did not answer
+    dead: 0, // seconds without a connection
     late: 0,
     back: 0,
     at: 0,
@@ -310,6 +314,8 @@ function enter(st) {
     sent: '',
     holes: [],
     late: 0,
+    force: -1,
+    dead: 0,
     slow: -1,
     st, // so that people who come to watch can be told how it began
   });
@@ -771,6 +777,12 @@ function netTick(dt) {
   const live = room.ok(),
     ref = referee();
   let changed = false;
+  net.dead = live ? 0 : net.dead + dt;
+  if (net.dead > 40) {
+    leave();
+    say('No internet. The battle has ended', 4);
+    return;
+  }
   net.pl.forEach((q, i) => {
     if (i === net.me) return;
     const p = peerAt(i),
@@ -782,6 +794,9 @@ function netTick(dt) {
       changed = true;
       toast(name(i) + (left ? ' has left the battle' : ' was away too long'));
     } else if (was <= GRACE && net.miss[i] > GRACE && S.T[i].hp > 0 && !net.out.has(i)) toast(name(i) + ' is offline. The battle goes on');
+    /* in a duel nobody has to play alone: tell when it is won */
+    if (net.pl.length === 2 && net.miss[i] > GRACE + 3 && !net.out.has(i))
+      say(name(i) + ' is away. You win in ' + Math.max(1, Math.ceil(AWAY - net.miss[i])) + ' s', 0.6);
   });
   for (const p of others()) {
     const o = of(p).out;
@@ -807,7 +822,7 @@ function netTick(dt) {
   }
   if (demo || S.phase === 'guide') {
     net.prep += dt;
-    if (net.prep > PREP + 20) endGuide();
+    if (net.prep > PREP + 12) endGuide();
     return;
   }
   net.pl.forEach((q, i) => {
@@ -888,7 +903,7 @@ function netTick(dt) {
     if (S.clk && !S.tl && !net.hold) net.late += dt;
     else net.late = 0;
     if (net.out.has(S.turn) || net.miss[S.turn] > GRACE || net.late > 8) {
-      if (ref) {
+      if (ref || net.late > 16) {
         logShot({ skip: 1, by: S.turn });
         skip();
       }
