@@ -66,6 +66,7 @@ function hud() {
       b[1].append(m);
     }
     e.querySelector('u').style.width = (t.hp / t.max) * 100 + '%';
+    e.style.setProperty('--hp', (t.hp / t.max) * 100 + '%');
     e.classList.toggle('on', S.turn === i && S.phase !== 'over');
     e.classList.toggle('dead', t.hp <= 0);
     e.classList.toggle('aimed', crowd() && mine() && target(S.turn) === i);
@@ -76,7 +77,7 @@ function hud() {
 function fuelView() {
   const t = rider(),
     on = canRide();
-  $('fuel').firstElementChild.style.width = (on ? (t.fuel / FUEL) * 100 : 0) + '%';
+  $('fuel').firstElementChild.style.width = (on ? (t.fuel / fuelOf(t)) * 100 : 0) + '%';
 }
 function when() {
   const n = perMove();
@@ -489,23 +490,25 @@ function ending(w) {
 /* ===== loadouts: three saved sets of six shells for each player, picked while looking at the battlefield ===== */
 const MAX = 6,
   LET = ['A', 'B', 'C'],
-  BASE = () => [[4, 12, 11, 2, 9, 3], [7, 2, 5, 13, 14, 8], []];
-let decks = { ch: [(Math.random() * 5) | 0, 1], on: [0, 0], d: [BASE(), BASE()] },
+  BASE = () => (NEU ? [[4, 12, 2, 6, 3, 8], [7, 5, 13, 14, 9, 1], []] : [[4, 12, 11, 2, 9, 3], [7, 2, 5, 13, 14, 8], []]),
+  DKEY = NEU ? 'tankdecks2' : 'tankdecks';
+let decks = { ch: [(Math.random() * 5) | 0, 1], tk: [0, 0], on: [0, 0], d: [BASE(), BASE()] },
   seat = 0,
   look = null,
   full = false;
 try {
-  const o = JSON.parse(localStorage.getItem('tankdecks') || 'null');
+  const o = JSON.parse(localStorage.getItem(DKEY) || localStorage.getItem('tankdecks') || 'null');
   if (o && o.d && o.d.length === 2)
     decks = {
       ch: [0, 1].map(i => clamp((o.ch || [0, 1])[i] | 0, 0, 4)),
+      tk: [0, 1].map(i => clamp((o.tk || [0, 0])[i] | 0, 0, 3)),
       on: [0, 1].map(i => clamp(o.on[i] | 0, 0, 2)),
-      d: o.d.map(p => [0, 1, 2].map(j => [...new Set((p[j] || []).filter(k => k > 0 && k < 15))].slice(0, MAX))),
+      d: o.d.map(p => [0, 1, 2].map(j => [...new Set((p[j] || []).filter(k => k > 0 && k < 15))].slice(0, MAX)).map(trimDeck)),
     };
 } catch {}
 const keepDecks = () => {
   try {
-    localStorage.setItem('tankdecks', JSON.stringify(decks));
+    localStorage.setItem(DKEY, JSON.stringify(decks));
   } catch {}
 };
 /* choose one of two weapons to upgrade */
@@ -526,10 +529,18 @@ function upView() {
     .join('');
 }
 const cur = () => decks.d[seat][decks.on[seat]];
-function arm(i, list, ch) {
+function arm(i, list, ch, tk = 0) {
   const t = S.T[i];
   t.ch = clamp(ch | 0, 0, 4);
   list = list.filter(k => Number.isInteger(k) && k > 0 && k < 15).slice(0, MAX);
+  list = trimDeck(list);
+  if (NEU) {
+    const full2 = t.hp >= t.max;
+    t.tk = clamp(tk | 0, 0, TANKS.length - 1);
+    t.max = Math.round((S.R[i] || t).max * TANKS[t.tk].hp);
+    t.gd = TANKS[t.tk].gd;
+    t.hp = full2 ? t.max : Math.min(t.hp, t.max);
+  }
   t.deck = [0, ...list];
   t.ammo = GUNS.map((g, k) => (k === 0 ? 99 : list.includes(k) ? g.n : 0));
   t.armed = true;
@@ -556,10 +567,17 @@ function deckView() {
   $('dname').textContent = home ? 'Deck builder' : two() && !net ? name(seat) + ': your deck' : 'Your deck';
   $('dcount').textContent = d.length + ' / ' + MAX;
   $('dc2').textContent = home ? d.length + ' / ' + MAX + ' in deck' : '';
+  if (NEU) {
+    $('dcount').textContent = priceOf(d) + ' / ' + POINTS;
+    $('dc2').textContent = home ? 'Points ' + priceOf(d) + ' / ' + POINTS : '';
+    $('dc2').className = $('dcount').className = 'pts';
+    $('dtanks').hidden = solo;
+    if (!solo) $('dtanks').innerHTML = tankRow(seat);
+  }
   $('dtabs').innerHTML = decks.d[seat]
     .map(
       (q, j) =>
-        `<button type="button" data-i="${j}" class="${q.length ? '' : 'empty'}" aria-pressed="${j === decks.on[seat]}">${q.length ? 'Deck ' + LET[j] + (home && j === decks.on[seat] ? `<small>${q.length} / ${MAX}</small>` : '') : '+ New deck'}</button>`,
+        `<button type="button" data-i="${j}" class="${q.length ? '' : 'empty'}" aria-pressed="${j === decks.on[seat]}">${q.length ? 'Deck ' + LET[j] + (home && j === decks.on[seat] ? `<small>${NEU ? 'Points ' + priceOf(q) + ' / ' + POINTS : q.length + ' / ' + MAX}</small>` : '') : '+ New deck'}</button>`,
     )
     .join('');
   const put = (id, h) => {
@@ -574,7 +592,7 @@ function deckView() {
     'dslots',
     gunBtn(GUNS[0], 0, look === 0, true, 99).replace('class="card"', 'class="card lock"') +
       Array.from({ length: MAX }, (_, j) =>
-        d[j] ? gunBtn(GUNS[d[j]], d[j], look === d[j], true, GUNS[d[j]].n) : '<div class="slot" aria-hidden="true">+</div>',
+        d[j] ? deckCard(d[j], look === d[j], true, GUNS[d[j]].n) : '<div class="slot" aria-hidden="true">+</div>',
       ).join('') +
       `<button type="button" class="red" data-del="1" ${d.length ? '' : 'disabled'}>${bin}Delete</button>`,
   );
@@ -582,7 +600,7 @@ function deckView() {
     'dgrid',
     [...GUNS.keys()]
       .filter(i => i && i < 15 && !d.includes(i))
-      .map(i => gunBtn(GUNS[i], i, look === i, true, GUNS[i].n))
+      .map(i => deckCard(i, look === i, true, GUNS[i].n))
       .join(''),
   );
   $('dinfo').innerHTML = undo
@@ -592,9 +610,11 @@ function deckView() {
         (look
           ? d.includes(look)
             ? '<button type="button" class="red" id="put">Take out</button>'
-            : d.length < MAX
-              ? '<button type="button" id="put">Add</button>'
-              : '<button type="button" id="put" disabled>Deck full</button>'
+            : NEU && d.length < MAX && priceOf(d) + COST[look] > POINTS
+              ? '<button type="button" id="put" disabled>Too many points</button>'
+              : d.length < MAX
+                ? '<button type="button" id="put">Add</button>'
+                : '<button type="button" id="put" disabled>Deck full</button>'
           : '<button type="button" id="put" disabled>Always in</button>')
       : d.length
         ? 'Tap a card to try it.'
@@ -740,6 +760,12 @@ function heroView() {
     (q, j) =>
       `<button type="button" data-i="${j}" aria-pressed="${j === i}">${face(j, j === i ? 'happy' : 'normal')}<span translate="no">${q.n}</span></button>`,
   ).join('');
+  if (NEU) {
+    $('tanks').hidden = $('tinfo').hidden = false;
+    $('tanks').innerHTML = tankRow(0);
+    $('tinfo').textContent = TANKS[decks.tk[0]].t;
+    if (S.phase === 'menu' && S.T[0]) Object.assign(S.T[0], { tk: decks.tk[0], gd: TANKS[decks.tk[0]].gd });
+  }
   if ($('hemos').dataset.i !== i + (G ? 'g' : '')) {
     $('hemos').dataset.i = i + (G ? 'g' : '');
     $('hemos').innerHTML = emoRow(i);
@@ -792,8 +818,8 @@ function go() {
   const d = [...cur()];
   if (!d.length) return;
   const i = net ? net.me : seat;
-  arm(i, d, decks.ch[seat]);
-  if (net) send({ deck: { id: net.id, g: d, ch: decks.ch[seat] } });
+  arm(i, d, decks.ch[seat], decks.tk[seat]);
+  if (net) send({ deck: { id: net.id, g: d, ch: decks.ch[seat], tk: decks.tk[seat] } });
   else if (two()) {
     if (!seat) {
       pickDeck(1);
@@ -805,9 +831,11 @@ function go() {
       GUNS.map((_, k) => [Math.random(), k])
         .slice(1, 15)
         .sort((a, b) => a[0] - b[0])
-        .slice(0, MAX)
-        .map(q => q[1]),
+        .map(q => q[1])
+        .filter((k, _, l) => !NEU || trimDeck(l).slice(0, MAX).includes(k))
+        .slice(0, MAX),
       (decks.ch[0] + 1 + ((Math.random() * 4) | 0)) % 5,
+      (Math.random() * TANKS.length) | 0,
     );
   S.phase = 'x';
   /* the ammo screen comes by itself only before the very first battle */
@@ -1263,6 +1291,13 @@ function endGuide() {
     turn(true);
   } else view();
 }
+const deckCard = (i, sel, on, n) =>
+  gunBtn(GUNS[i], i, sel, on, n).replace(/<\/button>$/, NEU && i ? `<i class="cost">${COST[i]}</i></button>` : '</button>');
+const tankRow = s =>
+  TANKS.map(
+    (q, j) =>
+      `<button type="button" data-i="${j}" aria-pressed="${j === decks.tk[s]}">${G ? `<img alt="" src="${G.tank(j)}">` : ['⚙️', '🛡️', '🔩', '💨'][j]}<span>${q.k}</span></button>`,
+  ).join('');
 const gunBtn = (g, i, sel, on, n, lv = 0) =>
   G
     ? `<button type="button" class="card${lv ? ' lv' + lv : ''}" style="--c:${g.col}" data-i="${i}" aria-pressed="${sel}" ${on ? '' : 'disabled'}><img alt="" src="${G.icon(i)}"><em>${hurtText(i, lv)}</em>${lv ? `<i class="stars">${'★'.repeat(lv)}</i>` : ''}<span class="nm"><span>${g.k} </span><b>${n >= 99 ? '∞' : fa(n)}</b></span></button>`

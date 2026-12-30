@@ -485,7 +485,34 @@ function tank(t, i) {
     c.arc(j * 12.5 + Math.cos(t.roll * t.dir) * 2.3, -5.5 + Math.sin(t.roll * t.dir) * 2.3, 1.5, 0, 7);
     c.fill();
   }
+  if (NEU && !dead) {
+    c.fillStyle = '#8794a4';
+    c.strokeStyle = '#24241f';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    if (t.gd > 0) c.roundRect(38, -38, 6, 38, 3);
+    if (t.tk === 2) for (let j = -1; j < 2; j++) c.roundRect(j * 21 - 10, -14, 20, 12, 2);
+    if (t.tk === 3) c.roundRect(-42, -17, 10, 6, 2);
+    c.fill();
+    c.stroke();
+  }
   c.restore();
+}
+/* the life of a front shield: a small steel bar over the tank, only while there is one */
+function shieldBars(P) {
+  if (!NEU || dtry != null || ['menu', 'over', 'lobby', 'deck'].includes(S.phase)) return;
+  for (const t of S.T) {
+    if (!(t.gd > 0) || t.hp <= 0) continue;
+    const [u, v] = P(t.x, t.y + 112);
+    c.fillStyle = '#0b1f45';
+    c.beginPath();
+    c.roundRect(u - 22, v - 2, 44, 9, 4.5);
+    c.fill();
+    c.fillStyle = '#c9d4e0';
+    c.beginPath();
+    c.roundRect(u - 20, v, Math.max(4, (40 * t.gd) / TANKS[1].gd), 5, 2.5);
+    c.fill();
+  }
 }
 function draw3() {
   G.render(S, {
@@ -497,6 +524,7 @@ function draw3() {
     shells,
     parts,
     rings,
+    fxq,
     texts,
     trail,
     lastTrail,
@@ -603,6 +631,7 @@ function draw3() {
       c.roundRect(x, v, Math.max(4, (w * q.hp) / BASEHP), 7, 3.5);
       c.fill();
     }
+  shieldBars(P);
   if (dtry == null && crowd() && !['menu', 'over', 'lobby', 'deck'].includes(S.phase)) tags(P, z);
   if (S.phase === 'raid')
     for (const p of spots) {

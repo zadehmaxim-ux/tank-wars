@@ -230,7 +230,7 @@ const swap = i => {
   if (k >= 0) {
     d.splice(k, 1);
     sfx.take();
-  } else if (d.length < MAX && i) {
+  } else if (d.length < MAX && i && !(NEU && priceOf(d) + COST[i] > POINTS)) {
     d.push(i);
     sfx.add();
   } else sfx.no();
@@ -293,6 +293,14 @@ pick('hpics', i => {
   keepDecks();
   view();
 });
+const pickTank = i => {
+  decks.tk[seat] = i;
+  sfx.click();
+  keepDecks();
+  view();
+};
+pick('tanks', pickTank);
+pick('dtanks', pickTank);
 $('dgo').onclick = () => {
   sfx.go();
   go();
@@ -753,8 +761,10 @@ function boot() {
   S.wind = S.map === 5 ? 0 : 9;
   land();
   const po = new ResizeObserver(() => {
-    pad = $('panel').offsetHeight;
-    document.documentElement.style.setProperty('--pad', pad + 'px');
+    /* in a battle nothing but the buttons covers the ground, so the field reaches down behind them */
+    const free = !$('play').hidden || !$('guard').hidden;
+    pad = $('panel').offsetHeight * (free ? 0.62 : 1);
+    document.documentElement.style.setProperty('--pad', (free && G ? 0 : pad) + 'px');
   });
   po.observe($('panel'));
   const ro = new ResizeObserver(size);

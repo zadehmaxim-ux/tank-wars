@@ -1,6 +1,8 @@
 /* ===== languages: English, German, Persian, Russian, Chinese (simplified) =====
    The game itself is written in English. Everything that appears on the page passes through tr(), which looks the sentence up here,
    so a new text only needs a line in WORDS. {0} is a part that is translated as well, {=0} is a player's name and stays as it is. */
+const NEU = true, // the rules with points and four kinds of tank, see battle.js
+  TESTING = /\/test\//.test(location.pathname); // the test page keeps to itself
 const LANGS = { en: 'English', de: 'Deutsch', fa: 'فارسی', ru: 'Русский', zh: '中文' };
 let lang = 'en';
 try {
@@ -1088,6 +1090,43 @@ const WORDS = [
   ['Menu music on or off', 'Musik im Menü an oder aus', 'موسیقی منو روشن یا خاموش', 'Музыка в меню: вкл. или выкл.', '菜单音乐开关'],
   ['Battle music on or off', 'Musik im Kampf an oder aus', 'موسیقی نبرد روشن یا خاموش', 'Музыка в бою: вкл. или выкл.', '战斗音乐开关'],
   ['Effects on or off', 'Effekte an oder aus', 'افکت‌ها روشن یا خاموش', 'Эффекты: вкл. или выкл.', '音效开关'],
+  /* the new rules */
+  ['All-rounder', 'Allrounder', 'همه‌کاره', 'Универсал', '全能坦克'],
+  ['Shield tank', 'Schildpanzer', 'سپردار', 'Щитоносец', '盾牌坦克'],
+  ['Armoured tank', 'Stahlpanzer', 'زره‌پوش', 'Броневик', '装甲坦克'],
+  ['Scout tank', 'Flitzer', 'چابک', 'Разведчик', '侦察坦克'],
+  [
+    'No weakness, no special strength',
+    'Keine Schwäche, keine besondere Stärke',
+    'نه نقطهٔ ضعف دارد، نه قدرت خاص',
+    'Без слабых мест и без особой силы',
+    '没有弱点，也没有特长',
+  ],
+  [
+    'A shield in front weakens light shells until it breaks. Drives slowly',
+    'Ein Schild vorn schwächt leichte Geschosse, bis er bricht. Fährt langsam',
+    'سپر جلو گلوله‌های سبک را ضعیف می‌کند تا بشکند. آرام حرکت می‌کند',
+    'Щит спереди ослабляет лёгкие снаряды, пока не сломается. Ездит медленно',
+    '前方护盾减弱轻型炮弹，直到破碎。开得慢',
+  ],
+  [
+    'Light shells do less. Fire and lasers do more',
+    'Leichte Geschosse schaden weniger, Feuer und Laser mehr',
+    'گلوله‌های سبک کمتر و آتش و لیزر بیشتر آسیب می‌زنند',
+    'Лёгкие снаряды бьют слабее, огонь и лазеры сильнее',
+    '轻型炮弹伤害较低，火焰和激光伤害较高',
+  ],
+  [
+    'Drives far. Nets, seekers and triples do more',
+    'Fährt weit. Netz, Sucher und Drilling treffen ihn stärker',
+    'خیلی دور می‌رود، ولی تور، ردیاب و سه‌تایی به او بیشتر آسیب می‌زنند',
+    'Ездит далеко. Сеть, искатель и тройной наносят больше урона',
+    '跑得远，但网弹、追踪弹和三连弹伤害更大',
+  ],
+  ['Strong hit!', 'Starker Treffer!', 'ضربهٔ قوی!', 'Сильный удар!', '效果很强！'],
+  ['Weak hit', 'Schwacher Treffer', 'ضربهٔ ضعیف', 'Слабый удар', '效果较弱'],
+  ['Points {0}', 'Punkte {0}', 'امتیاز {0}', 'Очки {0}', '点数 {0}'],
+  ['Too many points', 'Zu viele Punkte', 'امتیاز کافی نیست', 'Не хватает очков', '点数不够'],
   /* the short words on the big faces */
   ['Munch!', 'Knusper!', 'خِرت خِرت!', 'Хрум!', '咔嚓！'],
   ['Boom!', 'Bumm!', 'بوم!', 'Бум!', '轰！'],

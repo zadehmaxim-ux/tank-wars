@@ -3644,3 +3644,403 @@ body.pro #fire:not(.rd) small,
     letter-spacing: -0.2px;
   }
 }
+
+/* new rules: points of a card, kinds of tank */
+.card .cost,
+.guns button .cost {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  z-index: 2;
+  width: 19px;
+  height: 19px;
+  border-radius: 50% 50% 50% 50% / 58% 58% 42% 42%;
+  background: #c03bf0;
+  box-shadow: 0 0 0 2px #2a0f45;
+  color: #fff;
+  font: 400 13px/19px var(--big);
+  text-align: center;
+}
+#tanks,
+#dtanks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+#tanks[hidden],
+#dtanks[hidden] {
+  display: none;
+}
+#tanks button,
+#dtanks button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 4px;
+  min-height: 44px;
+  font-size: 14px;
+}
+#tanks img,
+#dtanks img {
+  height: 40px;
+}
+#tinfo {
+  margin: 0;
+  color: var(--soft);
+  text-align: center;
+}
+
+/* ===== the battle screen: nothing but small pieces at the edges, the field and the sky show everywhere else ===== */
+.side,
+.crowd .side,
+.side.on,
+.crowd .side.on {
+  background: none;
+  box-shadow: none;
+  padding: 6px;
+  gap: 9px;
+}
+.side .bd {
+  flex: none;
+  padding: 0;
+}
+.side .bd i {
+  display: none;
+}
+.side b,
+.crowd .side b {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  font-size: 14px;
+  line-height: 1.15;
+  text-shadow: var(--out);
+}
+.side.r {
+  justify-content: flex-end;
+}
+.side.r b {
+  align-items: flex-end;
+}
+.side b span:first-child {
+  max-width: 104px;
+}
+.side b span:last-child {
+  font-size: 19px;
+  position: relative;
+}
+/* the health is a ring round the face */
+.av,
+.crowd .av {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.crowd .av {
+  width: 38px;
+  height: 38px;
+}
+.av::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: conic-gradient(var(--team) var(--hp, 100%), #0b1f45 0);
+  box-shadow:
+    0 0 0 2px var(--navy),
+    0 3px 7px #0007;
+}
+.r .av::before {
+  transform: scaleX(-1);
+}
+.side.on .av::before {
+  box-shadow:
+    0 0 0 2px var(--navy),
+    0 0 0 4.5px var(--sun),
+    0 0 14px 5px #ffd23f88;
+}
+.av .p3,
+.av svg {
+  position: relative;
+  border-radius: 50%;
+}
+.side em,
+.side.r em,
+.crowd .side em {
+  left: calc(100% + 6px);
+  right: auto;
+  bottom: auto;
+  top: 0;
+  transform: none;
+  font-size: 15px;
+  line-height: 19px;
+  padding: 0 7px;
+}
+.side.r em {
+  left: auto;
+  right: calc(100% + 6px);
+}
+.side.aimed::after {
+  border-radius: 40px;
+  inset: -2px;
+}
+.side.mine::after {
+  left: 40px;
+  bottom: -3px;
+}
+.side.r.mine::after {
+  right: 40px;
+}
+#wind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 12px;
+  border-radius: 16px;
+  background: #0b1f4599;
+  box-shadow: inset 0 0 0 1.5px #ffffff3d;
+}
+#wind b {
+  font-size: 16px;
+}
+#wind small:empty {
+  display: none;
+}
+body:not(.crowd):not(.drill) #clk {
+  top: max(9px, var(--st));
+  left: 190px;
+  margin: 0;
+  width: 46px;
+  height: 46px;
+}
+body:not(.crowd):not(.drill) #clk b {
+  width: 36px;
+  height: 36px;
+  font-size: 19px;
+}
+#snd {
+  top: 74px;
+  width: 38px;
+  height: 38px;
+}
+#snd svg {
+  width: 20px;
+}
+#msg,
+.crowd #msg {
+  top: 58px;
+}
+#panel:has(#play:not([hidden]))::before,
+#panel:has(#guard:not([hidden]))::before {
+  display: none;
+}
+#panel:has(#play:not([hidden])),
+#panel:has(#guard:not([hidden])) {
+  padding-bottom: max(8px, var(--sb));
+}
+/* left thumb: driving above, barrel below. Middle: power and shells. Right thumb: fire */
+#play {
+  max-width: 1000px;
+  grid-template-columns: 48px 52px 48px minmax(0, 1fr) 96px;
+  grid-template-rows: auto auto auto;
+  gap: 6px 0;
+  align-items: center;
+}
+#ride,
+#ride > div,
+#act {
+  display: contents;
+}
+#goL,
+#goR,
+#ride button {
+  grid-row: 1/3;
+  align-self: end;
+  min-height: 38px;
+  height: 38px;
+  padding: 0;
+}
+#goL {
+  grid-column: 1;
+  border-radius: 19px 0 0 19px;
+}
+#goR {
+  grid-column: 3;
+  border-radius: 0 19px 19px 0;
+}
+#fuel {
+  grid-area: 1/2/3/3;
+  align-self: end;
+  margin: 0;
+  height: 38px;
+  border-radius: 0;
+  background: #0b1f45c9;
+  box-shadow:
+    inset 0 1.5px 0 #ffe08a,
+    inset 0 -1.5px 0 #ffe08a;
+  overflow: hidden;
+}
+#fuel u {
+  position: absolute;
+  left: 6px;
+  top: 14px;
+  height: 10px;
+  max-width: calc(100% - 12px);
+  border-radius: 5px;
+}
+#aim,
+#guard .aim {
+  grid-template-columns: 48px 52px 48px;
+  background: #0b1f45c9;
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 1.5px #ffe08a;
+}
+#aim button,
+#guard .aim button {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+}
+#aim svg,
+#guard .aim svg {
+  width: 22px;
+}
+#deg,
+#gdeg {
+  font-size: 20px;
+}
+#goL,
+#goR,
+#aim button,
+#guard .aim button {
+  background: linear-gradient(#5aa2ff, #2257b8 60%, #1a4596);
+  box-shadow:
+    inset 0 0 0 1.5px #ffe08a,
+    inset 0 9px 9px -6px #ffffff8a,
+    0 3px 8px #0006;
+}
+#goL svg,
+#goR svg {
+  width: 20px;
+}
+#info {
+  grid-area: 1/4/2/5;
+  min-height: 17px;
+  margin: 0 14px;
+}
+#pow {
+  grid-area: 2/4/3/5;
+  height: 18px;
+  width: min(100% - 28px, 470px);
+  justify-self: center;
+  background: #0b1f45c9;
+  box-shadow:
+    inset 0 2px 4px #000a,
+    0 0 0 1.5px #ffe08a,
+    0 3px 8px #0006;
+}
+#guns {
+  grid-area: 3/4/4/5;
+  width: min(100% - 28px, 470px);
+  justify-self: center;
+}
+.hand .card {
+  min-height: 52px;
+  box-shadow:
+    inset 0 0 0 1.5px #ffffff66,
+    0 3px 8px #0007;
+}
+.hand .card[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 2px #fff,
+    0 0 0 2.5px var(--sun),
+    0 0 14px 3px #ffd23f99;
+}
+#fire {
+  grid-area: 1/5/4/6;
+  width: 92px;
+  height: 92px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  align-self: end;
+  justify-self: end;
+  font-size: 23px;
+  background: radial-gradient(circle at 50% 28%, #ffa777, #f04a26 48%, #b51f0c);
+  box-shadow:
+    inset 0 0 0 2px #ffe08a,
+    inset 0 -9px 12px -5px #7d1205,
+    0 0 0 3px #0b1f45,
+    0 5px 12px #0008;
+}
+#fire small {
+  font-size: 10px;
+  line-height: 1.1;
+}
+#guard .row {
+  grid-template-columns: 148px 1fr;
+}
+#flak {
+  justify-self: end;
+  width: 190px;
+  height: 58px;
+  font-size: 23px;
+}
+@media (max-width: 720px) {
+  #play {
+    grid-template-columns: 42px 42px 42px minmax(0, 1fr) 80px;
+  }
+  #aim,
+  #guard .aim {
+    grid-template-columns: 42px 42px 42px;
+  }
+  #aim button,
+  #guard .aim button {
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
+  }
+  #deg,
+  #gdeg {
+    font-size: 17px;
+  }
+  #fire {
+    width: 78px;
+    height: 78px;
+    font-size: 19px;
+  }
+  #guns,
+  #pow {
+    width: calc(100% - 14px);
+  }
+}
+#aim {
+  grid-area: 3/1/4/4;
+}
+#guard .row {
+  justify-content: space-between;
+}
+#guard {
+  max-width: 1000px;
+}
+.side b span:first-child {
+  max-width: 158px;
+}
+body:not(.crowd):not(.drill) #clk {
+  left: 232px;
+}
+.crowd #snd {
+  top: 126px;
+}
+.crowd #clk {
+  top: 42px !important;
+}
+.crowd #msg {
+  top: 92px;
+}
+.drill #hudR .side,
+#trs {
+  pointer-events: auto;
+}

@@ -243,7 +243,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.115,.07),wear*.75*smoothstep(.52
         (MC[key] = rim(
           new T.MeshStandardMaterial({
             color: col,
-            roughness: o.r ?? 0.45,
+            roughness: o.r ?? 0.62,
             metalness: o.m ?? 0,
             emissive: o.e || '#000',
             emissiveIntensity: o.ei ?? 1,
@@ -251,7 +251,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.115,.07),wear*.75*smoothstep(.52
             opacity: o.t || 1,
             flatShading: !!o.f,
           }),
-          o.rim ?? 0.5,
+          (o.rim ?? 0.4) * 0.5,
           o.w ?? WEAR,
           o.camo ?? 0,
         ))
@@ -259,8 +259,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.115,.07),wear*.75*smoothstep(.52
     };
   const vc = rim(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }), 0.35, 0.6),
     vcf = rim(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), 0.2, 0.75);
-  const GOLD = ['#e0a63a', { r: 0.3, m: 0.9, w: 0.35, e: '#5a3400', ei: 0.35 }],
-    STEEL = ['#aab2bb', { r: 0.32, m: 0.9, w: 0.5 }],
+  const GOLD = ['#b48a3e', { r: 0.42, m: 0.85, w: 0.6 }],
+    STEEL = ['#8d949b', { r: 0.42, m: 0.85, w: 0.65 }],
     DARK = ['#2a2c30', { r: 0.7, m: 0.2, w: 0.7 }];
   /* ---- shapes */
   const GC = {},
@@ -1005,10 +1005,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.115,.07),wear*.75*smoothstep(.52
 
   /* ================= tank ================= */
   const TEAM = [
-    ['#1fc3b0', '#0f8a80', '#0a5e58'],
-    ['#ff6a3d', '#d23f1c', '#962a10'],
-    ['#9a6bff', '#6a3fd0', '#472a91'],
-    ['#ffd02e', '#dd9a0b', '#9a6604'],
+    ['#5f7a5c', '#46603f', '#33452f'],
+    ['#96503a', '#7a3a28', '#52271b'],
+    ['#66698f', '#4b4e73', '#343650'],
+    ['#b3904c', '#8e6f35', '#614a22'],
   ];
   function makeTank(i) {
     const g = new T.Group(),
@@ -1022,14 +1022,15 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.115,.07),wear*.75*smoothstep(.52
       add(g, belt, DARK, [0, 8, z]);
       for (let q = 0; q < 5; q++) {
         const w = grp(g, [-24 + q * 12, 7.6, z + Math.sign(z) * 4.6]);
-        add(w, cyl(5, 5, 2.4, 20), ['#6f7885', { r: 0.35, m: 0.4 }], [0, 0, 0], [PI / 2, 0, 0]);
-        add(w, cyl(2.2, 2.2, 3.4, 14), GOLD, [0, 0, 0], [PI / 2, 0, 0]);
-        for (let k = 0; k < 4; k++)
-          add(w, box(1, 1, 1, 0.2), ['#30343e'], [Math.cos(k * 1.57) * 3.6, Math.sin(k * 1.57) * 3.6, Math.sign(z) * 1.2]);
+        add(w, cyl(5.1, 5.1, 3, 24), ['#1f2022', { r: 0.95, w: 0.5 }], [0, 0, 0], [PI / 2, 0, 0]);
+        add(w, cyl(3.9, 3.9, 3.5, 24), b, [0, 0, 0], [PI / 2, 0, 0]);
+        add(w, cyl(1.5, 1.8, 4.6, 14), DARK, [0, 0, 0], [PI / 2, 0, 0]);
+        for (let k = 0; k < 6; k++)
+          add(w, cyl(0.45, 0.45, 4, 8), STEEL, [Math.cos(k * 1.047) * 2.8, Math.sin(k * 1.047) * 2.8, 0], [PI / 2, 0, 0]);
         w.userData.wheel = 1;
       }
     }
-    const pads = new T.InstancedMesh(box(4.4, 2.2, 10.4, 0.5), mat('#454a57', { r: 0.6 }), 60);
+    const pads = new T.InstancedMesh(box(4.4, 2.2, 10.4, 0.5), mat('#4b4640', { r: 0.6, m: 0.6, w: 0.9 }), 60);
     pads.castShadow = true;
     g.add(pads);
     const s = new T.Shape();
@@ -1048,9 +1049,17 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.115,.07),wear*.75*smoothstep(.52
       add(g, box(8, 3.4, 11.5, 1), b, [-36, 14.8, z], [0, 0, 0.75]);
     }
     add(g, box(12, 5, 9, 1.2), d, [-20, 21.6, 14.5]);
-    add(g, box(9, 4, 8, 1), ['#7a5a34'], [-5, 21.4, 15]);
-    add(g, sph(2.8), ['#fff2b0', { e: '#ffd23f', ei: 1 }], [32, 20.5, 9.5]);
-    add(g, tor(2.9, 0.8), GOLD, [32.5, 20.5, 9.5], [0, PI / 2, 0]);
+    /* canisters, a tow rope, a spare track, tools and lamps: what a real tank carries on its outside */
+    for (const x of [-7, -2.6]) add(g, box(3.6, 7, 4.6, 0.7), ['#5b5a3c', { r: 0.7, w: 0.8 }], [x, 22.6, 16]);
+    add(g, box(12, 2.6, 3.2, 1.2), ['#6b5d44', { r: 0.95, w: 0.6 }], [8, 20.6, 17.6]);
+    add(g, cap(0.55, 17), ['#7a6242', { r: 0.9 }], [12, 20.2, 14.4], [0, 0, PI / 2]);
+    for (let q = 0; q < 4; q++)
+      add(g, box(4.2, 2, 9, 0.5), ['#4b4640', { r: 0.6, m: 0.6, w: 0.9 }], [29.5 + q * 1.2, 22.4 - q * 3.6, -4], [0, 0, -1.25]);
+    for (const z of [-9.5, 9.5]) {
+      add(g, cyl(2.3, 1.8, 2.4, 16), DARK, [31.6, 20.8, z], [0, 0, -PI / 2]);
+      add(g, cyl(1.9, 1.9, 0.5, 16), ['#e9e4cf', { r: 0.15, e: '#6b6040', ei: 0.4 }], [32.9, 20.8, z], [0, 0, -PI / 2]);
+    }
+    for (let q = 0; q < 4; q++) add(g, box(1.1, 0.8, 17, 0.2), DARK, [-28 + q * 2.4, 25.4, 0]);
     for (const z of [-6, 6]) {
       add(g, cyl(2.1, 2.1, 11, 14), ['#59606d', { r: 0.35, m: 0.4 }], [-33, 27, z], [0, 0, 0.35]);
       add(g, cyl(2.6, 2.6, 2.4, 14), DARK, [-35, 32, z], [0, 0, 0.35]);
@@ -1059,23 +1068,35 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.115,.07),wear*.75*smoothstep(.52
     add(tu, cyl(15, 16.5, 3, 28), d, [0, 1, 0]);
     add(tu, box(33, 12.5, 25, 4.6), a, [-1, 8, 0]);
     add(tu, box(12, 9.5, 18, 3), b, [-17, 7.6, 0]);
-    add(tu, tor(8.8, 1.3), GOLD, [-8, 14.6, 0], [PI / 2, 0, 0]);
+    add(tu, tor(8.8, 1.1), b, [-8, 14.6, 0], [PI / 2, 0, 0]);
     add(tu, cyl(7.8, 7.8, 1, 24), DARK, [-8, 14.2, 0]);
-    add(tu, star(5.4, 1.6), GOLD, [-3, 8, 12.8]);
-    for (const x of [-14, 11]) add(tu, sph(1), GOLD, [x, 12, 12]);
+    add(tu, star(4.6, 0.25), ['#d9d6c8', { r: 0.95, w: 0.9 }], [-3, 8, 12.6]);
+    for (const x of [-14, -11, 8, 11]) for (const y of [3.6, 12.6]) add(tu, sph(0.5, 8, 6), STEEL, [x, y, 12.3]);
+    /* smoke launchers and a machine gun on the roof */
+    for (let q = 0; q < 3; q++) add(tu, cyl(1.15, 1.15, 5, 12), DARK, [10 + q * 1.6, 13.2, 9.6 - q * 0.5], [0.3, 0, -0.9]);
+    const mg = grp(tu, [6, 17, -7], [0, 0, 0.08]);
+    add(mg, box(9, 2.2, 2, 0.4), DARK, [0, 1.4, 0]);
+    add(mg, cap(0.45, 11), STEEL, [9, 1.6, 0], [0, 0, PI / 2]);
+    add(mg, box(3, 2.6, 2.4, 0.3), ['#5b5a3c', { r: 0.7 }], [-0.5, 0.6, 2]);
+    add(mg, cyl(0.5, 0.9, 4, 8), DARK, [0, -1, 0]);
     const lid = grp(tu, [-17, 15, 0], [0, 0, 0.5]);
     add(lid, cyl(7.6, 7.6, 2, 24), b, [-1, 5.5, 0], [0, 0, PI / 2 - 0.2]);
     const mast = grp(tu, [-17, 12, -9]);
     add(mast, cap(0.35, 26), STEEL, [0, 13, 0]);
-    const flag = add(mast, box(12, 7, 0.7, 0.2), a, [-6.5, 23, 0]);
+    const flag = add(mast, box(12, 7, 0.7, 0.2), [['#1fb5a4', '#e2532c', '#8a62e8', '#eebd22'][i], { r: 0.9 }], [-6.5, 23, 0]);
     const gun = grp(g, [0, 33 / 1.66, 0]);
     const tube = grp(gun);
-    add(gun, sph(7.4), b, [7, 0, 0], [0, 0, 0], [1, 1, 1.1]);
-    add(tube, cyl(4, 4.6, 24, 22), a, [19, 0, 0], [0, 0, PI / 2]);
-    add(tube, cyl(5.3, 5.3, 2.4, 22), GOLD, [14, 0, 0], [0, 0, PI / 2]);
-    add(tube, cyl(6.2, 5.5, 8, 22), b, [33, 0, 0], [0, 0, PI / 2]);
-    add(tube, tor(5, 1.2), GOLD, [37, 0, 0], [0, PI / 2, 0]);
-    add(tube, cyl(3.6, 3.6, 1, 20), ['#0b0c10', { r: 1, rim: 0 }], [37.1, 0, 0], [0, 0, PI / 2]);
+    add(gun, box(8.5, 9.6, 13, 2.6), b, [8.5, 0, 0]);
+    add(gun, cyl(1, 1, 3.4, 12), DARK, [13, 0.6, 4.4], [0, 0, PI / 2]);
+    /* a long slim barrel that gets thinner, with a sleeve, a bulge for the fumes and a muzzle brake with openings */
+    add(tube, cyl(3.5, 4, 9, 24), b, [15, 0, 0], [0, 0, PI / 2]);
+    add(tube, cyl(2.35, 2.9, 19, 24), a, [26, 0, 0], [0, 0, PI / 2]);
+    add(tube, cyl(3.3, 3.3, 5.4, 24), a, [24.5, 0, 0], [0, 0, PI / 2]);
+    for (const x of [21.6, 27.4]) add(tube, tor(3.1, 0.32), DARK, [x, 0, 0], [0, PI / 2, 0]);
+    add(tube, cyl(3.5, 3, 6.4, 24), DARK, [35, 0, 0], [0, 0, PI / 2]);
+    for (const z of [-1, 1])
+      for (const x of [33.7, 36.2]) add(tube, box(1.3, 2.6, 1.2, 0.3), ['#050505', { r: 1, rim: 0, w: 0 }], [x, 0, z * 2.9]);
+    add(tube, cyl(2.2, 2.2, 0.6, 20), ['#050505', { r: 1, rim: 0, w: 0 }], [38.1, 0, 0], [0, 0, PI / 2]);
     /* frozen: a clear block of ice around the tank, with icicles */
     const ice = grp(g, [0, 0, 0]);
     {
@@ -1090,19 +1111,31 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.115,.07),wear*.75*smoothstep(.52
         flatShading: true,
         depthWrite: false,
       });
-      for (const [x, y, z, a, b2, c, q] of [
-        [0, 22, 0, 40, 24, 24, 0.2],
-        [-24, 14, 8, 20, 18, 18, 0.7],
-        [24, 14, -4, 22, 17, 18, 1.4],
-        [-4, 38, 0, 18, 16, 15, 0.5],
-      ]) {
+      im.color.set('#cfeaf6');
+      im.emissive.set('#3f7c9c');
+      im.emissiveIntensity = 0.16;
+      im.opacity = 0.62;
+      im.roughness = 0.2;
+      /* rough blocks at the foot, a crust over the hull and sharp crystals growing out of it */
+      for (let q = 0; q < 17; q++) {
+        const r = Math.sin(q * 12.9 + 4) * 0.5 + 0.5,
+          a = -34 + q * 4.2,
+          crust = q % 3 === 0,
+          m = new T.Mesh(crust ? memo('iceg', () => new T.IcosahedronGeometry(1, 1)) : memo('icec', () => new T.ConeGeometry(1, 1, 5)), im);
+        m.position.set(a, crust ? 9 + r * 14 : 15 + r * 9, crust ? 9 : 17 + r * 6);
+        if (crust) m.scale.set(12 + r * 6, 10 + r * 5, 13);
+        else m.scale.set(4 + r * 3.4, 22 + r * 21, 4 + r * 3);
+        m.rotation.set(0.12, 0, -a * 0.009 + (r - 0.5) * 0.35);
+        ice.add(m);
+      }
+      for (let q = 0; q < 6; q++) {
         const m = new T.Mesh(
-          memo('iceg', () => new T.IcosahedronGeometry(1, 0)),
+          memo('icec', () => 0),
           im,
         );
-        m.position.set(x, y, z);
-        m.scale.set(a, b2, c);
-        m.rotation.set(q, q * 2, q);
+        m.scale.set(1.5, 9 + ((q * 7) % 6), 1.5);
+        m.position.set(12 + q * 5.6, 26 - q * 0.6, 9);
+        m.rotation.set(PI, 0, 0);
         ice.add(m);
       }
       ice.visible = false;
@@ -1130,11 +1163,93 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.115,.07),wear*.75*smoothstep(.52
       for (let q = 0; q < 4; q++) add(plate, box(15, 13, 2.4, 0.8), ['#7f8b99', { r: 0.35, m: 0.8 }], [-25 + q * 16.6, 13, z]);
     add(plate, box(3, 13, 30, 0.8), ['#7f8b99', { r: 0.35, m: 0.8 }], [38, 17, 0], [0, 0, 0.35]);
     shield.visible = mirror.visible = plate.visible = false;
-    const net = grp(g, [0, -2, 0]);
-    for (let q = 0; q < 6; q++)
-      add(net, tor(46, 0.75, PI), ['#fff2cf', { r: 0.8, e: '#5a4a20', ei: 0.3 }], [0, 0, 0], [0, (q * PI) / 6, 0]);
-    for (const y of [10, 24, 36]) add(net, tor(Math.sqrt(46 * 46 - y * y), 0.7), ['#fff2cf', { r: 0.8 }], [0, y, 0], [PI / 2, 0, 0]);
+    /* a real net: knotted ropes that lie over turret and hull and hang down to the ground, with weights on the edge */
+    const net = grp(g);
+    {
+      const m = new T.Mesh(
+        memo('netg', () => {
+          const P = [],
+            N = [],
+            X = [],
+            over = (a, b2) => {
+              const r = Math.max(Math.abs(a), Math.abs(b2)),
+                sag = Math.sin(a * 17 + b2 * 5) * Math.sin(b2 * 13 - a * 4) * 1.5,
+                top = Math.max(0, 1 - Math.hypot(a * 1.9 + 0.1, b2 * 1.5) ** 3) * 21; // the turret under it
+              return new T.Vector3(a * 53 + sag, Math.max(1, 27 * Math.pow(Math.max(0, 1 - r ** 6), 0.6) + top + sag), b2 * 33 + sag * 0.6);
+            },
+            v = new T.Vector3(),
+            w = new T.Vector3(),
+            up = new T.Vector3(0, 1, 0);
+          const rope = pts => {
+            const o = P.length / 3;
+            pts.forEach((p, i) => {
+              v.subVectors(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(0, i - 1)]).normalize();
+              w.crossVectors(v, up).normalize();
+              const q = new T.Vector3().crossVectors(w, v);
+              for (let e = 0; e < 4; e++) {
+                const c = Math.cos((e * PI) / 2),
+                  d = Math.sin((e * PI) / 2),
+                  n = new T.Vector3().addScaledVector(w, c).addScaledVector(q, d);
+                P.push(p.x + n.x * 0.62, p.y + n.y * 0.62, p.z + n.z * 0.62);
+                N.push(n.x, n.y, n.z);
+              }
+              if (i)
+                for (let e = 0; e < 4; e++) {
+                  const a = o + (i - 1) * 4 + e,
+                    b3 = o + (i - 1) * 4 + ((e + 1) % 4);
+                  X.push(a, b3, a + 4, b3, b3 + 4, a + 4);
+                }
+            });
+          };
+          for (let c = -1.8; c <= 1.81; c += 0.2)
+            for (const y of [1, -1]) {
+              const lo = Math.max(-1, c - 1),
+                hi = Math.min(1, c + 1);
+              rope([...Array(25)].map((_, i) => over(lo + ((hi - lo) * i) / 24, y * (c - lo - ((hi - lo) * i) / 24))));
+            }
+          const q = new T.BufferGeometry();
+          q.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+          q.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
+          q.setIndex(X);
+          return q;
+        }),
+        new T.MeshStandardMaterial({ color: '#c8b48a', roughness: 0.95, side: T.DoubleSide }),
+      );
+      m.castShadow = true;
+      net.add(m);
+      for (let q = 0; q < 9; q++) add(net, sph(2.1), ['#4b5058', { r: 0.5, m: 0.7 }], [-52 + q * 13, 1.5, 33 + Math.sin(q * 3) * 1.2]);
+    }
+    /* the kinds of tank: a big shield in front, thick plates all round, or light and small with long aerials */
+    const kitS = grp(g, [45, 0, 0], [0, 0, 0.12]),
+      kitA = grp(g),
+      kitF = grp(g),
+      IRON = ['#8794a4', { r: 0.35, m: 0.75 }];
+    for (const z of [-9, 9]) add(kitS, box(18, 3.4, 3.4, 1), STEEL, [-9, 17, z]);
+    add(kitS, box(4.6, 40, 46, 2.2), a, [2, 25, 0]);
+    add(kitS, box(2, 34, 5, 0.8), IRON, [5, 25, 0]);
+    for (const y of [9, 25, 41]) add(kitS, box(2, 4, 42, 0.8), IRON, [5, y, 0]);
+    for (const y of [9, 41]) for (const z of [-17, 17]) add(kitS, sph(1.9), GOLD, [6.4, y, z]);
+    add(kitS, star(8, 2), GOLD, [6.6, 25, 0], [0, PI / 2, 0]);
+    for (const z of [-22, 22]) for (let q = 0; q < 3; q++) add(kitA, box(22, 15, 3.4, 1), IRON, [-24 + q * 23.4, 12, z]);
+    for (const z of [-13.6, 13.6]) add(kitA, box(26, 10, 3, 1), IRON, [-1, 33, z]);
+    add(kitA, box(4, 13, 32, 1), IRON, [37, 19, 0], [0, 0, 0.5]);
+    for (const z of [-22, 22]) for (let q = 0; q < 3; q++) add(kitA, sph(1.3), GOLD, [-24 + q * 23.4, 16, z + Math.sign(z) * 2]);
+    for (const z of [-9, 9]) {
+      add(kitF, cap(0.45, 30), STEEL, [-27, 40, z], [0, 0, 0.28]);
+      add(kitF, sph(1.7), ['#ff5a3c', { e: '#ff5a3c', ei: 0.7 }], [-31.5, 55.5, z]);
+      add(kitF, cyl(3.4, 4.6, 15, 16), IRON, [-40, 19, z], [0, 0, PI / 2]);
+      add(kitF, cyl(2.8, 2.8, 1, 16), ['#ff9a3c', { e: '#ff7a1c', ei: 1 }], [-48, 19, z], [0, 0, PI / 2]);
+    }
+    const kit = (k, life) => {
+      kitS.visible = k === 1 && life > 0;
+      kitS.rotation.z = life < 0.35 ? -0.22 : life < 0.7 ? -0.04 : 0.12; // it hangs lower with every hit
+      kitA.visible = k === 2;
+      kitF.visible = k === 3;
+      g.scale.setScalar(k === 3 ? 1.42 : 1.66);
+    };
+    kit(0, 0);
     return {
+      kit,
       g,
       pads,
       tu,
@@ -1146,7 +1261,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.115,.07),wear*.75*smoothstep(.52
       mirror,
       plate,
       flag,
-      seat: grp(tu, [-8, 27, 0], [0, 0.75, 0], 8.2),
+      seat: grp(tu, [-8, 27, 0], [0, 0.75, 0], 7),
       ch: -1,
       who: null,
       wheels: g.children.filter(o => o.userData.wheel),
@@ -1292,10 +1407,11 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
     const m = MAPS[mapI],
       top = new T.Color(m.top),
       top2 = top.clone().multiplyScalar(0.8),
-      lip = top.clone().lerp(new T.Color('#fffbe0'), 0.16),
+      lip = top.clone().lerp(new T.Color('#c9b98a'), 0.14),
       s1 = new T.Color(m.soil[0]),
       s2 = new T.Color(m.soil[1]),
       burn = new T.Color(m.soil[0]).multiplyScalar(0.5),
+      coal = new T.Color('#120f0d'),
       c = new T.Color(),
       farC = new T.Color(m.far[1]);
     const G0 = [];
@@ -1322,6 +1438,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
         const x = CX(i),
           k = (r * NC + i) * 3,
           dug = Math.min(1, Math.max(0, (base[i] - G0[i]) / 14)) * (z > -90 ? 1 : 0),
+          black = burnt.reduce((v, [a, q]) => Math.max(v, 1 - Math.hypot((x - a) / (q * 1.15), (z + 5) / (q * 1.3))), 0),
           y = dy < -1000 ? -1500 : heightAt(x, z) + dy + (isTop && z < -60 ? 0 : 0);
         TP[k] = x + (dy < -20 && dy > -1000 ? Math.sin(x * 0.05 + dy) * 3 : 0);
         TP[k + 1] = y;
@@ -1331,12 +1448,14 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
           if (r >= 11 && r <= 14) c.lerp(lip, r === 12 || r === 13 ? 0.75 : 0.4);
           if (z < -300) c.lerp(farC, sm(-300, -900, z) * 0.55);
           c.lerp(burn, dug * 0.92);
+          c.lerp(coal, Math.min(0.78, Math.max(0, black * 1.5)));
         } else {
           const t = dy === -8 ? 0 : dy === -24 ? 0.18 : dy === -60 ? 0.45 : dy === -130 ? 0.75 : 1;
           c.copy(s1).lerp(s2, t);
           if (dy === -8) c.multiplyScalar(0.62);
           else c.multiplyScalar(0.96 + 0.09 * Math.sin(x * 0.05 + dy));
           c.lerp(burn, dug * 0.35);
+          if (dy === -8 || dy === -24) c.lerp(coal, Math.min(0.6, Math.max(0, black)));
         }
         TC[k] = c.r;
         TC[k + 1] = c.g;
@@ -1361,7 +1480,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       tuftAt.forEach(([x, z, s, a], i) => {
         o.position.set(x, gyF(x) - 0.5, z);
         o.rotation.set(0, a, 0);
-        o.scale.setScalar(s);
+        o.scale.setScalar(z > -90 && G0 && gyF(x) < G0[Math.max(0, Math.min(NC - 1, Math.round((x - X0) / SX)))] - 5 ? 0 : s); // no grass in a crater
         o.updateMatrix();
         tufts.setMatrixAt(i, o.matrix);
       });
@@ -1437,7 +1556,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       ['#1f93f2', '#d6f5e4'],
       ['#080b2e', '#4a359c'],
     ],
-    TOP = ['#7d8f3a', '#7d7884', '#d39a55', '#e8f0fa', '#4f8a2a', '#9ea1ac'],
+    TOP = ['#6c7540', '#6f6a6c', '#b98c58', '#dfe6ec', '#4d6b30', '#8f9198'],
     SOIL = [
       ['#7d5a3c', '#46301f'],
       ['#625a75', '#2f2a45'],
@@ -1663,7 +1782,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
             add(
               q,
               cap(5, 14),
-              k % 2 ? '#d9b574' : '#c49a58',
+              k % 2 ? '#9a8a63' : '#877750',
               [((k % 4) - 1.5) * 18 + (k > 3 ? 9 : 0) - (k > 7 ? 0 : 0), 5 + (k > 7 ? 20 : k > 3 ? 10 : 0), 0],
               [0, 0, PI / 2],
             );
@@ -1871,7 +1990,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
                 add(
                   q,
                   sph(1, 14, 10),
-                  (r + k + z / 24) % 2 ? '#e8c582' : '#cfa35f',
+                  (r + k + z / 24) % 2 ? '#a08f68' : '#8a7a57',
                   [(k - (n - 1) / 2) * (b.w / 2.3), 4.5 + r * 9, z + (r % 2 ? 9 : 0)],
                   [0, 0.1 * k, 0],
                   [b.w / 3.3, 5.6, 13.5],
@@ -1888,7 +2007,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
               add(
                 q,
                 box(b.w + 3 + ((r + k) % 2), 8.6, 14.5, 1.3),
-                two2 ? ['#b9bccb', '#a1a5b8', '#cdd0dc'][(r * 3 + k + 9) % 3] : ['#d9684a', '#c4523a', '#e8805c'][(r * 3 + k + 9) % 3],
+                two2 ? ['#b9bccb', '#a1a5b8', '#cdd0dc'][(r * 3 + k + 9) % 3] : ['#8c4f3c', '#7a4233', '#9c6250'][(r * 3 + k + 9) % 3],
                 [0, 4.3 + r * 9.5, k * 15 + (r % 2 ? 7 : 0) - 3],
               );
             }
@@ -1962,19 +2081,42 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
   }
   function plateMesh(w) {
     const g = new T.Group(),
-      NV = ['#0d1f47', { r: 0.6 }];
-    add(g, box(w + 7, 29, 46, 4), NV, [0, 0, -4]);
-    add(g, box(w, 22, 50, 5), ['#ffffff', { r: 0.25, rim: 0.5 }]);
-    add(g, box(w - 14, 5, 52, 2), ['#28e0ff', { e: '#00b4e0', ei: 1 }], [0, -10, 0]);
-    for (let x = -w / 2 + 18; x < w / 2 - 8; x += 30)
-      add(g, box(12, 17, 2, 0.5), ['#ff5a1f', { r: 0.35, e: '#c22b00', ei: 0.35 }], [x, 1.5, 25], [0, 0, -0.5]);
+      FR = ['#3f454a', { r: 0.5, m: 0.7, w: 0.9 }],
+      PL = ['#6b726c', { r: 0.55, m: 0.55, w: 1, camo: 0.35 }],
+      YE = ['#c79a24', { r: 0.6, w: 0.95 }],
+      BK = ['#1d1e1f', { r: 0.8, w: 0.6 }];
+    /* a steel lifting platform: girders, riveted plates, a worn warning stripe and four rotors */
+    for (const z of [-20, 20]) for (const y of [-9, 9]) add(g, box(w, 3.6, 4, 0.5), FR, [0, y, z]);
+    const n = Math.max(2, Math.round(w / 30));
+    for (let q = 0; q < n; q++) {
+      const x = -w / 2 + (w * (q + 0.5)) / n;
+      add(g, box(w / n - 1.6, 15.5, 36, 0.8), PL, [x, 0, 0]);
+      for (const [a, b] of [
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+      ])
+        add(g, sph(0.9, 8, 6), FR, [x + a * (w / n / 2 - 4), b * 5, 18.4]);
+    }
+    for (let q = 0; q <= n; q++) add(g, box(2.6, 17, 42, 0.4), FR, [-w / 2 + (w * q) / n, 0, 0]);
+    for (let x = -w / 2 + 4, q = 0; x < w / 2 - 2; x += 8, q++) add(g, box(7.6, 3.4, 1, 0.2), q % 2 ? YE : BK, [x, -9, 22.4], [0, 0, 0]);
+    add(g, box(w - 6, 1.4, 44, 0.4), FR, [0, 11.4, 0]);
     const pr = [];
     for (const x of [-1, 1]) {
-      add(g, cyl(4, 6, 15, 14), NV, [x * (w / 2 - 20), 17, 0]);
-      add(g, sph(5), ['#ff4b3a', { r: 0.2 }], [x * (w / 2 - 20), 27, 0]);
-      const p = grp(g, [x * (w / 2 - 20), 25, 0]);
-      for (let q = 0; q < 3; q++)
-        add(p, box(30, 2, 7, 0.6), ['#dfe9f7', { r: 0.4 }], [Math.cos(q * 2.09) * 15, 0, Math.sin(q * 2.09) * 15], [0.25, -q * 2.09, 0]);
+      add(g, cyl(4.6, 6.4, 11, 18), FR, [x * (w / 2 - 20), 16, 0]);
+      add(g, cyl(2, 2, 6, 12), STEEL, [x * (w / 2 - 20), 24, 0]);
+      add(g, sph(1.5, 10, 8), ['#ff3a2a', { e: '#ff2a18', ei: 1.2 }], [x * (w / 2 - 3), 13.6, 18]);
+      const p = grp(g, [x * (w / 2 - 20), 26.5, 0]);
+      add(p, sph(2.8), FR, [0, 0, 0], [0, 0, 0], [1, 0.6, 1]);
+      for (let q = 0; q < 4; q++)
+        add(p, box(24, 0.8, 4, 0.3), BK, [Math.cos(q * 1.571) * 13, 0, Math.sin(q * 1.571) * 13], [0.2, -q * 1.571, 0]);
+      const m = new T.Mesh(
+        new T.CircleGeometry(25, 32),
+        new T.MeshBasicMaterial({ color: '#20242a', transparent: true, opacity: 0.13, depthWrite: false, side: T.DoubleSide }),
+      );
+      m.rotation.x = -PI / 2;
+      p.add(m);
       pr.push(p);
     }
     g.userData.pr = pr;
@@ -1984,31 +2126,15 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
   plane.scale.setScalar(34);
   plane.visible = false;
   scene.add(plane);
-  const NP = 520,
-    pg = new T.PlaneGeometry(2.9, 2.9),
-    puffs = new T.InstancedMesh(
-      pg,
-      new T.MeshBasicMaterial({
-        map: smokeTex,
-        transparent: true,
-        depthWrite: false,
-        blending: T.AdditiveBlending,
-        toneMapped: false,
-        fog: false,
-      }),
-      NP,
-    ),
-    smokes = new T.InstancedMesh(pg, new T.MeshBasicMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0.62 }), NP),
-    chunks = new T.InstancedMesh(new T.BoxGeometry(1.7, 1.7, 1.7), mat('#ffffff', { r: 0.8 }), NP);
-  for (const m of [puffs, smokes, chunks]) {
-    m.frustumCulled = false;
-    m.count = 0;
-    m.setColorAt(0, new T.Color());
-    scene.add(m);
-  }
+  const NP = 360,
+    chunks = new T.InstancedMesh(new T.IcosahedronGeometry(1.15, 0), mat('#ffffff', { r: 0.95 }), NP);
+  chunks.frustumCulled = false;
+  chunks.count = 0;
+  chunks.setColorAt(0, new T.Color());
   chunks.castShadow = true;
-  smokes.renderOrder = 2;
-  puffs.renderOrder = 3;
+  scene.add(chunks);
+  const FX = makeFx(T, scene, { noise: fbm }),
+    burnt = []; // where the ground is black from explosions
   const ringPool = [...Array(8)].map(() => {
       const m = new T.Mesh(
         new T.TorusGeometry(1, 0.07, 8, 40),
@@ -2038,11 +2164,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
     return g;
   });
   const shellPool = GUNS.map(() => []),
-    fx = [],
     o3 = new T.Object3D(),
     col = new T.Color();
   /* ================= bases: one behind each tank, different on every battlefield, each with its own air defence gun ================= */
-  const FLAG = TEAM.map(t => t[0]);
+  const FLAG = ['#1fb5a4', '#e2532c', '#8a62e8', '#eebd22'];
   function makeBase(map, i) {
     const g = new T.Group(),
       still = grp(g),
@@ -2200,44 +2325,28 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       );
     }
     if (map === 5) {
-      const Wh = ['#eef1fb', { r: 0.25, rim: 0.8 }],
-        Gl = ['#38e8ff', { r: 0.05, rim: 1, e: '#00a8d6', ei: 0.9 }];
-      a(still, cyl(30, 33, 9, 22), ['#8a90ad', { r: 0.4, m: 0.3 }], [0, 4, -5]);
-      a(
-        still,
-        memo('dome', () => new T.SphereGeometry(27, 30, 14, 0, PI * 2, 0, PI / 2)),
-        Wh,
-        [0, 8, -5],
-      );
-      a(still, tor(27.5, 2), Gl, [0, 10, -5], [PI / 2, 0, 0]);
-      for (const x of [-14, 0, 14]) a(still, sph(4), Gl, [x, 16, 18 - Math.abs(x) * 0.25], [0, 0, 0], [1, 1, 0.5]);
-      for (const s of [-1, 1]) {
-        a(still, box(21, 1.5, 14, 0.4), ['#2f56c9', { r: 0.2, m: 0.3, rim: 1 }], [s * 41, 17, -8], [0.5, 0, 0]);
-        a(still, cyl(1, 1, 17, 8), STEEL, [s * 36, 8, -8]);
-      }
-      a(still, cyl(10, 12, 8, 18), ['#8a90ad', { r: 0.4, m: 0.3 }], [0, 37, -4]);
-      flag(-19, 31);
-      a(gun, sph(10), Wh);
-      a(tube, box(30, 8, 8, 2.5), Wh, [15, 0, 0]);
-      a(tube, cyl(3, 3, 12, 16), STEEL, [33, 0, 0], [0, 0, PI / 2]);
-      for (const x of [18, 23, 28]) a(tube, tor(5.6, 1.4), Gl, [x, 0, 0], [0, PI / 2, 0]);
-      a(tube, sph(3.3), Gl, [40, 0, 0]);
-    }
-    if (map !== 5) {
-      gun.clear();
-      tube = grp(gun);
-      spin = grp(tube);
-    }
-    {
-      const Wh = ['#eef1fb', { r: 0.25, rim: 0.8 }],
-        Gl = ['#38e8ff', { r: 0.05, rim: 1, e: '#00a8d6', ei: 0.9 }];
+      /* the laser gun: an armoured turret with a lens in a long housing, cooling fins, cables and a small radar */
+      const Gr = ['#7b8276', { r: 0.6, m: 0.35, w: 0.85, camo: 0.3 }],
+        Dk = ['#3b4040', { r: 0.55, m: 0.5, w: 0.8 }],
+        Gl = ['#7fdcf5', { r: 0.05, e: '#0a8fb8', ei: 0.9, w: 0 }];
       if (map !== 5) {
-        a(gun, sph(11), Wh);
-        a(gun, cyl(8, 10, 8, 18), ['#5b6780', { r: 0.4, m: 0.3 }], [0, -8, 0]);
-        a(tube, box(30, 9, 9, 2.5), Wh, [15, 0, 0]);
-        a(tube, cyl(3.4, 3.4, 12, 16), STEEL, [33, 0, 0], [0, 0, PI / 2]);
-        for (const x of [18, 23, 28]) a(tube, tor(6, 1.5), Gl, [x, 0, 0], [0, PI / 2, 0]);
-        a(tube, sph(3.8), Gl, [40, 0, 0]);
+        a(gun, cyl(9, 11, 9, 20), Dk, [0, -9, 0]);
+        a(gun, cyl(11.5, 11.5, 2, 24), Gr, [0, -4.4, 0]);
+        for (const z of [-7.6, 7.6]) {
+          a(gun, box(13, 15, 3.4, 1.2), Gr, [0, 1, z]);
+          a(gun, cyl(3, 3, 1.4, 16), Dk, [0, 1.6, z * 1.26], [PI / 2, 0, 0]);
+        }
+        a(tube, box(27, 9.5, 10, 1.4), Gr, [6, 0.6, 0]);
+        for (let q = 0; q < 6; q++) a(tube, box(1, 10.8, 11, 0.2), Dk, [-5 + q * 2.4, 0.6, 0]);
+        a(tube, cyl(4.2, 4.6, 11, 24), Dk, [24, 0, 0], [0, 0, PI / 2]);
+        a(tube, cyl(5, 5, 2.6, 24), Gr, [30, 0, 0], [0, 0, PI / 2]);
+        a(tube, cyl(5.2, 4.7, 5, 24), Dk, [35, 0, 0], [0, 0, PI / 2]);
+        a(tube, sph(3.7, 20, 14), Gl, [37, 0, 0], [0, 0, 0], [0.35, 1, 1]);
+        a(tube, box(9, 3.4, 3.4, 0.6), Dk, [13, 7, 0]);
+        a(tube, cyl(1.3, 1.3, 1, 14), Gl, [18, 7, 0], [0, 0, PI / 2]);
+        a(gun, cap(0.8, 13), Dk, [-9, 6, -6]);
+        a(gun, box(2, 7, 13, 0.6), Gr, [-9, 15, -6], [0, 0.6, 0.25]);
+        for (const z of [-3, 3]) a(gun, tor(6, 0.7, PI), ['#1c1c1c', { r: 0.9 }], [-9, -1, z], [0, 0, PI / 2]);
       }
     }
     g.updateMatrixWorld(true);
@@ -2471,7 +2580,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       wide = many ? S.T.length * 310 + 20 - 555 : 340, // how much longer the battlefield is on each side
       asp = vw / vh,
       flatView = vw > vh * 1.2,
-      top = strip ? 8 : S.phase === 'menu' ? 40 : flatView ? 62 : 96,
+      top = strip ? 8 : S.phase === 'menu' ? 40 : flatView ? 14 : 60,
       free = Math.max(120, vh - pad - top),
       k0 = Math.min(vw / (1110 + 2 * wide), free / (strip ? 510 : flatView ? 440 : 500)),
       extra = Math.max(0, free - 600 * k0),
@@ -2499,9 +2608,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
           .map(q => q.x),
         lo = Math.min(...list) - 125,
         hi = Math.max(...list) + 125,
-        tall = fly ? Math.min(900, Math.max(440, ...shellsNow.map(q => q.y + 70))) : S.Q ? 540 : 440,
+        low = flatView ? Math.max(440, ...S.C.map(q => q.y + 75)) : 440, // all three platforms are in the picture
+        tall = fly ? Math.min(900, Math.max(low, ...shellsNow.map(q => q.y + 70))) : S.Q ? Math.max(540, low) : low,
         k = Math.min(vw / Math.max(S.phase === 'roll' ? 900 : 760, hi - lo), free / tall);
-      if (k > k0 * 1.05 || tall > 440) {
+      if (k > k0 * 1.05 || tall > low) {
         t = at((lo + hi) / 2, 0, k, 0.19);
         t.cy = 10 - (pad + Math.max(0, free - 600 * k) * 0.3 - vh / 2) / k;
       }
@@ -2530,8 +2640,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
     for (const k2 in t) view[k2] = view.init ? lerp(view[k2], t[k2], e) : t[k2];
     view.init = 1;
     const D = view.h / (2 * Math.tan((14 * PI) / 180)),
-      sx = shake ? rnd(-shake, shake) : 0,
-      sy = shake ? rnd(-shake, shake) : 0;
+      sx = shake * (Math.sin(lastT * 71) + Math.sin(lastT * 43 + 1)) * 0.6,
+      sy = shake * (Math.sin(lastT * 83 + 2) + Math.sin(lastT * 53)) * 0.7;
     cam.aspect = asp;
     cam.position.set(view.cx + sx, view.cy + sy + D * Math.sin(view.p), D * Math.cos(view.p));
     cam.lookAt(view.cx + sx, view.cy + sy, 0);
@@ -2619,6 +2729,44 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
   }
   const sparks = [];
   /* what an upgraded shell carries around it: turning rings and small lights in its own colour */
+  let zapWas = null;
+  /* earth and dust of each battlefield, as they look in the air */
+  const DIRT = ['#4a3423', '#4b3a34', '#a5783f', '#c9d6e0', '#4a3623', '#8f8f9b'],
+    DUST = ['#a08a6b', '#a18f86', '#d8b67c', '#e9f1f6', '#9b8a68', '#b9b9c4'];
+  /* a shell in the air: a thin trail of smoke, for some of them fire or lightning */
+  function flight(s, kd, R2, lv, c, dt, glow) {
+    const v = Math.hypot(s.vx, s.vy) || 1,
+      ux = s.vx / v,
+      uy = s.vy / v,
+      X = s.x - ux * R2 * 1.3,
+      Y = s.y - uy * R2 * 1.3,
+      [px, py] = s.tr || [X, Y],
+      far = Math.hypot(X - px, Y - py),
+      rocket = kd === 1 || kd === 9 || kd === 12,
+      hot = kd === 5;
+    if (!s.tr || far > 400) {
+      s.tr = [X, Y];
+      return;
+    }
+    const gap = hot ? 7 : 11,
+      n = Math.min(14, Math.floor(far / gap));
+    for (let i = 1; i <= n; i++) {
+      const x = px + ((X - px) * i) / n,
+        y = py + ((Y - py) * i) / n;
+      if (hot) FX.fire(x, y, R2 * 0.95, { l: rnd(0.25, 0.5), vx: s.vx * 0.12, vy: s.vy * 0.12 + 14 });
+      FX.smoke(x + rnd(-2, 2), y + rnd(-2, 2), R2 * (rocket ? 1.15 : 0.95), rocket ? '#e6e3de' : kd === 2 || hot ? '#6d6864' : '#c4bfb8', {
+        l: rnd(0.7, 1.3) * (rocket ? 1.4 : 1),
+        a: rocket ? 0.42 : 0.24,
+        vx: rnd(-4, 4),
+        vy: rnd(2, 9),
+      });
+    }
+    if (n) s.tr = [X, Y];
+    if (rocket) FX.fire(X, Y, R2 * 0.7, { l: 0.1, vx: -ux * 60, vy: -uy * 60 });
+    if (kd === 14 || kd === 13 || lv)
+      if (Math.random() < dt * 30 * (1 + lv)) FX.spark(s.x, s.y, rnd(30, 120), rnd(0, 6.3), c, { l: 0.25, g: 40 });
+    glow(X, Y, R2 * (rocket || hot ? 6 : 3), rocket || hot ? '#ff9a3d' : '#ffc88a', rocket || hot ? 0.75 : 0.3);
+  }
   const halos = [];
   function halo(n, s, R2, clock, c) {
     let h = halos[n];
@@ -2661,6 +2809,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       if (!same) {
         setup(S.H, gy, S.map);
         sum = -1;
+        burnt.length = 0;
+        FX.clear();
       }
       Href = S.H;
       gyF = gy;
@@ -2690,10 +2840,15 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       const k = tanks[i],
         dead = t.hp <= 0,
         tilt = Math.min(0.5, Math.max(-0.5, Math.atan2(gy(t.x + 16) - gy(t.x - 16), 32)));
+      k.kit(NEU ? t.tk | 0 : 0, t.gd > 0 ? t.gd / (TANKS[t.tk | 0].gd || 1) : 0);
       k.g.position.set(t.x, t.y, dead && S.T.length > 2 ? -40 : 0);
       k.g.rotation.set(0, t.dir < 0 ? PI : 0, 0);
       k.seat.rotation.y = t.dir < 0 ? -0.6 - PI : 0.6;
-      k.g.rotation.z = tilt * (t.dir < 0 ? -1 : 1);
+      /* the hull rocks back with the shot and is thrown about by a hit */
+      k.jolt = (k.jolt || 0) * Math.exp(-dt * 4.5);
+      k.g.rotation.z = tilt * (t.dir < 0 ? -1 : 1) + t.rec * 0.06 + (calm ? 0 : Math.sin(clock * 31) * 0.1 * k.jolt);
+      if (!calm) k.g.position.y += Math.abs(Math.sin(clock * 24)) * 5 * k.jolt;
+      if (!dead) k.g.position.x -= t.dir * t.rec * 5;
       const ang = dead ? -0.22 : ((t.a + (S.turn === i ? wob(t) : 0)) * PI) / 180 - tilt * t.dir;
       k.gun.rotation.z = ang;
       k.tube.position.x = -t.rec * 8;
@@ -2713,6 +2868,51 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       k.shield.scale.setScalar(1 + Math.sin(clock * 3 + i) * 0.015);
       k.mirror.visible = t.mir > 0 && !dead;
       k.plate.visible = t.arm > 0;
+      /* what a tank suffers from, for as long as it lasts */
+      if (!A.strip) {
+        const at = v => Math.random() < v * dt;
+        if (dead) {
+          if (!k.dead && k.dead !== undefined) {
+            k.pop = 1;
+            k.jolt = 1.2;
+            FX.boom(t.x, t.y + 26, 78, { ground: t.y, soil: DIRT[S.map], dust: DUST[S.map], metal: true });
+          }
+          if (k.g.position.z === 0) FX.wreck(t.x, t.y, dt);
+        } else {
+          if (t.burn > 0) FX.burning(t.x, t.y, dt, 1);
+          if (t.hp < 60 && at(t.hp < 35 ? 8 : 3))
+            FX.smoke(t.x - t.dir * 22 + rnd(-6, 6), t.y + 30, 15, t.hp < 35 ? '#3d3835' : '#77716c', {
+              a: 0.5,
+              l: rnd(1.4, 2.4),
+              vy: rnd(28, 46),
+              w: 1.3,
+            });
+          if (t.hp < 22) FX.burning(t.x - t.dir * 14, t.y - 4, dt, 0.16);
+          if (t.fog > 0 && at(20))
+            FX.smoke(t.x + rnd(-50, 50), t.y + rnd(8, 52), 26, DUST[S.map], { a: 0.5, l: rnd(1, 1.9), vx: rnd(-16, 16), vy: rnd(-2, 12) });
+          if (t.ice > 0 && at(9))
+            FX.smoke(t.x + rnd(-48, 48), t.y + rnd(4, 22), 14, '#e6f4fb', {
+              a: 0.34,
+              l: rnd(1, 1.8),
+              vx: rnd(-9, 9),
+              vy: rnd(-3, 6),
+              z: 34,
+            });
+          if (t.jam > 0 && at(5)) FX.clang(t.x + t.dir * 14, t.y + 40, '#ffc97a', 4);
+          if (k.roll !== undefined && k.roll !== t.roll && at(26))
+            FX.smoke(t.x - Math.sign(t.roll - k.roll) * rnd(24, 44), t.y + 4, 13, DUST[S.map], {
+              a: 0.42,
+              l: rnd(0.7, 1.4),
+              vx: -Math.sign(t.roll - k.roll) * rnd(8, 34),
+              vy: rnd(5, 18),
+            });
+        }
+      }
+      /* the turret is lifted by the last explosion and falls back crooked */
+      k.pop = Math.max(0, (k.pop || 0) - dt * 1.25);
+      k.tu.position.y = (k.y0 ??= k.tu.position.y) + (k.pop ? Math.sin(k.pop * PI) * 26 : 0);
+      if (dead) k.tu.rotation.z = -0.14 - Math.sin(k.pop * PI) * 0.35;
+      if (t.net > 0) k.net.scale.set(1 + 0.03 * Math.min(1, k.jolt), 1 - 0.05 * Math.min(1, k.jolt), 1);
       if (t.zap > 0 && !dead && Math.random() < 0.5) sparks.push({ x: t.x + rnd(-40, 40), y: t.y + rnd(5, 60), c: '#6ff3ff' });
       {
         const lv = (t.lv && t.lv[t.gun]) || 0,
@@ -2827,7 +3027,6 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       g.material.color.set(c);
       g.material.opacity = o;
     };
-    for (const q of sparks) glow(q.x, q.y, q.s || rnd(14, 34), q.c, 0.75);
     let nh = 0;
     for (const s of shells) {
       if (s.delay > 0 || GUNS[s.g].laser) continue;
@@ -2850,20 +3049,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
       m.rotation.set(0, 0, Math.atan2(s.vy, s.vx));
       if ([2, 6, 7, 13, 14].includes(kd)) m.rotation.z -= clock * 9;
       if (kd === 4) m.rotateX(clock * 16);
-      glow(s.x, s.y, R2 * (5.5 + lv * 2), g.col, 0.6 + lv * 0.15);
-      /* the trail glows in the colour of the shell */
-      for (let q = 0; q <= lv; q++)
-        fx.push({
-          x: s.x - s.vx * rnd(0, 0.03) + rnd(-3, 3) * lv,
-          y: s.y - s.vy * rnd(0, 0.03) + rnd(-3, 3) * lv,
-          r: R2 * rnd(0.25, 0.45),
-          l: 0.35 + lv * 0.2,
-          m: 0.35 + lv * 0.2,
-          f: 1,
-          c: g.col,
-        });
-      if (Math.random() < 0.8)
-        fx.push({ x: s.x - s.vx * 0.012, y: s.y - s.vy * 0.012, r: R2 * 0.62, l: 0.55, m: 0.55, f: s.g === 5 || s.g === 1 || s.g === 9 });
+      flight(s, kd, R2, lv, g.col, dt, glow);
     }
     for (; nh < halos.length; nh++) halos[nh].g.visible = false;
     shellPool.forEach((P, i) =>
@@ -2871,72 +3057,73 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
         if (j >= used[i]) m.visible = false;
       }),
     );
-    /* smoke, fire, dirt */
-    let a = 0,
-      b = 0,
-      c = 0;
-    const dirt = MAPS[S.map].soil[0];
-    for (const p of parts) {
-      if (p.z === undefined) p.z = rnd(-26, 34);
-      const q = Math.min(1, (p.l / p.m) * 1.7);
-      o3.position.set(p.x, p.y, p.z);
-      if (p.h) {
-        if (c >= NP) continue;
-        o3.rotation.set(p.l * 9, p.l * 7, 0);
-        o3.scale.setScalar(p.r * q);
-        o3.updateMatrix();
-        chunks.setMatrixAt(c, o3.matrix);
-        chunks.setColorAt(c++, col.set(p.c));
-      } else {
-        const grey = !/^#f|^#ef/i.test(p.c),
-          M2 = grey ? smokes : puffs,
-          n = grey ? b++ : a++;
-        if (n >= NP) continue;
-        o3.rotation.set(0, 0, (p.rot = p.rot || rnd(0.1, 6)) + p.l * 0.5);
-        o3.scale.setScalar(p.r * (1.9 - q * 0.7) * Math.sqrt(q) * (grey ? 1.35 : 1));
-        o3.updateMatrix();
-        M2.setMatrixAt(n, o3.matrix);
-        col.set(p.c);
-        if (!grey) col.multiplyScalar(0.35 + q * 0.75);
-        M2.setColorAt(n, col);
+    /* what has just happened: shots and explosions */
+    for (const e of A.fxq.splice(0)) {
+      if (e.k === 'muzzle') {
+        flash.position.set(e.x, e.y, 60);
+        flash.intensity = 8000 * e.big;
+        if (e.laser) {
+          FX.glow(e.x, e.y, 90, e.col, 1, 0.3);
+          FX.clang(e.x, e.y, e.col, 14);
+        } else FX.muzzle(e.x, e.y, e.a, e.big, gy(e.x - Math.cos(e.a) * 50), DUST[S.map]);
+      } else if (e.k === 'clang') FX.clang(e.x, e.y, e.c || '#ffc266', e.n);
+      else {
+        const ground = gy(e.x),
+          air = e.y - ground > Math.max(34, e.r * 0.5);
+        flash.position.set(e.x, e.y + 20, 60);
+        flash.intensity = 300 * e.r;
+        FX.boom(e.x, e.y, e.r, { ground, air, soil: DIRT[S.map], dust: DUST[S.map], metal: e.metal, tint: e.lv ? e.col : '', level: e.lv });
+        S.T.forEach((t, i) => {
+          const d = Math.hypot(e.x - t.x, e.y - t.y - 16);
+          if (tanks[i] && d < e.r + 60) tanks[i].jolt = Math.max(tanks[i].jolt || 0, Math.min(1, e.r / 60) * (1 - d / (e.r + 90)) + 0.25);
+        });
+        if (!air && !A.strip) {
+          burnt.push([e.x, e.r]);
+          if (burnt.length > 40) burnt.shift();
+          sum = -2;
+        }
       }
     }
-    for (const p of fx) {
-      p.l -= dt;
-      const q = Math.max(0, p.l / p.m),
-        fire = p.f && q > 0.55,
-        M2 = fire ? puffs : smokes,
-        n = fire ? a++ : b++;
-      if (n >= NP) continue;
-      o3.position.set(p.x, p.y, -4);
-      o3.rotation.set(0, 0, (p.rot = p.rot || rnd(0.1, 6)));
-      o3.scale.setScalar(p.r * (1.25 - q * 0.4) * Math.sqrt(q));
-      o3.updateMatrix();
-      M2.setMatrixAt(n, o3.matrix);
-      M2.setColorAt(n, col.set(fire ? p.c || '#ffb52e' : '#c9c5c0'));
+    if (!A.strip) for (const f of S.F) FX.ground(f.x, 40, gy, dt);
+    /* smoke of burning things, sent by the page */
+    let c = 0;
+    for (const p of parts) {
+      if (p.h) {
+        if (p.z === undefined) p.z = rnd(-26, 34);
+        if (c >= NP) continue;
+        const q = Math.min(1, (p.l / p.m) * 3);
+        o3.position.set(p.x, p.y, p.z);
+        o3.rotation.set(p.l * 9, p.l * 7, 0);
+        o3.scale.set(p.r * q, p.r * q * 0.7, p.r * q * 0.85);
+        o3.updateMatrix();
+        chunks.setMatrixAt(c, o3.matrix);
+        chunks.setColorAt(c++, col.set(p.c).multiplyScalar(0.8));
+        if (Math.random() < dt * 5 && p.r > 2.4 && Math.hypot(p.vx, p.vy) > 60)
+          FX.smoke(p.x, p.y, 6, DUST[S.map], { a: 0.3, l: 0.6, vy: 4, vx: 0 });
+      } else if (!p.sent) {
+        p.sent = 1;
+        if (/^#f|^#ef/i.test(p.c)) FX.fire(p.x, p.y, p.r * 1.9, { vx: p.vx, vy: p.vy, l: p.l * 1.1, z: p.z });
+        else FX.smoke(p.x, p.y, p.r * 2.6, p.c, { vx: p.vx, vy: p.vy, l: p.l * 1.4 });
+      }
     }
-    for (let i = fx.length - 1; i >= 0; i--) if (fx[i].l <= 0) fx.splice(i, 1);
-    puffs.count = Math.min(NP, a);
-    smokes.count = Math.min(NP, b);
+    for (const q of sparks)
+      if (q.s) glow(q.x, q.y, q.s, q.c, 0.75);
+      else FX.spark(q.x, q.y, rnd(20, 160), rnd(0, 6.3), q.c, { l: rnd(0.1, 0.3), g: 0 });
     chunks.count = c;
-    for (const m of [puffs, smokes, chunks]) {
-      m.instanceMatrix.needsUpdate = true;
-      if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    }
+    chunks.instanceMatrix.needsUpdate = true;
+    if (chunks.instanceColor) chunks.instanceColor.needsUpdate = true;
+    if (A.zap && A.zap !== zapWas) FX.clang(A.zap.x2, A.zap.y2, '#8ff0ff', 12);
+    zapWas = A.zap;
+    FX.strength = ratio > 1.4 ? 1 : ratio > 1 ? 0.75 : 0.5;
+    FX.step(Math.min(dt, 0.05), S.wind || 0, gy);
     flash.intensity = Math.max(0, flash.intensity - dt * flash.intensity * 7);
     ringPool.forEach((m, i) => {
       const r = rings[i];
-      m.visible = !!r;
-      if (!r) return;
-      if (!r.seen) {
-        r.seen = 1;
-        flash.position.set(r.x, r.y + 20, 60);
-        flash.intensity = (S.phase === 'over' ? 260 : 1500) * r.r;
-      }
+      m.visible = !!r && !r.b;
+      if (!m.visible) return;
       m.position.set(r.x, r.y, 10);
       m.scale.setScalar(r.r * (1.15 - r.l * 0.85));
       m.material.opacity = r.l * 0.9;
-      glow(r.x, r.y, r.r * 4.5 * r.l, '#ffb347', r.l);
     });
     /* laser */
     beams.forEach(g => (g.visible = false));
@@ -3093,14 +3280,15 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,1.,.78),smooths
         [0, -0.02, 0],
         25,
       ),
-    tank: () =>
+    tank: (kind = 0) =>
       snap(
-        'tank',
+        'tank' + kind,
         160,
         () => {
           const t = makeTank(0),
             h = new T.Group();
           t.net.visible = false;
+          t.kit(kind, 1);
           t.gun.rotation.z = 0.42;
           for (let j = 0; j < 60; j++) {
             const [x, y, a] = beltPos((j % 30) * 4.9, 0);

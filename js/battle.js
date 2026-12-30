@@ -13,6 +13,62 @@ const lrand = () => {
   lr = (a, b) => a + lrand() * (b - a);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
+/* ===== the new rules (deck points, shells against air defences, four kinds of tank): only on with ?neu until they are decided ===== */
+const COST = [0, 1, 3, 1, 2, 2, 1, 2, 1, 2, 2, 3, 3, 2, 2], // points of each shell
+  POINTS = 11, // a deck may cost this much
+  RULE = { first: 0.5 }, // whoever begins has the better chances, so the very first shot of a battle does less
+  AIRX = { 2: 0.5, 12: 0.5, 7: 2, 4: 1.4 }, // damage to an air defence compared with a tank
+  /* the shield in front of the shield tank: what gets through, and how hard each shell hits the shield itself */
+  WEAK = [0, 1, 3, 6, 8],
+  THRU = g => (g === 2 || g === 12 ? 1 : WEAK.includes(g) ? 0.5 : 0.75),
+  BREAK = { 7: 2.5, 2: 1.5 },
+  /* hp, fuel: compared with the normal tank; gd: life of the shield; x: shells that do more or less */
+  TANKS = [
+    { k: 'All-rounder', hp: 1, fuel: 1, gd: 0, x: {}, t: 'No weakness, no special strength' },
+    { k: 'Shield tank', hp: 1, fuel: 0.5, gd: 35, x: {}, t: 'A shield in front weakens light shells until it breaks. Drives slowly' },
+    {
+      k: 'Armoured tank',
+      hp: 1.1,
+      fuel: 0.8,
+      gd: 0,
+      x: { 0: 0.7, 1: 0.7, 8: 0.7, 3: 0.8, 6: 0.8, 5: 1.25, 10: 1.25, 11: 1.25 },
+      t: 'Light shells do less. Fire and lasers do more',
+    },
+    {
+      k: 'Scout tank',
+      hp: 1,
+      fuel: 1.6,
+      gd: 0,
+      x: { 13: 1.25, 9: 1.25, 3: 1.25 },
+      t: 'Drives far. Nets, seekers and triples do more',
+    },
+  ],
+  priceOf = l => l.reduce((n, g) => n + COST[g], 0),
+  fuelOf = t => FUEL * (NEU ? TANKS[t.tk | 0].fuel : 1),
+  airOf = (g, d) => (NEU && !S.raid ? Math.max(1, Math.round(d * (AIRX[g] ?? 1))) : d);
+/* cards from the front until the points are used up */
+function trimDeck(l) {
+  let n = 0;
+  return NEU ? l.filter(g => (n + COST[g] <= POINTS ? ((n += COST[g]), true) : false)) : l;
+}
+/* what the kind of tank makes of a hit. by: x of the shooter, x: where the shell went off */
+function versus(t, g, d, x, by, real) {
+  if (!NEU || S.raid) return d;
+  let f = (TANKS[t.tk | 0].x[g] ?? 1) * (S.n ? 1 : RULE.first);
+  if (t.gd > 0 && (x - t.x) * Math.sign(by - t.x) > -8) {
+    f *= THRU(g);
+    if (real) {
+      t.gd = Math.max(0, Math.round(t.gd - d * (BREAK[g] || 1)));
+      hitNow = true;
+      rings.push({ x: t.x + Math.sign(by - t.x) * 50, y: t.y + 24, r: t.gd ? 40 : 90, l: 1, b: !!G });
+      effect({ k: 'clang', x: t.x + Math.sign(by - t.x) * 56, y: t.y + 28, n: t.gd ? 26 : 60 });
+      sfx.metal();
+      if (!t.gd) say('Shield broken!', 1.4);
+    }
+  }
+  return Math.max(1, Math.round(d * f));
+}
+
 /* ===== numbers you can tune ===== */
 const W = 860,
   EXT = 1600,
@@ -104,6 +160,8 @@ const GUNS = [
   { k: 'Net', v: 1, d: 12, r: 52, wind: 0.8, n: 2, col: '#9dffb0', t: 'Traps the enemy: it cannot move for two rounds' },
   { k: 'Shaker', v: 1, d: 15, r: 56, wind: 0.8, n: 3, col: '#b48cff', t: 'The enemy barrel shakes: no green for its next 2 shots' },
 ];
+/* found with thousands of battles of two robots: with these every shell and every kind of tank wins about equally often */
+if (NEU) (Object.assign(GUNS[2], { d: 30, n: 3 }), (GUNS[4].d = 29), (GUNS[12].d = 8));
 const MAPS = [
   {
     k: 'Frontline',
@@ -503,6 +561,8 @@ function land() {
     sh: 0, // energy shield left
     arm: 0, // armour plates, 20% each
     mir: 0, // hits to throw back
+    tk: 0, // kind of tank
+    gd: 0, // life of the front shield
     dir: r.side ? -1 : 1,
     rec: 0,
   }));
@@ -515,7 +575,7 @@ function land() {
 const DIG = 0.98; // size of a crater compared with the blast
 const HILL = [0.62, 0.82, 1, 0.82],
   PLW = [0.78, 1, 1.12, 1],
-  FLOOR = [118, 175, 235]; // hill height, plate width by level, height of the three floors
+  FLOOR = [190, 262, 334]; // hill height, plate width by level, height of the three floors over the ground
 /* three moving plates. Each one glides to and fro on its own fixed stretch, at its own height, for the whole battle */
 function plates() {
   const many = crowd(),
@@ -531,7 +591,7 @@ function plates() {
     for (let d = -amp - w / 2; d <= amp + w / 2; d += 6) top = Math.max(top, gy(x + d));
     return {
       x,
-      y: Math.min(top + FLOOR[(first + i) % 3] * 0.8, gy(x) + 400, Math.max(top + 70, lr(285, 335))),
+      y: Math.min(top + FLOOR[(first + i * 2) % 3], 520), // never two at the same height
       w,
       a: lr(-0.05, 0.05),
       amp,
@@ -747,7 +807,12 @@ const COUNT = { 0: [1, 2, 3], 3: [3, 4, 5], 8: [4, 6, 8], 12: [4, 6, 8] }, // ho
   dmgOf = (g, lv = 0) => (COUNT[g] ? GUNS[g].d : Math.round(GUNS[g].d * (1 + 0.35 * lv))),
   radOf = (g, lv = 0) => GUNS[g].r * (1 + (g === 2 || g === 5 ? 0.25 : 0.15) * lv),
   gunName = (g, lv = 0) => (lv ? UPS[g][lv - 1] : GUNS[g].k),
-  hurts = g => dmgOf(g, lvOf(1, g)) * count(g, lvOf(1, g)),
+  hurts = g => {
+    const n = count(g, lvOf(1, g)),
+      d = dmgOf(g, lvOf(1, g)),
+      e = S.T[target(1)];
+    return n * (hunt ? airOf(g, d) : versus(e, g, d, S.T[1].x, S.T[1].x));
+  },
   hurtText = (g, lv = 0) => '−' + fa(dmgOf(g, lv)) + (count(g, lv) > 1 ? '×' + fa(count(g, lv)) : '');
 function think() {
   hunt = S.A[0].hp > 0 && S.n > 2 && Math.random() < [0.12, 0.22, 0.28][S.mode];
@@ -1139,7 +1204,7 @@ function roll() {
   held = 0;
   lastTrail = [];
   S.T.forEach((t, i) => {
-    t.fuel = FUEL;
+    t.fuel = fuelOf(t);
     if (pickNow() && !net && !two() && i && t.hp > 0) {
       const o = offers(i);
       if (o.length) raise(i, o[(Math.random() * o.length) | 0]);
@@ -1352,7 +1417,7 @@ function turn(fresh) {
   if (S.T[S.turn].hp <= 0) S.turn = nextTurn();
   const t = S.T[S.turn];
   if (t.ammo[t.gun] < 1 || t.ice) t.gun = 0;
-  t.fuel = FUEL;
+  t.fuel = fuelOf(t);
   crushed = [];
   ride = 0;
   if (S.turn < S.T.length && crowd()) face2(S.turn, target(S.turn));
@@ -1475,7 +1540,12 @@ function fire(p) {
   held = 0;
   botPlan();
   sfx.fire(S.T[S.turn].gun);
-  for (let i = 0; i < 14; i++) puff(s.x, s.y, rnd(20, 90) * t.dir, rnd(-10, 60), rnd(4, 9), '#fff4d0', 0.5);
+  if (G) {
+    const big = t.gun === 2 ? 1.35 : t.gun === 1 || t.gun === 8 ? 0.8 : 1;
+    effect({ k: 'muzzle', x: s.x, y: s.y, a: Math.atan2(s.vy, s.vx), big, laser: GUNS[t.gun].laser, col: GUNS[t.gun].col });
+    if (!calm) shake = Math.max(shake, 3.2 * big);
+    if (human(S.turn)) buzz(25);
+  } else for (let i = 0; i < 14; i++) puff(s.x, s.y, rnd(20, 90) * t.dir, rnd(-10, 60), rnd(4, 9), '#fff4d0', 0.5);
   view();
 }
 function hurt(i, d, why) {
@@ -1520,8 +1590,9 @@ function blast(s, hit) {
     const d = Math.hypot(s.x - t.x, s.y - t.y - 16),
       wall = S.B.some(b => b.hp > 0 && (b.x - s.x) * (b.x - t.x) < 0),
       direct = hit === 'tank' + i,
-      dmg = direct ? g.d : d < g.r + 21 ? Math.max(1, Math.round(g.d / (wall ? 4 : 2))) : 0;
-    if (!dmg) return;
+      raw = direct ? g.d : d < g.r + 21 ? Math.max(1, Math.round(g.d / (wall ? 4 : 2))) : 0;
+    if (!raw) return;
+    const dmg = i === s.by ? raw : versus(t, s.g, raw, s.x, S.T[s.by].x, true);
     if (t.mir > 0 && i !== s.by && S.T[s.by].hp > 0) {
       t.mir--;
       hurt(s.by, Math.max(1, Math.round(dmg / 2)), 'Mirrored!');
@@ -1536,11 +1607,15 @@ function blast(s, hit) {
           ? 'Netted!'
           : i !== s.by && s.g === 14
             ? 'Jammed!'
-            : direct
-              ? 'Direct hit!'
-              : wall
-                ? 'Behind a wall'
-                : 'Near hit',
+            : dmg > raw * 1.15
+              ? 'Strong hit!'
+              : dmg < raw * 0.85
+                ? 'Weak hit'
+                : direct
+                  ? 'Direct hit!'
+                  : wall
+                    ? 'Behind a wall'
+                    : 'Near hit',
       );
   });
   for (const j of foes(s.by)) {
@@ -1562,7 +1637,7 @@ function blast(s, hit) {
     if (q.hp <= 0 || ally(i, s.by)) return;
     const d = Math.hypot(s.x - q.x, s.y - gy(q.x) - 24),
       m = hit === 'base' + i ? g.d : d < g.r + 34 ? Math.max(1, Math.round(g.d / 2)) : 0;
-    if (m) hurtBase(i, m);
+    if (m) hurtBase(i, airOf(s.g, m));
   });
   S.B.forEach((b, i) => {
     if (b.hp <= 0) return;
@@ -1573,7 +1648,7 @@ function blast(s, hit) {
   if (s.g === 5) S.F.push({ x: s.x, n: 3 + lv, d: 4 + 2 * lv });
   if (s.g !== 13 && s.g !== 14) exl.push([+s.x.toFixed(1), +s.y.toFixed(1), g.r]);
   if (s.g !== 13 && s.g !== 14) crater(+s.x.toFixed(1), +s.y.toFixed(1), g.r * DIG);
-  burst(s.x, s.y, g.r, GUNS[s.g].col, lv);
+  burst(s.x, s.y, g.r, GUNS[s.g].col, lv, /^(tank|base)/.test(hit));
   s.g === 13 ? sfx.net() : s.g === 14 ? (sfx.boom(20), sfx.jam()) : sfx.boom(g.r);
 }
 function harm(b, q) {
@@ -1591,8 +1666,20 @@ function harm(b, q) {
       h: 1,
     });
 }
-function burst(x, y, r, col = '', lv = 0) {
-  rings.push({ x, y, r, l: 1 });
+/* what the 3D view shows as real fire, smoke and dirt; without 3D the simple clouds below are drawn instead */
+const fxq = [],
+  effect = e => G && fxq.length < 60 && fxq.push(e);
+/* the phone trembles too, where it can */
+const buzz = ms => {
+  if (calm || demo || S.phase === 'menu') return;
+  try {
+    navigator.vibrate?.(ms);
+  } catch {}
+};
+function burst(x, y, r, col = '', lv = 0, metal = false) {
+  rings.push({ x, y, r, l: 1, b: 1 });
+  effect({ k: 'boom', x, y, r, col, lv, metal });
+  if (r > 40) buzz(Math.min(90, r));
   for (let i = 0; i < lv; i++) rings.push({ x, y, r: r * (1.5 + i * 0.6), l: 1 });
   /* upgraded shells throw glowing sparks in their own colour */
   if (lv)
@@ -1601,8 +1688,8 @@ function burst(x, y, r, col = '', lv = 0) {
         v = rnd(120, 340);
       parts.push({ x, y: y + 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rnd(2, 5), c: col, l: rnd(0.7, 1.5), m: 1.5, h: 1, hot: 1 });
     }
-  if (!calm) shake = r / 7;
-  for (let i = 0; i < r * 0.55; i++) {
+  if (!calm) shake = Math.max(shake, r / 6.5);
+  for (let i = 0; i < (G ? 0 : r * 0.55); i++) {
     const a = rnd(0, 6.3),
       v = rnd(0.4, 3) * r;
     puff(
@@ -1739,7 +1826,7 @@ function tick(dt) {
   }
   if (net) netTick(dt);
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').textContent = '';
-  shake = Math.max(0, shake - dt * 22);
+  shake = shake < 0.12 ? 0 : shake * Math.exp(-dt * 5.5); // strong at first, then it dies away
   if (S.phase !== 'fly') S.pt = (S.pt || 0) + dt;
   if (zapL && (zapL.l -= dt) <= 0) zapL = null;
   for (const q of S.A) q.rec = Math.max(0, q.rec - dt * 4);
@@ -1766,14 +1853,14 @@ function tick(dt) {
       t.x += st;
       t.roll += st / 5;
       t.y += (g - t.y) * Math.min(1, dt * 14);
-      if (Math.random() < dt * 22) puff(t.x - Math.sign(st) * 30, t.y + 4, -st * 9, rnd(8, 25), rnd(4, 8), M().top, 0.8);
+      if (!G && Math.random() < dt * 22) puff(t.x - Math.sign(st) * 30, t.y + 4, -st * 9, rnd(8, 25), rnd(4, 8), M().top, 0.8);
       if (Math.abs(t.to - t.x) < 0.2) {
         t.x = t.to;
         t.to = null;
       }
     } else if (t.y > g) t.y = Math.max(g, t.y - dt * 130);
     else t.y += (g - t.y) * Math.min(1, dt * 8);
-    if (t.hp > 0) {
+    if (t.hp > 0 && !G) {
       if (t.burn && Math.random() < dt * 40)
         puff(
           t.x + rnd(-34, 34),
@@ -1788,7 +1875,7 @@ function tick(dt) {
         puff(t.x + rnd(-45, 45), t.y + rnd(15, 60), rnd(-14, 14), rnd(2, 14), rnd(12, 22), '#b39b78', 1.1);
       if (t.ice && Math.random() < dt * 8) puff(t.x + rnd(-40, 40), t.y + rnd(0, 50), rnd(-6, 6), rnd(4, 14), rnd(2, 5), '#dff6ff', 1);
     }
-    if (t.hp < 35 && Math.random() < dt * 9)
+    if (!G && t.hp < 35 && Math.random() < dt * 9)
       puff(t.x + rnd(-8, 8), t.y + 24, rnd(-8, 8) + S.wind, rnd(25, 45), rnd(4, 8), t.hp ? '#777' : '#2b2623', 1.3);
   }
   for (const p of parts) {
@@ -1811,7 +1898,7 @@ function tick(dt) {
   }
   texts = texts.filter(t => t.l > 0);
   const t = S.T[S.turn];
-  for (const f of S.F)
+  for (const f of G ? [] : S.F)
     if (Math.random() < dt * 34) {
       const x = f.x + rnd(-38, 38);
       puff(x, gy(x) + 3, S.wind * 0.5, rnd(30, 75), rnd(4, 9), ['#ffd23f', '#ff9a1f', '#ef4423'][(Math.random() * 3) | 0], 0.6);

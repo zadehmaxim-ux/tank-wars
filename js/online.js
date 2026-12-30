@@ -447,7 +447,7 @@ function netFinish() {
       b: S.B.map(b => Math.round(b.hp)),
       nt: S.T.map(t => t.net),
       jm: S.T.map(t => t.jam),
-      fx: S.T.map(t => [t.burn, t.ice, t.zap, t.fog, t.sh, t.arm, t.mir]),
+      fx: S.T.map(t => [t.burn, t.ice, t.zap, t.fog, t.sh, t.arm, t.mir, t.gd]),
       c: S.C.map(q => q.hp),
       ah: S.A.map(q => q.hp),
       am: S.A.map(q => q.ammo),
@@ -472,7 +472,7 @@ function takeResult(m) {
     t.net = g(m.nt, i, 0, 2 + MAXLV) | 0;
     t.jam = g(m.jm, i, 0, 2) | 0;
     const e = Array.isArray(m.fx) && Array.isArray(m.fx[i]) ? m.fx[i] : [];
-    ['burn', 'ice', 'zap', 'fog', 'sh', 'arm', 'mir'].forEach((k, j) => (t[k] = num(e[j], 0, [4, 1, 2, 1, 60, 2, 2][j]) | 0));
+    ['burn', 'ice', 'zap', 'fog', 'sh', 'arm', 'mir', 'gd'].forEach((k, j) => (t[k] = num(e[j], 0, [4, 1, 2, 1, 60, 2, 2, 99][j]) | 0));
   });
   S.C.forEach((q, i) => (q.hp = g(m.c, i, 0, 1)));
   S.B.forEach((b, i) => (b.hp = g(m.b, i, -2000, 100)));
@@ -577,7 +577,7 @@ function endNow() {
 }
 
 /* ----- watching ----- */
-const LIFE = ['net', 'jam', 'burn', 'ice', 'zap', 'fog', 'sh', 'arm', 'mir', 'shots', 'fired'];
+const LIFE = ['tk', 'gd', 'net', 'jam', 'burn', 'ice', 'zap', 'fog', 'sh', 'arm', 'mir', 'shots', 'fired'];
 /* the referee hands somebody who comes in later a picture of the battle, always from the start of a turn */
 function picture() {
   const r1 = v => +(+v).toFixed(1);
@@ -682,7 +682,7 @@ function paint(d) {
     t.x = g(q, 0, -EXT, W + EXT);
     t.a = g(q, 1, -5, 88);
     t.dir = q[2] < 0 ? -1 : 1;
-    arm(i, ok(q[7]) ? q[7] : [], g(q, 6, 0, 4));
+    arm(i, ok(q[7]) ? q[7] : [], g(q, 6, 0, 4), ok(q[10]) ? num(q[10][0], 0, 3) : 0);
     t.gun = g(q, 3, 0, 14) | 0;
     t.hp = g(q, 4, 0, t.max);
     t.tg = g(q, 5, -1, n - 1) | 0;
@@ -831,7 +831,7 @@ function netTick(dt) {
     if (S.T[i].armed) return;
     const o = of(peerAt(i)).deck;
     if (o && o.id === net.id && Array.isArray(o.g)) {
-      arm(i, o.g, num(o.ch, 0, 4));
+      arm(i, o.g, num(o.ch, 0, 4), num(o.tk, 0, 3));
       hud();
       if (S.phase === 'aim') view();
     }
