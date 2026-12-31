@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12171a">
+<title>Tank Valor Duel</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tank Duel">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="app.webmanifest">
+<style>
+  html, body { margin: 0; height: 100%; background: #12171a; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #game { position: fixed; top: 0; left: env(safe-area-inset-left, 0px); width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); height: 100%; display: block; outline: none; }
+  #cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; background: radial-gradient(circle at 50% 38%, #38413f, #12171a 68%); color: #ece6d6; font: 700 17px/1.4 "Arial Narrow", "Roboto Condensed", Arial, sans-serif; text-align: center; transition: opacity .5s; }
+  #cover img { width: min(560px, 74vw); height: auto; }
+  #bar { width: min(420px, 70vw); height: 14px; padding: 3px; border: 2px solid #5d6664; background: #0b0e10; }
+  #fill { height: 100%; width: 0; background: repeating-linear-gradient(115deg, #ffb52e 0 12px, #d98f14 12px 16px); transition: width .2s; }
+  #note { min-height: 1.4em; padding: 0 24px; max-width: 40em; }
+  #turn { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #12171af2; color: #ece6d6; font: 700 22px/1.4 Arial, sans-serif; text-align: center; padding: 24px; }
+  @media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; } }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="cover"><img src="logo.png" alt="Tank Valor Duel"><div id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div><div id="note" role="status"></div></div>
+<div id="turn"></div>
+<script>
+  // Safari and Chrome can pause a game in the middle of a call (JSPI). Unity 6.7 then crashes at the first touch, so it gets the older way that every browser knows.
+  try { delete WebAssembly.promising; delete WebAssembly.Suspending; } catch { }
+  const words = {
+    en: ["Loading", "Please turn your phone sideways", "The game could not start. Reload the page or try Chrome."],
+    fa: ["در حال بارگذاری", "گوشی را افقی بگیر", "بازی شروع نشد. صفحه را دوباره باز کن یا کروم را امتحان کن."],
+    ru: ["Загрузка", "Поверните телефон горизонтально", "Игра не запустилась. Обновите страницу или попробуйте Chrome."],
+    de: ["Wird geladen", "Bitte dreh dein Handy quer", "Das Spiel konnte nicht starten. Lade die Seite neu oder versuche es mit Chrome."]
+  };
+  const lang = words[(navigator.language || "en").slice(0, 2)] || words.en, $ = id => document.getElementById(id);
+  const touch = matchMedia("(pointer: coarse)").matches, version = "261231.0036", build = "Build/";
+  if (lang === words.fa) for (const id of ["note", "turn"]) $(id).dir = "rtl";
+  $("turn").textContent = lang[1]; $("note").textContent = lang[0];
+  const fail = e => { console.error(e); $("bar").style.display = "none"; $("cover").style.opacity = 1; $("cover").style.display = "flex"; $("note").textContent = lang[2]; };
+  // Some devices answer every question about a shadow with "dark". Asked once at the start: then the game does without shadows.
+  const shadowsWork = () => {
+    try {
+      const g = document.createElement("canvas").getContext("webgl2"); if (!g) return true;
+      const make = (v, f) => { const p = g.createProgram(); for (const [t, s] of [[g.VERTEX_SHADER, v], [g.FRAGMENT_SHADER, f]]) { const h = g.createShader(t); g.shaderSource(h, "#version 300 es\n" + s); g.compileShader(h); g.attachShader(p, h); } g.linkProgram(p); g.useProgram(p); };
+      const all = "void main() { gl_Position = vec4(vec2(gl_VertexID % 2, gl_VertexID / 2) * 4. - 1., 0, 1); }";
+      const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, g.DEPTH_COMPONENT16, 16, 16);
+      for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_COMPARE_MODE, g.COMPARE_REF_TO_TEXTURE], [g.TEXTURE_COMPARE_FUNC, g.LEQUAL]]) g.texParameteri(g.TEXTURE_2D, k, v);
+      const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, t, 0);
+      g.viewport(0, 0, 16, 16); g.enable(g.DEPTH_TEST); g.depthFunc(g.ALWAYS); make(all, "void main() { }"); g.drawArrays(g.TRIANGLES, 0, 3); // depth .5 everywhere
+      g.bindFramebuffer(g.FRAMEBUFFER, null); g.disable(g.DEPTH_TEST); make(all, "precision highp float; uniform highp sampler2DShadow s; out vec4 o; void main() { o = vec4(textureLod(s, vec3(.5, .5, .2), 0.)); }"); g.drawArrays(g.TRIANGLES, 0, 3);
+      const p = new Uint8Array(4); g.readPixels(2, 2, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); g.getExtension("WEBGL_lose_context")?.loseContext(); return p[0] > 127;
+    } catch { return true; }
+  };
+  const script = document.createElement("script");
+  script.src = build + "web.loader.js?v=" + version;
+  script.onerror = fail;
+  script.onload = () => createUnityInstance($("game"), {
+    dataUrl: build + "web.data.unityweb?v=" + version,
+    frameworkUrl: build + "web.framework.js.unityweb?v=" + version,
+    codeUrl: build + "web.wasm.unityweb?v=" + version,
+    streamingAssetsUrl: "StreamingAssets", companyName: "Tank Valor", productName: "Tank Valor Duel", productVersion: version,
+    devicePixelRatio: Math.min(devicePixelRatio || 1, 1.75), matchWebGLToCanvasSize: true, autoSyncPersistentDataPath: true,
+    showBanner: (text, kind) => kind === "error" ? fail(text) : console.warn(text)
+  }, p => { $("fill").style.width = p * 100 + "%"; $("bar").setAttribute("aria-valuenow", Math.round(p * 100)); $("note").textContent = lang[0] + " " + Math.round(p * 100) + " %"; })
+    .then(game => { window.game = game; if (!shadowsWork()) game.SendMessage("Game", "NoShadows"); $("cover").style.opacity = 0; $("cover").style.pointerEvents = "none"; setTimeout(() => $("cover").style.display = "none", 500); })
+    .catch(fail);
+  document.body.appendChild(script);
+  // a phone shows the whole picture only in full screen, and a page may ask for it only after a touch
+  if (touch) addEventListener("pointerup", async () => {
+    try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: "hide" }); await screen.orientation.lock("landscape"); } catch { }
+  });
+  addEventListener("contextmenu", e => e.preventDefault());
+</script>
+</body>
+</html>

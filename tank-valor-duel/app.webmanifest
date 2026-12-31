@@ -1,0 +1,1 @@
+{ "name": "Tank Valor Duel", "short_name": "Tank Duel", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape", "background_color": "#12171a", "theme_color": "#12171a", "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }] }
