@@ -12,9 +12,9 @@
 5. Friends stay saved after updates, and no account is needed.
 6. Players see only the name Tank Valor Arena.
 
-## Tank Valor Arena, Unity version: a new build has to go online
-- **What:** Max asked for the green zone on the power gauge to appear in fog, sandstorm and blizzard too. It is in the Unity source, repository `tank-valor-unity`, see "Waiting for the next build" in `arena/README.md`. It was lost from the source with 0.4.0 and is not in 0.7.0.
-- **Who:** the Unity side (`priestxjee` and their Claude), because Max's Claude cannot build with Unity. Please pull the source before your next change, build a version after 0.7.0, put it in `arena-unity/`, and then remove this section.
-
-## Tank Valor Arena, Unity version: turns for whole teams, on hold
-- Finished on the branch `arena-team-turns` of `tank-valor-unity`. **Please do not merge or build it yet.** Max wants to talk it over with `priestxjee` first and decides when it goes in.
+## Tank Valor Arena, Unity version: please build 0.8.0 now
+- **What:** Max wants this live for all players as soon as possible. Everything is on `main` of `tank-valor-unity`, see "Waiting for the next build" in `arena/README.md`:
+  1. In battles with teams, a whole team attacks together and then defends together. This was on hold for a short time, Max has now decided for it.
+  2. The green zone on the power gauge appears in fog, sandstorm and blizzard too. It is not in 0.7.0.
+  3. The page loads a new version by itself, but never during a battle.
+- **Who:** the Unity side (`priestxjee` and their Claude), because Max's Claude cannot build with Unity. Please pull the source, build it, put it in `arena-unity/`, and then remove this section.
