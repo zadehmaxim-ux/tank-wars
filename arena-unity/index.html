@@ -45,7 +45,7 @@
     de: ["Wird geladen", "Bitte dreh dein Handy quer", "Das Spiel konnte nicht starten. Lade die Seite neu oder versuche es mit Chrome.", "Tippen zum Überspringen", "Ton an"]
   };
   const lang = words[(navigator.language || "en").slice(0, 2)] || words.en, $ = id => document.getElementById(id);
-  const touch = matchMedia("(pointer: coarse)").matches, version = "0.5.0", build = "Build/";
+  const touch = matchMedia("(pointer: coarse)").matches, version = "0.7.0", build = "Build/";
   if (lang === words.fa) for (const id of ["note", "turn"]) $(id).dir = "rtl";
   $("turn").textContent = lang[1]; $("note").textContent = lang[0];
   const fail = e => { console.error(e); $("intro").style.display = "none"; $("film").pause(); $("bar").style.display = "none"; $("cover").style.opacity = 1; $("cover").style.display = "flex"; $("note").textContent = lang[2]; };
