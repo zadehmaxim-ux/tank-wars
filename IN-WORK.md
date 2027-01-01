@@ -11,10 +11,3 @@
 4. From there you send an online friend a game request. After "Accept" both are in the same room, without typing a code.
 5. Friends stay saved after updates, and no account is needed.
 6. Players see only the name Tank Valor Arena.
-
-## Tank Valor Arena, Unity version: please build 0.8.0 now
-- **What:** Max wants this live for all players as soon as possible. Everything is on `main` of `tank-valor-unity`, see "Waiting for the next build" in `arena/README.md`:
-  1. In battles with teams, a whole team attacks together and then defends together. This was on hold for a short time, Max has now decided for it.
-  2. The green zone on the power gauge appears in fog, sandstorm and blizzard too. It is not in 0.7.0.
-  3. The page loads a new version by itself, but never during a battle.
-- **Who:** the Unity side (`priestxjee` and their Claude), because Max's Claude cannot build with Unity. Please pull the source, build it, put it in `arena-unity/`, and then remove this section.
