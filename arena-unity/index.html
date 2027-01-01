@@ -45,7 +45,7 @@
     de: ["Wird geladen", "Bitte dreh dein Handy quer", "Das Spiel konnte nicht starten. Lade die Seite neu oder versuche es mit Chrome.", "Tippen zum Überspringen", "Ton an"]
   };
   const lang = words[(navigator.language || "en").slice(0, 2)] || words.en, $ = id => document.getElementById(id);
-  const touch = matchMedia("(pointer: coarse)").matches, version = "0.7.0", build = "Build/";
+  const touch = matchMedia("(pointer: coarse)").matches, version = "0.8.0", build = "Build/";
   if (lang === words.fa) for (const id of ["note", "turn"]) $(id).dir = "rtl";
   $("turn").textContent = lang[1]; $("note").textContent = lang[0];
   const fail = e => { console.error(e); $("intro").style.display = "none"; $("film").pause(); $("bar").style.display = "none"; $("cover").style.opacity = 1; $("cover").style.display = "flex"; $("note").textContent = lang[2]; };
@@ -61,6 +61,17 @@
   for (const e of ["pointerdown", "mousedown", "touchstart", "touchend", "click"]) intro.addEventListener(e, x => x.stopPropagation());
   intro.addEventListener("click", over);
   $("loud").addEventListener("click", e => { e.stopPropagation(); film.muted = false; $("loud").style.display = "none"; });
+  // A new version comes by itself: asked for past the memory of the browser at the start, when the player comes back and every ten minutes. Never in the middle of a battle or in a room.
+  const renew = async () => {
+    if (window.tankBusy) return;
+    try {
+      const found = /version = "([\w.]+)"/.exec(await (await fetch(location.pathname, { cache: "reload" })).text());
+      if (!found || found[1] === version || window.tankBusy || sessionStorage.getItem("tank new") === found[1]) return; // only one try for each version
+      sessionStorage.setItem("tank new", found[1]); location.reload();
+    } catch { }
+  };
+  renew(); setInterval(() => { if (!document.hidden) renew(); }, 600000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) renew(); });
   const script = document.createElement("script");
   script.src = build + "web.loader.js?v=" + version;
   script.onerror = fail;
